@@ -16,7 +16,7 @@ Included:
 
 ## 3D scene integration
 
-The office view now loads the pinned Three.js r128 build from cdnjs and renders a real WebGL isometric scene with 12 selectable employee workstations, an executive desk, meeting room, department zones, camera rotation, and zoom. The admin Content-Security-Policy explicitly allowlists only the cdnjs origin for scripts; if that CDN is unavailable or WebGL cannot initialize, the existing CSS isometric office remains as a fallback. The Three.js library is a third-party runtime dependency and should be self-hosted with a verified integrity hash before tightening production supply-chain controls. The 3D layer keeps the 12 employee profiles selectable; the Sync Monitor ring reflects persisted task state. No business-data mutation is available to the model.
+The office view now loads the pinned Three.js r128 build from cdnjs and renders a real WebGL isometric scene with 12 selectable employee workstations, an executive desk, meeting room, department zones, camera rotation, and zoom. The admin Content-Security-Policy explicitly allowlists only the cdnjs origin for scripts; if that CDN is unavailable or WebGL cannot initialize, the existing CSS isometric office remains as a fallback. The Three.js library is a third-party runtime dependency and should be self-hosted with a verified integrity hash before tightening production supply-chain controls. The 3D layer keeps the 12 employee profiles selectable; the Sync Monitor ring reflects persisted task state. No business-data mutation is available to the worker.
 
 ## Task and approval data model (proposal only)
 
@@ -24,10 +24,10 @@ The Sync Monitor schema proposal is stored at `admin/sql/sync_monitor_agent.sql`
 
 ## Explicit prototype limitations
 
-- Only the Sync Monitor is a connected AI agent; the other 11 employee profiles remain descriptive placeholders.
-- The worker starts only when the server-only OpenAI key is configured.
+- Only the Sync Monitor queue is connected; its worker is a local rule engine, not an LLM or generative-AI agent. The other 11 employee profiles remain descriptive placeholders.
+- The worker runs locally on the Node.js server and requires no external AI provider, API key, or paid quota.
 - The Cloud Relay overview is read-only and depends on the latest data available through the existing sync projections; it is not a live connection to the Windows database.
-- The worker polls the persisted queue; no general-purpose task scheduler or business-action executor exists.
+- The worker polls the persisted queue and generates deterministic reports with the local rules in `sync-monitor.mjs`; no LLM, external AI endpoint, general-purpose scheduler, or business-action executor is used.
 - The SQL proposal is committed but not applied; no production schema changes or new business-data endpoints were added.
 - No Railway variables were changed and no Railway deployment was performed.
 
@@ -47,6 +47,6 @@ The Sync Monitor schema proposal is stored at `admin/sql/sync_monitor_agent.sql`
 
 1. Separately approve and apply the SQL proposal to the intended Supabase project.
 2. Confirm PostgREST exposure for server-side access while keeping browser roles unprivileged.
-3. Add the OpenAI key as a Railway server-only variable, then separately approve a Railway deployment/restart.
+3. Separately approve a Railway deployment/restart after code and schema review.
 4. Run authenticated end-to-end tests against the deployed task lifecycle.
 5. Expand to additional agents only through separate least-privilege designs and approvals.
