@@ -530,7 +530,7 @@ function scheduleSyncMonitorTask(taskId) {
 
 async function dispatchPendingSyncTasks() {
   const staleBefore = new Date(Date.now() - 5 * 60_000).toISOString();
-  const stale = await supabasePatchReturning("sync_monitor_tasks", {
+  await supabasePatchReturning("sync_monitor_tasks", {
     status: "eq.in_progress", updated_at: "lt." + staleBefore
   }, {
     status: "failed", error_message: "worker_interrupted_or_timed_out",
