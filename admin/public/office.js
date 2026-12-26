@@ -101,6 +101,7 @@ function renderAlerts(alerts){
  });
 }
 let lastAlerts=null;
+let agentStatusSnapshots={};
 const money=value=>new Intl.NumberFormat("ar-DZ",{maximumFractionDigits:2}).format(value)+" د.ج";
 function reportCard(box,title,lines,level){
  const card=document.createElement("div");card.className="monitor-alert "+(level||"ok");
@@ -114,11 +115,21 @@ function alertCards(box){
  lastAlerts.forEach(alert=>reportCard(box,alert.store,[alert.message],alert.level));
 }
 async function showReport(id){
- if(!["bazaar_sync","store_dev_sync","cfo","ceo"].includes(id))return;
+ if(!["bazaar_sync","store_dev_sync","security","issue_detection","cfo","ceo"].includes(id))return;
  const box=document.createElement("div");box.className="agent-report";detail.prepend(box);
  if(window.innerWidth<=1050)box.scrollIntoView({behavior:"smooth",block:"start"});
  
  if(id==="bazaar_sync"||id==="store_dev_sync"){alertCards(box);return;}
+ if(id==="security"||id==="issue_detection"){
+  const snapshot=agentStatusSnapshots[id];
+  if(!snapshot){reportCard(box,"حالة الوكيل",["لا توجد بيانات متاحة حالياً."],"warn");return;}
+  const labels={healthy:"سليم",needs_intervention:"يحتاج تدخل",no_data:"لا توجد بيانات"};
+  const level=snapshot.status==="healthy"?"ok":snapshot.status==="needs_intervention"?"warn":"no-data";
+  reportCard(box,labels[snapshot.status]||"لا توجد بيانات",[snapshot.summary],level);
+  (snapshot.evidence||[]).forEach(line=>reportCard(box,"المؤشرات المسجلة",[line]));
+  reportCard(box,"نطاق الفحص",[snapshot.coverage||"نطاق البيانات غير محدد.","آخر فحص: "+formatOfficeDate(snapshot.checkedAt)]);
+  return;
+ }
  reportCard(box,"التقرير",["جاري الإعداد..."]);
  try{
   const response=await fetch("/api/reports",{cache:"no-store"});
@@ -139,13 +150,19 @@ function formatOfficeDate(value){
  const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat("ar-DZ",{dateStyle:"medium",timeStyle:"short"}).format(date):"غير متاح";
 }
 async function loadOfficeOverview(){
- refreshOverview.disabled=true;overviewState.textContent="جاري تحديث مؤشرات المتاجر والأجهزة...";["bazaar_sync","store_dev_sync"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"checking"));
+ refreshOverview.disabled=true;overviewState.textContent="جاري تحديث مؤشرات المتاجر والأجهزة...";["bazaar_sync","store_dev_sync"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"checking"));["security","issue_detection"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"checking"));
  try{
-  const [storesResponse,connectionsResponse]=await Promise.all([
-   fetch("/api/stores",{cache:"no-store"}),fetch("/api/connections",{cache:"no-store"})
+  const [storesResponse,connectionsResponse,agentStatusResponse]=await Promise.all([
+   fetch("/api/stores",{cache:"no-store"}),fetch("/api/connections",{cache:"no-store"}),fetch("/api/office/agent-status",{cache:"no-store"})
   ]);
   if(!storesResponse.ok||!connectionsResponse.ok)throw new Error("تعذر قراءة واجهات بيانات الإدارة ("+storesResponse.status+"/"+connectionsResponse.status+")");
   const [storePayload,connectionPayload]=await Promise.all([storesResponse.json(),connectionsResponse.json()]);
+  agentStatusSnapshots=agentStatusResponse.ok?(await agentStatusResponse.json()).agents||{}:{};
+  for(const id of ["security","issue_detection"]){
+   const status=agentStatusSnapshots[id]?.status;
+   const visual=status==="healthy"?"healthy":status==="needs_intervention"?"needs_intervention":"unknown";
+   window.PayZinaOffice3D?.setAgentStatus(id,visual);
+  }
   const stores=Array.isArray(storePayload.stores)?storePayload.stores:[];
   const devices=Array.isArray(connectionPayload.devices)?connectionPayload.devices:[];
   const events=Array.isArray(connectionPayload.recentSyncEvents)?connectionPayload.recentSyncEvents:[];
@@ -167,11 +184,11 @@ async function loadOfficeOverview(){
   const connectionState=!targetStore||!targetStore.metrics?.snapshotUpdatedAt?"unknown":targetStore.status!=="active"?"critical":"healthy";
   const syncState=!targetStore||!targetStore.metrics?.snapshotUpdatedAt?"unknown":targetAlerts.some(alert=>alert.level==="critical")?"critical":targetAlerts.length?"warning":"healthy";
   window.PayZinaOffice3D?.setAgentStatus("bazaar_sync",connectionState);window.PayZinaOffice3D?.setAgentStatus("store_dev_sync",syncState);
-  ["security","issue_detection"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"unknown"));
   void window.PayZinaManagerOffice?.publishFromSyncAlerts(lastAlerts,stores);
-  overviewMeta.textContent="آخر حدث مزامنة: "+(timestamps.length?formatOfficeDate(timestamps[0]):"لا توجد أحداث مسجلة")+" • جلب البيانات: "+formatOfficeDate(connectionPayload.generatedAt||storePayload.generatedAt)+" • المصدر: Supabase Cloud Relay. قد تتأخر البيانات عن قاعدة Windows حتى وصول المزامنة.";
+  overviewMeta.textContent="آخر حدث مزامنة: "+(timestamps.length?formatOfficeDate(timestamps[0]):"لا توجد أحداث مسجلة")+" • جلب البيانات: "+formatOfficeDate(connectionPayload.generatedAt||storePayload.generatedAt)+" • المصدر: Supabase Cloud Relay. الأمن والتشخيص يعرضان فقط المؤشرات المتصلة فعلياً.";
  }catch(error){
   overviewMetrics.hidden=true;monitorAlerts.hidden=true;lastAlerts=null;
+  ["security","issue_detection"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"unknown"));
   overviewState.textContent="تعذر تحديث المؤشرات: "+String(error.message||error);
   overviewMeta.textContent="تحقق من اتصال لوحة الإدارة وخدمة Cloud Relay. لم يتم تعديل أي بيانات.";
  }finally{refreshOverview.disabled=false;}

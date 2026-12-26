@@ -17,6 +17,29 @@ test("AI Office loads in Chromium and supports employee selection", async () => 
       res.end(JSON.stringify({ authenticated: true, mfaEnabled: true }));
       return;
     }
+    if (url.pathname === "/api/stores") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ stores: [{
+        store_id: "active-store", display_name: "بزار كل شيء بالمعقول", status: "active",
+        metrics: { snapshotUpdatedAt: "2026-12-26T19:00:00Z" }, activeDevicesCount: 1
+      }], generatedAt: "2026-12-26T20:00:00Z" }));
+      return;
+    }
+    if (url.pathname === "/api/connections") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ devices: [{
+        storeId: "active-store", status: "approved", lastSeenAt: "2026-12-26T19:00:00Z"
+      }], recentSyncEvents: [], generatedAt: "2026-12-26T20:00:00Z" }));
+      return;
+    }
+    if (url.pathname === "/api/office/agent-status") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ agents: {
+        security: { status: "no_data", summary: "لا توجد سجلات أمنية حديثة.", evidence: ["سجلات التدقيق: 0"], coverage: "اختبار تغطية أمنية" },
+        issue_detection: { status: "healthy", summary: "المؤشرات الحديثة المتاحة سليمة.", evidence: ["Heartbeat حديث: 2"], coverage: "Cloud Relay فقط" }
+      } }));
+      return;
+    }
     if (url.pathname === "/api/reports") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ stores: [{ store: "TEST-STORE", updatedAt: "2026-12-26T10:00:00Z", summary: { today: 1, week: 2, month: 3, debtTotal: 4, debtors: 1 } }] }));
@@ -68,6 +91,10 @@ test("AI Office loads in Chromium and supports employee selection", async () => 
       await page.waitForFunction(() => window.PayZinaOffice3D.getAgentActivity("security")?.atCafe === true, { timeout: 12000 });
       assert.ok(await page.evaluate(() => window.PayZinaOffice3D.getAgentActivity("security").z < 0), "inactive employee should walk from the work area to the cafe");
 
+      await page.evaluate(() => document.querySelector('.agent[data-agent="security"]')?.click());
+      await page.waitForFunction(() => document.querySelector(".agent-report")?.textContent.includes("لا توجد بيانات"));
+      await page.evaluate(() => document.querySelector('.agent[data-agent="issue_detection"]')?.click());
+      await page.waitForFunction(() => document.querySelector(".agent-report")?.textContent.includes("سليم"));
       await page.evaluate(() => document.querySelector('.agent[data-agent="bazaar_sync"]')?.click());
     } else {
       await page.locator('.agent[data-agent="cfo"]').click();

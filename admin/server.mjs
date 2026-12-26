@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { summarizeSnapshot } from "./reports.mjs";
 import { validateSyncTaskInput, sanitizeSyncSnapshots, analyzeSyncSnapshot } from "./sync-monitor.mjs";
 import { validateManagerReport } from "./manager-office.mjs";
+import { evaluateSecuritySignals, evaluateDiagnosticSignals } from "./office-agent-status.mjs";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PUBLIC = resolve(ROOT, "public");
@@ -707,6 +708,28 @@ export function createAppServer() {
         if (updated.length !== 1) return sendJson(res, 409, { error: "المهمة لم تعد بانتظار المراجعة أو أنها غير موجودة." });
         return sendJson(res, 200, { task: updated[0], note: "اعتماد أو رفض التوصية يغلق المراجعة فقط؛ لا ينفذ أي إجراء تشغيلي." });
       }
+      if (req.method === "GET" && path === "/api/office/agent-status") {
+        const [loginAttempts, rekeyAttempts, auditLogs, devices, stores, syncStates, syncEvents, passwordResets, backupRequests] = await Promise.all([
+          supabaseRows("cloud_login_attempts", "failed_count,window_started_at,blocked_until,updated_at", {}, "updated_at.desc", 500),
+          supabaseRows("cloud_installation_rekey_approval_attempts", "attempt_count,updated_at", {}, "updated_at.desc", 500),
+          supabaseRows("audit_logs", "action,created_at", {}, "created_at.desc", 500),
+          supabaseRows("cloud_devices", "store_id,device_id,platform,app_version,status,last_seen_at,first_seen_at", {}, "last_seen_at.desc", 5000),
+          supabaseRows("cloud_stores", "store_id,status", {}, "updated_at.desc", 2000),
+          supabaseRows("cloud_store_sync_state", "store_id,last_applied_sequence,updated_at", {}, "updated_at.desc", 2000),
+          supabaseRows("sync_events", "store_id,sequence,event_type,received_at", {}, "received_at.desc", 2000),
+          supabaseRows("cloud_password_reset_requests", "store_id,status,created_at,completed_at,error_code", {}, "created_at.desc", 100),
+          supabaseRows("cloud_mobile_backup_requests", "store_id,status,created_at,started_at,completed_at,expires_at", {}, "created_at.desc", 100)
+        ]);
+        const now = Date.now();
+        return sendJson(res, 200, {
+          agents: {
+            security: evaluateSecuritySignals({ loginAttempts, rekeyAttempts, auditLogs, now }),
+            issue_detection: evaluateDiagnosticSignals({ devices, stores, syncStates, syncEvents, passwordResets, backupRequests, now })
+          },
+          generatedAt: new Date(now).toISOString(),
+          mode: "read_only_rules"
+        });
+      }
       if (req.method === "GET" && path === "/api/office/manager/reports") {
         const reports = await supabaseRows("manager_office_reports",
           "id,report_ref,agent_id,agent_name,category,source,title,details,suggestion,severity,duplicate_count,status,decision_note,decided_by,decided_at,created_at,updated_at",
@@ -717,7 +740,7 @@ export function createAppServer() {
           return result;
         }, {});
         return sendJson(res, 200, { reports, counts, generatedAt: new Date().toISOString(),
-          telemetry: { sync: "cloud_relay_snapshot", security: "not_connected", diagnostics: "not_connected" } });
+          telemetry: { sync: "cloud_relay_snapshot", security: "limited_read_only_signals", diagnostics: "cloud_relay_only" } });
       }
       if (req.method === "POST" && path === "/api/office/manager/reports") {
         assertSameOrigin(req);
