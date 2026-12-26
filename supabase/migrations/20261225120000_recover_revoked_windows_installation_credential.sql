@@ -15,7 +15,7 @@ CREATE OR REPLACE FUNCTION public.create_cloud_installation_rekey_request(
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_count integer;
@@ -83,7 +83,7 @@ CREATE OR REPLACE FUNCTION public.approve_cloud_installation_rekey(
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_request public.cloud_installation_rekey_requests%ROWTYPE;
