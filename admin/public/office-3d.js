@@ -147,7 +147,7 @@ try{
    labels.append(tag);tagById.set(id,tag);employeeStates.set(id,{ring,tag,status,name});paint(id);
  });
  function select(id){if(window.PayZinaOffice)window.PayZinaOffice.chooseAgent(id);tagById.forEach((tag,key)=>tag.classList.toggle("selected",key===id));}
- window.PayZinaOffice3D={setAgentStatus(id,status){if(!employeeStates.has(id))return;agentStates.set(id,status);paint(id);}};
+ window.PayZinaOffice3D={setAgentStatus(id,status){if(!employeeStates.has(id))return;agentStates.set(id,status);paint(id);},getAgentActivity(id){const entry=agentHumans.get(id);return entry?{atCafe:entry.person.atCafe,x:entry.person.root.position.x,z:entry.person.root.position.z}:null;}};
 
  const actions=document.querySelectorAll("[data-office-action]");
  actions.forEach(button=>button.addEventListener("click",()=>{
@@ -232,7 +232,7 @@ try{
      const target=person.breakTarget||desk,dx=target.x-person.root.position.x,dz=target.z-person.root.position.z;
      const distance=Math.hypot(dx,dz),walking=distance>.13;
      if(walking){
-       const step=Math.min(1,.045);
+       const step=reduceMotion?1:.045;
        person.root.position.x+=dx*step;person.root.position.z+=dz*step;
        person.root.rotation.y=Math.atan2(dx,dz);person.atCafe=false;
      }else{
