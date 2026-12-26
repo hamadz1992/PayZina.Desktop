@@ -17,6 +17,21 @@ test("AI Office loads in Chromium and supports employee selection", async () => 
       res.end(JSON.stringify({ authenticated: true, mfaEnabled: true }));
       return;
     }
+    if (url.pathname === "/api/stores") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ stores: [{
+        store_id: "active-store", display_name: "بزار كل شيء بالمعقول", status: "active",
+        metrics: { snapshotUpdatedAt: "2026-12-26T19:00:00Z" }, activeDevicesCount: 1
+      }], generatedAt: "2026-12-26T20:00:00Z" }));
+      return;
+    }
+    if (url.pathname === "/api/connections") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ devices: [{
+        storeId: "active-store", status: "approved", lastSeenAt: "2026-12-26T19:00:00Z"
+      }], recentSyncEvents: [], generatedAt: "2026-12-26T20:00:00Z" }));
+      return;
+    }
     if (url.pathname === "/api/office/agent-status") {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ agents: {
