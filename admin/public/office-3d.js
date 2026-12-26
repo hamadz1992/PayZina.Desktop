@@ -238,7 +238,6 @@ try{
      animateHuman(person,time,walking,person.atCafe);
    });
    renderer.render(scene,camera);
-   const rect=viewport.getBoundingClientRect();
    people.forEach(([id],i)=>{
      const human=agentHumans.get(id)?.person;
      if(!human)return;
