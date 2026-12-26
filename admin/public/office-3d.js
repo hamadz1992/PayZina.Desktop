@@ -116,12 +116,12 @@ try{
  function paint(id){
    const state=employeeStates.get(id);if(!state)return;
    const value=running?(agentStates.get(id)||"unknown"):"inactive";
-   const colors={healthy:0x22c55e,warning:0xf5b731,critical:0xef4444,checking:0xf59e0b,unknown:0x9aa7ba,inactive:0x64748b};
+   const colors={healthy:0x22c55e,warning:0xf5b731,needs_intervention:0xf5b731,critical:0xef4444,checking:0xf59e0b,unknown:0x9aa7ba,inactive:0x64748b};
    state.ring.material.color.set(colors[value]??colors.unknown);
    const human=agentHumans.get(id);
    if(human)human.person.breakTarget=(value==="inactive"||value==="idle")?human.cafe:human.desk;
-   state.tag.classList.toggle("alert",value==="critical");state.tag.classList.toggle("inactive",value==="unknown"||value==="inactive");
-   state.status.textContent=({healthy:"سليم",warning:"تحذير",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"استراحة في المقهى"})[value]||"لا توجد بيانات";
+   state.tag.classList.toggle("alert",value==="critical"||value==="needs_intervention");state.tag.classList.toggle("inactive",value==="unknown"||value==="inactive");
+   state.status.textContent=({healthy:"سليم",warning:"تحذير",needs_intervention:"يحتاج تدخل",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"استراحة في المقهى"})[value]||"لا توجد بيانات";
  }
  people.forEach(([id,name,x,z])=>{
    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
