@@ -25,7 +25,8 @@ function renderTasks(){
   const title=document.createElement("b");title.textContent="مراقب المزامنة";
   const body=document.createElement("p");body.textContent=task.task_text;
   const status=document.createElement("span");status.className="sync-task-status status-"+task.status;status.textContent=taskStatusLabels[task.status]||task.status;
-  const meta=document.createElement("small");meta.textContent=(task.priority==="both"?"مالية وتشغيلية":task.priority==="financial"?"مالية":"تشغيلية")+" • "+new Date(task.created_at).toLocaleString("ar-DZ");
+  const reviewLabel=task.approval_status==="approved"?" • تمت مراجعة التوصية بالموافقة":task.approval_status==="rejected"?" • رُفضت التوصية":"";
+  const meta=document.createElement("small");meta.textContent=(task.priority==="both"?"مالية وتشغيلية":task.priority==="financial"?"مالية":"تشغيلية")+" • "+new Date(task.created_at).toLocaleString("ar-DZ")+reviewLabel;
   item.append(title,status,body,meta);
   if(task.result?.report){const report=document.createElement("pre");report.className="sync-task-report";report.textContent=task.result.report;item.append(report);}
   if(task.error_message){const error=document.createElement("p");error.className="sync-task-error";error.textContent="سبب الفشل: "+task.error_message;item.append(error);}
