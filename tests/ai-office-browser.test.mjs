@@ -59,7 +59,8 @@ test("AI Office loads in Chromium and supports employee selection", async () => 
     assert.match(await page.locator("h1").first().textContent(), /المكتب الافتراضي/);
     const canvas = page.locator("canvas.office-3d-canvas");
     if (await canvas.count()) {
-      assert.equal(await page.locator(".office-3d-label").count(), 4, "3D view should expose the four requested agent labels");
+      assert.equal(await page.locator(".office-3d-label:not(.executive-label)").count(), 4, "3D view should expose exactly four monitoring agent labels");
+      assert.equal(await page.locator(".office-3d-label").count(), 6, "3D view should expose four agents plus the director and assistant");
       assert.equal(await page.locator(".office-3d-label.executive-label").count(), 2, "3D view should also expose the director and assistant as human avatars");
       assert.match(await page.locator(".office-3d-label.executive-label").allTextContents().then(values => values.join(" ")), /المدير/);
       assert.match(await page.locator(".office-3d-label.executive-label").allTextContents().then(values => values.join(" ")), /مساعد المدير/);
