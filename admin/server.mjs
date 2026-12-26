@@ -483,7 +483,7 @@ async function runSyncMonitorTask(taskId) {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-4.1-mini",
+        model: "gpt-5.4-mini",
         store: false,
         max_output_tokens: 1200,
         input: [
@@ -506,7 +506,7 @@ async function runSyncMonitorTask(taskId) {
     await supabasePatchReturning("sync_monitor_tasks", { id: `eq.${taskId}`, status: "eq.in_progress" }, {
       status: nextStatus,
       approval_status: sensitive ? "pending" : "none",
-      result: { report, model: "gpt-4.1-mini", generatedAt: now, source: ["/api/stores", "/api/connections"] },
+      result: { report, model: "gpt-5.4-mini", generatedAt: now, source: ["/api/stores", "/api/connections"] },
       error_message: null,
       completed_at: sensitive ? null : now,
       updated_at: now
