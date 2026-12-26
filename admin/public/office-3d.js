@@ -66,9 +66,12 @@ try{
      box(leg,.19,.12,.34,0x202b3c,0,-.57,-.09);
      legs.push(leg);
    }
-   const tag=document.createElement("div");tag.className=role==="agent"?"office-3d-label":"office-3d-label executive-label";
-   const status=document.createElement("small");status.textContent=role==="assistant"?"تنسيق التقارير":role==="manager"?"الإدارة والقرار":"";
-   const title=document.createElement("span");title.textContent=name;tag.append(status,title);labels.append(tag);
+   let tag=null;
+   if(role!=="agent"){
+     tag=document.createElement("div");tag.className="office-3d-label executive-label";
+     const status=document.createElement("small");status.textContent=role==="assistant"?"تنسيق التقارير":"الإدارة والقرار";
+     const title=document.createElement("span");title.textContent=name;tag.append(status,title);labels.append(tag);
+   }
    return {root,body,head,leftArm,rightArm,legs,tag,x,z,role,phase:Math.random()*4,breakTarget:null,atCafe:false};
  };
  const executives=[
@@ -121,7 +124,7 @@ try{
    const human=agentHumans.get(id);
    if(human)human.person.breakTarget=(value==="inactive"||value==="idle")?human.cafe:human.desk;
    state.tag.classList.toggle("alert",value==="critical");state.tag.classList.toggle("inactive",value==="unknown"||value==="inactive");
-   state.status.textContent=({healthy:"سليم",warning:"تحذير",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"متوقف"})[value]||"لا توجد بيانات";
+   state.status.textContent=({healthy:"سليم",warning:"تحذير",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"استراحة في المقهى"})[value]||"لا توجد بيانات";
  }
  people.forEach(([id,name,x,z])=>{
    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
