@@ -11,6 +11,7 @@ test("classifies analysis tasks for automatic completion", () => {
   assert.equal(classifySyncTask("حلّل تأخر المزامنة بين المتاجر"), "analysis");
   assert.equal(classifySyncTask("أعد إرسال الأحداث المتوقفة"), "sensitive_action");
   assert.equal(classifySyncTask("restart the sync worker"), "sensitive_action");
+  assert.equal(classifySyncTask("مزامنة الآن"), "sensitive_action");
 });
 
 test("validates that only Sync Monitor tasks are accepted", () => {
