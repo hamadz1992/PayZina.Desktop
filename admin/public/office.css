@@ -109,3 +109,5 @@
 .office-3d-label.executive-label{background:#243b57f2;border:1px solid #d6b66b;border-radius:10px;box-shadow:0 5px 18px #0006;min-width:104px;justify-content:center;pointer-events:none}
 .office-3d-label.executive-label:before{background:#e4b85c}
 .office-3d-label.executive-label small{color:#f2dba6;opacity:1}
+
+.office-3d-label .agent-label-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}.office-3d-label .agent-activity{font-size:9px;opacity:.78;max-width:170px;white-space:normal;line-height:1.25}
