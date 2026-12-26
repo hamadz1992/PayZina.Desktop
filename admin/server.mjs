@@ -724,7 +724,7 @@ export function createAppServer() {
         return sendJson(res, 200, {
           agents: {
             security: evaluateSecuritySignals({ loginAttempts, rekeyAttempts, auditLogs, now }),
-            issue_detection: evaluateDiagnosticSignals({ devices, syncEvents, passwordResets, backupRequests, now })
+            issue_detection: evaluateDiagnosticSignals({ devices, stores, syncStates, syncEvents, passwordResets, backupRequests, now })
           },
           generatedAt: new Date(now).toISOString(),
           mode: "read_only_rules"
