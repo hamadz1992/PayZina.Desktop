@@ -14,7 +14,7 @@ The office contains four named agent profiles and a manager report inbox. The fi
 | `bazaar_sync` — بزار كل شيء بالمعقول | Reports inactive store registration or missing store snapshot | `cloud_stores`, `cloud_store_snapshots` via `GET /api/stores` | A Cloud Relay snapshot is not a direct Windows database connectivity test |
 | `store_dev_sync` — محل تطوير | Independently reports stale store snapshots and linked phones not seen recently | Same store projection plus `cloud_devices` and recent sync events via `GET /api/connections` | Independent report logic, but it shares the same underlying telemetry; it is not an independent physical probe |
 | `security` — الأمن | Read-only rules over authentication attempts, installation rekey attempts, and audit-log freshness | `cloud_login_attempts`, `cloud_installation_rekey_approval_attempts`, `audit_logs` | Limited indicators only; no file/process scan or Windows/Android security heartbeat |
-| `issue_detection` — اكتشاف المشاكل | Read-only rules over device heartbeats, unapplied sync events, and reset/backup request states | `cloud_devices`, `sync_events`, `cloud_password_reset_requests`, `cloud_mobile_backup_requests` plus admin API reachability | No client crash, installer, Windows, or Android diagnostic feed is connected; healthy applies only to these cloud indicators |
+| `issue_detection` — اكتشاف المشاكل | Read-only rules over active-store device heartbeats, authoritative Windows acknowledgement cursors, and reset/backup request states | `cloud_devices`, `cloud_stores`, `cloud_store_sync_state.last_applied_sequence`, `sync_events`, `cloud_password_reset_requests`, `cloud_mobile_backup_requests` plus admin API reachability | No client crash, installer, Windows, or Android diagnostic feed is connected; healthy applies only to these cloud indicators |
 
 ## Manager office
 
@@ -24,7 +24,7 @@ The office contains four named agent profiles and a manager report inbox. The fi
 - Approval/rejection records a manager decision only. It does not run a repair, modify business data, or deploy infrastructure.
 - `GET /api/office/agent-status` returns bounded read-only summaries for the two limited agents; it does not expose raw identifiers or logs.
 - Security status requires fresh audit/auth/rekey telemetry; stale or absent records produce `no_data`, not `healthy`.
-- Diagnostics status covers Cloud Relay device/sync/request indicators only. The historical OpenAI quota failure in `sync_monitor_tasks` is not treated as an application crash or client diagnostic.
+- Pending sync is evaluated from `last_applied_sequence` for active stores; archived-store events and the non-authoritative `applied_at` field are excluded. Diagnostics status covers Cloud Relay device/sync/request indicators only. The historical OpenAI quota failure in `sync_monitor_tasks` is not treated as an application crash or client diagnostic.
 
 ## Separate local sync task worker
 
