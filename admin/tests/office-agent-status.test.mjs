@@ -60,7 +60,7 @@ test("diagnostics is healthy for fresh device and sync signals without failures"
     stores: [{ store_id: "active-1", status: "active" }],
     syncStates: [{ store_id: "active-1", last_applied_sequence: 1 }],
     syncEvents: [{ store_id: "active-1", sequence: 1, event_type: "sale.created", received_at: recent(2) }],
-    passwordResets: [{ status: "completed", created_at: recent(3) }],
+    passwordResets: [{ store_id: "active-1", status: "completed", created_at: recent(3) }],
     backupRequests: [],
     now
   });
@@ -73,7 +73,7 @@ test("diagnostics requires intervention for failed requests, stale devices, or s
     stores: [{ store_id: "active-1", status: "active" }],
     syncStates: [{ store_id: "active-1", last_applied_sequence: 1 }],
     syncEvents: [{ store_id: "active-1", sequence: 2, event_type: "sale.created", received_at: recent(4) }],
-    passwordResets: [{ status: "failed", created_at: recent(2) }],
+    passwordResets: [{ store_id: "active-1", status: "failed", created_at: recent(2) }],
     backupRequests: [],
     now
   });
