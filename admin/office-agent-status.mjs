@@ -17,7 +17,7 @@ export function evaluateSecuritySignals({ loginAttempts = [], rekeyAttempts = []
   const freshLogins = loginAttempts.filter(row => recent(row.updated_at, since72h));
   const freshRekeys = rekeyAttempts.filter(row => recent(row.updated_at, since72h));
   const freshAudit = auditLogs.filter(row => recent(row.created_at, since72h));
-  const activeBlocks = freshLogins.filter(row => {
+  const activeBlocks = loginAttempts.filter(row => {
     const until = validTime(row.blocked_until);
     return until !== null && until > now;
   }).length;
@@ -63,7 +63,7 @@ export function evaluateDiagnosticSignals({
   const staleDevices = devices.filter(row => {
     if (!["approved", "active"].includes(row.status)) return false;
     const seen = validTime(row.last_seen_at);
-    return seen !== null && seen < since72h;
+    return seen === null || seen < since72h;
   });
   const freshEvents = syncEvents.filter(row => recent(row.received_at, since72h));
   const stuckEvents = freshEvents.filter(row => {
