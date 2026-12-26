@@ -691,11 +691,13 @@ export function createAppServer() {
       }
       if (req.method === "POST" && path === "/api/office/tasks") {
         assertSameOrigin(req);
+        if (!rateLimit("sync-monitor-task:" + username, 20)) return sendJson(res, 429, { error: "تم بلوغ حد إنشاء المهام مؤقتاً. حاول لاحقاً." });
         const body = await readJson(req, 8192);
         const validated = validateSyncTaskInput(body);
         if (!validated.ok) return sendJson(res, 400, { error: validated.error });
         const inserted = await supabaseInsert("sync_monitor_tasks", {
           ...validated.value,
+          approval_status: validated.value.task_kind === "sensitive_action" ? "pending" : "none",
           created_by: username
         });
         const task = inserted[0];
