@@ -709,12 +709,14 @@ export function createAppServer() {
         return sendJson(res, 200, { task: updated[0], note: "اعتماد أو رفض التوصية يغلق المراجعة فقط؛ لا ينفذ أي إجراء تشغيلي." });
       }
       if (req.method === "GET" && path === "/api/office/agent-status") {
-        const [loginAttempts, rekeyAttempts, auditLogs, devices, syncEvents, passwordResets, backupRequests] = await Promise.all([
+        const [loginAttempts, rekeyAttempts, auditLogs, devices, stores, syncStates, syncEvents, passwordResets, backupRequests] = await Promise.all([
           supabaseRows("cloud_login_attempts", "failed_count,window_started_at,blocked_until,updated_at", {}, "updated_at.desc", 500),
           supabaseRows("cloud_installation_rekey_approval_attempts", "attempt_count,updated_at", {}, "updated_at.desc", 500),
           supabaseRows("audit_logs", "action,created_at", {}, "created_at.desc", 500),
           supabaseRows("cloud_devices", "device_id,platform,app_version,status,last_seen_at,first_seen_at", {}, "last_seen_at.desc", 5000),
-          supabaseRows("sync_events", "event_type,received_at,applied_at", {}, "received_at.desc", 500),
+          supabaseRows("cloud_stores", "store_id,status", {}, "updated_at.desc", 2000),
+          supabaseRows("cloud_store_sync_state", "store_id,last_applied_sequence,updated_at", {}, "updated_at.desc", 2000),
+          supabaseRows("sync_events", "store_id,sequence,event_type,received_at", {}, "received_at.desc", 2000),
           supabaseRows("cloud_password_reset_requests", "status,created_at,completed_at,error_code", {}, "created_at.desc", 100),
           supabaseRows("cloud_mobile_backup_requests", "status,created_at,started_at,completed_at,expires_at", {}, "created_at.desc", 100)
         ]);
