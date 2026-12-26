@@ -99,7 +99,7 @@ try{
   ["issue_detection","اكتشاف المشاكل",9,1]
  ];
  const clickable=[],tagById=new Map(),employeeStates=new Map();
- const cafeSeats=[[-8.15,-7.55],[-4.15,-7.55],[.0,-7.55],[2.15,-7.55]];
+ const cafeSeats=[{x:-8.15,z:-7.55},{x:-4.15,z:-7.55},{x:0,z:-7.55},{x:2.15,z:-7.55}];
  const agentHumans=new Map();
  const animateHuman=(person,time,walking,sitting=false)=>{
    const amp=reduceMotion?0:1,t=time+person.phase;
