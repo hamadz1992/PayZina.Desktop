@@ -62,3 +62,16 @@
 /* Calm navy backdrop matching the reference office palette */
 .scene-viewport{background:#0b1220}
 .scene-viewport:before{background-image:none}
+
+
+/* Persistent Sync Monitor task workflow */
+.sync-agent-status{margin:10px 0;padding:9px 12px;border:1px solid #334155;border-radius:10px;background:#111d2d;color:#cbd5e1;font-size:12px}
+.sync-task-status{display:inline-flex;margin:8px 0;padding:4px 9px;border-radius:999px;background:#26364b;color:#dbeafe;font-size:11px}
+.sync-task-status.status-pending_approval{background:#5b421d;color:#ffe3a3}
+.sync-task-status.status-failed{background:#512b35;color:#ffc4cd}
+.sync-task-status.status-completed{background:#174638;color:#b9f5d7}
+.sync-task-report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;margin:10px 0;padding:12px;border:1px solid #334155;border-radius:10px;background:#0b1422;color:#e2e8f0;font:12px/1.8 inherit}
+.sync-task-error{color:#fda4af;font-size:12px}
+.sync-task-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sync-task-actions button{border:1px solid #53657d;border-radius:8px;padding:7px 10px;background:#1d2b3d;color:#e2e8f0;cursor:pointer}
+.sync-task-actions button:disabled{opacity:.5;cursor:wait}
