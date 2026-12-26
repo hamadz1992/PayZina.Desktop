@@ -39,33 +39,42 @@ try{
  for(let z=-7;z<=7;z+=3.5)box(scene,.08,.85,2.2,0x5b9cf0,-13.82,.82,z);
  const plant=(x,z)=>{cyl(scene,.3,.24,.55,0x8a5a3b,x,.3,z);sphere(scene,.6,0x2f8f4e,x,1.05,z)};
  const chair=(x,z,backZ)=>{box(scene,.55,.16,.55,chairBlue,x,.45,z);box(scene,.55,.6,.12,chairBlue,x,.8,z+backZ);cyl(scene,.07,.07,.4,dark,x,.2,z)};
- const makeExecutive=(name,x,z,shirt,role)=>{
+ const makeHuman=(name,x,z,shirt,role,skin=0xdba783)=>{
    const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
    const body=new THREE.Group();root.add(body);
-   box(body,.62,.82,.34,shirt,0,1.12,0);
-   cyl(body,.12,.12,.18,0xd69b76,0,1.62,0);
-   const head=sphere(body,.27,0xdba783,0,1.91,-.015);
-   const hair=sphere(body,.275,0x30251f,0,2.045,.015);hair.scale.set(1,.48,1);
-   for(const ex of [-.095,.095])sphere(body,.027,0x202b3c,ex,1.94,-.245);
-   const leftArm=new THREE.Group();leftArm.position.set(-.38,1.42,0);body.add(leftArm);
-   cyl(leftArm,.105,.09,.42,shirt,0,-.22,-.015).rotation.z=-.2;
-   sphere(leftArm,.09,0xdba783,0,-.46,-.04);
-   const rightArm=new THREE.Group();rightArm.position.set(.38,1.42,0);body.add(rightArm);
-   cyl(rightArm,.105,.09,.42,shirt,0,-.22,-.015).rotation.z=.2;
-   sphere(rightArm,.09,0xdba783,0,-.46,-.04);
-   const legs=[];
-   for(const lx of [-.17,.17]){
-     const leg=new THREE.Group();leg.position.set(lx,.73,0);body.add(leg);
-     cyl(leg,.105,.12,.62,0x25344b,0,-.3,0);
-     box(leg,.2,.12,.34,0x202b3c,0,-.61,-.09);
+   const torso=sphere(body,.36,shirt,0,1.18,0);torso.scale.set(.94,1.35,.62);
+   box(body,.2,.12,.035,0xf2f4f7,0,1.53,-.19);
+   box(body,.075,.36,.045,role==="assistant"?0xe4b85c:0x263d62,0,1.3,-.225);
+   cyl(body,.105,.105,.19,skin,0,1.66,0);
+   const head=sphere(body,.255,skin,0,1.91,-.005);head.scale.set(.88,1.08,.88);
+   const hair=sphere(body,.26,0x30251f,0,2.055,.012);hair.scale.set(1,.48,1);
+   for(const ex of [-.09,.09]){sphere(body,.027,skin,ex,1.92,-.218);sphere(body,.025,0x202b3c,ex,1.94,-.225);}
+   sphere(body,.035,skin,0,1.875,-.238);
+   const makeArm=side=>{
+     const pivot=new THREE.Group();pivot.position.set(side*.31,1.48,0);body.add(pivot);
+     cyl(pivot,.105,.09,.39,shirt,0,-.2,0);
+     sphere(pivot,.09,skin,0,-.41,0);
+     cyl(pivot,.078,.07,.34,shirt,0,-.58,-.005);
+     sphere(pivot,.075,skin,0,-.79,-.015);
+     return pivot;
+   };
+   const leftArm=makeArm(-1),rightArm=makeArm(1),legs=[];
+   for(const lx of [-.145,.145]){
+     const leg=new THREE.Group();leg.position.set(lx,.78,0);body.add(leg);
+     cyl(leg,.105,.12,.55,0x26364b,0,-.27,0);
+     sphere(leg,.105,0x26364b,0,-.54,0).scale.set(1,.35,1);
+     box(leg,.19,.12,.34,0x202b3c,0,-.57,-.09);
      legs.push(leg);
    }
-   box(body,.19,.12,.025,role==="assistant"?0xe4b85c:0x78a8e8,.17,1.3,-.18);
-   const tag=document.createElement("div");tag.className="office-3d-label executive-label";
-   const status=document.createElement("small");status.textContent=role==="assistant"?"تنسيق التقارير":"الإدارة والقرار";
+   const tag=document.createElement("div");tag.className=role==="agent"?"office-3d-label":"office-3d-label executive-label";
+   const status=document.createElement("small");status.textContent=role==="assistant"?"تنسيق التقارير":role==="manager"?"الإدارة والقرار":"";
    const title=document.createElement("span");title.textContent=name;tag.append(status,title);labels.append(tag);
-   return {root,body,head,leftArm,rightArm,legs,tag,x,z,phase:role==="assistant"?1.4:0,role};
+   return {root,body,head,leftArm,rightArm,legs,tag,x,z,role,phase:Math.random()*4,breakTarget:null,atCafe:false};
  };
+ const executives=[
+   makeHuman("المدير",-11,-5.35,0x244f8e,"manager"),
+   makeHuman("مساعد المدير",11,-5.35,0x177b70,"assistant")
+ ];
 
  const roundTable=(x,z)=>{cyl(scene,.75,.75,.12,white,x,.78,z);cyl(scene,.09,.09,.75,dark,x,.4,z);chair(x-1.15,z,0);chair(x+1.15,z,0);chair(x,z-1.05,-.24)};
  // Manager and assistant desks in the back corners.
@@ -90,6 +99,17 @@ try{
   ["issue_detection","اكتشاف المشاكل",9,1]
  ];
  const clickable=[],tagById=new Map(),employeeStates=new Map();
+ const cafeSeats=[[-8.15,-7.55],[-4.15,-7.55],[.0,-7.55],[2.15,-7.55]];
+ const agentHumans=new Map();
+ const animateHuman=(person,time,walking,sitting=false)=>{
+   const amp=reduceMotion?0:1,t=time+person.phase;
+   person.body.position.y=(sitting?-.34:0)+(walking?0:Math.sin(t*1.8)*.012*amp);
+   person.head.rotation.y=Math.sin(t*.7)*.12*amp;
+   const swing=walking?.72:.12;
+   person.leftArm.rotation.x=Math.sin(t*(walking?7:2.1))*swing*amp+(sitting?-.45:0);
+   person.rightArm.rotation.x=Math.sin(t*(walking?7:2.1)+Math.PI)*swing*amp+(sitting?-.45:0);
+   person.legs.forEach((leg,j)=>{leg.rotation.x=walking?Math.sin(t*7+j*Math.PI)*.58*amp:(sitting?-1.18:Math.sin(t*1.6+j*Math.PI)*.025*amp);});
+ };
  // Only roles backed by real code are shown as working.
  const agentStates=new Map();
  let running=true;
@@ -98,6 +118,8 @@ try{
    const value=running?(agentStates.get(id)||"unknown"):"inactive";
    const colors={healthy:0x22c55e,warning:0xf5b731,critical:0xef4444,checking:0xf59e0b,unknown:0x9aa7ba,inactive:0x64748b};
    state.ring.material.color.set(colors[value]??colors.unknown);
+   const human=agentHumans.get(id);
+   if(human)human.person.breakTarget=(value==="inactive"||value==="idle")?human.cafe:human.desk;
    state.tag.classList.toggle("alert",value==="critical");state.tag.classList.toggle("inactive",value==="unknown"||value==="inactive");
    state.status.textContent=({healthy:"سليم",warning:"تحذير",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"متوقف"})[value]||"لا توجد بيانات";
  }
@@ -108,9 +130,9 @@ try{
    box(g,.8,.52,.08,dark,0,1.22,-.2);box(g,.08,.2,.08,dark,0,.95,-.2);
    box(g,.66,.06,.3,0x52607a,0,.9,.2);
    cyl(g,.25,.3,.7,dark,0,.85,.86);
-   const head=sphere(g,.24,0xe8b48a,0,1.45,.86);g.userData.head=head;
-   box(g,.66,.8,.14,chairBlue,0,.85,1.2);
-   cyl(g,.07,.07,.45,dark,0,.25,1.05);
+   const human=makeHuman(name,x,z+1.15,chairBlue,"agent");
+   human.root.position.set(x,0,z+1.15);
+   agentHumans.set(id,{person:human,desk:{x,z:z+1.15},cafe:cafeSeats[agentHumans.size]});
    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.06,8,48),mat(0x22c55e));
    ring.rotation.x=Math.PI/2;ring.position.set(0,.09,.75);g.add(ring);
    g.userData.agentId=id;g.traverse(o=>{if(o.isMesh)o.userData.agentId=id});
@@ -195,24 +217,33 @@ try{
    if(!reduceMotion){targetX+=(goalX-targetX)*.075;targetZ+=(goalZ-targetZ)*.075;zoom+=(goalZoom-zoom)*.075;}
    updateCamera();
    clickable.forEach((g,i)=>{g.userData.head.position.y=1.28+(reduceMotion?0:Math.sin(time*1.6+i*.7)*.025);});
-   executives.forEach((person,i)=>{
-     const t=time+person.phase,amp=reduceMotion?0:1;
-     person.root.position.x=person.x+Math.sin(t*.42)*.09*amp;
-     person.body.position.y=.012*Math.sin(t*1.8)*amp;
-     person.head.position.y=1.91+.018*Math.sin(t*1.25)*amp;
-     person.head.rotation.y=Math.sin(t*.7+i)*.16*amp;
-     person.leftArm.rotation.x=-.18+Math.sin(t*2.1+i)*.18*amp;
-     person.rightArm.rotation.x=-.2+Math.sin(t*2.1+i+1.4)*.2*amp;
-     person.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*1.7+j*Math.PI)*.035*amp;});
-     const p=project(person.root.position.x,2.65,person.z-.1),rect=viewport.getBoundingClientRect();
+   const rect=viewport.getBoundingClientRect();
+   executives.forEach(person=>{
+     animateHuman(person,time,false,false);
+     const p=project(person.root.position.x,2.65,person.root.position.z);
      person.tag.style.left=((p.x+1)*.5*rect.width)+"px";
      person.tag.style.top=((1-p.y)*.5*rect.height)+"px";
      person.tag.style.display=p.z<1?"flex":"none";
    });
+   agentHumans.forEach(({person,desk,cafe})=>{
+     const target=person.breakTarget||desk,dx=target.x-person.root.position.x,dz=target.z-person.root.position.z;
+     const distance=Math.hypot(dx,dz),walking=distance>.13;
+     if(walking){
+       const step=Math.min(1,.045);
+       person.root.position.x+=dx*step;person.root.position.z+=dz*step;
+       person.root.rotation.y=Math.atan2(dx,dz);person.atCafe=false;
+     }else{
+       person.root.position.x=target.x;person.root.position.z=target.z;
+       person.atCafe=target===cafe;if(person.atCafe)person.root.rotation.y=Math.PI;
+     }
+     animateHuman(person,time,walking,person.atCafe);
+   });
    renderer.render(scene,camera);
    const rect=viewport.getBoundingClientRect();
    people.forEach(([id],i)=>{
-     const g=clickable[i],p=project(g.position.x,people[i][3]===0?2.5:2.1,g.position.z+.8),tag=tagById.get(id);
+     const human=agentHumans.get(id)?.person;
+     if(!human)return;
+     const p=project(human.root.position.x,2.65,human.root.position.z),tag=tagById.get(id);
      tag.style.left=((p.x+1)*.5*rect.width)+"px";tag.style.top=((1-p.y)*.5*rect.height)+"px";tag.style.display=p.z<1?"flex":"none";
    });
  }
