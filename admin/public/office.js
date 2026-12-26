@@ -184,7 +184,6 @@ async function loadOfficeOverview(){
   const connectionState=!targetStore||!targetStore.metrics?.snapshotUpdatedAt?"unknown":targetStore.status!=="active"?"critical":"healthy";
   const syncState=!targetStore||!targetStore.metrics?.snapshotUpdatedAt?"unknown":targetAlerts.some(alert=>alert.level==="critical")?"critical":targetAlerts.length?"warning":"healthy";
   window.PayZinaOffice3D?.setAgentStatus("bazaar_sync",connectionState);window.PayZinaOffice3D?.setAgentStatus("store_dev_sync",syncState);
-  ["security","issue_detection"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"unknown"));
   void window.PayZinaManagerOffice?.publishFromSyncAlerts(lastAlerts,stores);
   overviewMeta.textContent="آخر حدث مزامنة: "+(timestamps.length?formatOfficeDate(timestamps[0]):"لا توجد أحداث مسجلة")+" • جلب البيانات: "+formatOfficeDate(connectionPayload.generatedAt||storePayload.generatedAt)+" • المصدر: Supabase Cloud Relay. الأمن والتشخيص يعرضان فقط المؤشرات المتصلة فعلياً.";
  }catch(error){
