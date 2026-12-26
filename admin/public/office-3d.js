@@ -216,7 +216,6 @@ try{
    const time=performance.now()*.001;
    if(!reduceMotion){targetX+=(goalX-targetX)*.075;targetZ+=(goalZ-targetZ)*.075;zoom+=(goalZoom-zoom)*.075;}
    updateCamera();
-   clickable.forEach((g,i)=>{g.userData.head.position.y=1.28+(reduceMotion?0:Math.sin(time*1.6+i*.7)*.025);});
    const rect=viewport.getBoundingClientRect();
    executives.forEach(person=>{
      animateHuman(person,time,false,false);
