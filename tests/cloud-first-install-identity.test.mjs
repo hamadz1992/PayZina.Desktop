@@ -89,7 +89,7 @@ test('Windows identity resolution remains behind per-installation HMAC verificat
 
 
 const revokedCredentialRecoveryMigration = fs.readFileSync(
-  path.join(root, 'supabase', 'migrations', '20261225120000_recover_revoked_windows_installation_credential.sql'), 'utf8'
+  path.join(root, 'supabase', 'migrations', '20261226195604_recover_revoked_windows_installation_credential.sql'), 'utf8'
 );
 const cloudDevicesView = fs.readFileSync(path.join(root, 'src', 'CloudDevicesView.jsx'), 'utf8');
 
