@@ -11,8 +11,9 @@
   const clean = data => (Array.isArray(data?.tasks) ? data.tasks : [])
     .filter(t => t && typeof t.agent === "string" && typeof t.text === "string" && t.text.trim())
     .slice(0, 500)
-    .map((t, i) => ({ id: Date.now() + "-" + i, agent: t.agent.slice(0, 60), text: t.text.slice(0, 2000), status: Object.hasOwn(STATUS, t.status) ? t.status : "new", tool: Object.hasOwn(TOOLS, t.tool) ? t.tool : "" }));
-  let tasks = [], agent = null;
+    .map((t, i) => ({ id: Date.now() + "-" + i, agent: t.agent.slice(0, 60), text: t.text.slice(0, 2000), status: Object.hasOwn(STATUS, t.status) ? t.status : "new", reply: typeof t.reply === "string" ? t.reply.slice(0, 12000) : "", tool: Object.hasOwn(TOOLS, t.tool) ? t.tool : "" }));
+  let tasks = [], agent = null, agentName = "";
+  const running = new Set();
   try { tasks = clean(JSON.parse(localStorage.getItem(KEY))); } catch { tasks = []; }
   const say = text => { $("board-message").textContent = text; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ tasks })); } catch { say("تعذر الحفظ في هذا المتصفح، صدّر نسخة."); } };
@@ -39,9 +40,27 @@
         } catch { say("تعذر النسخ، انسخ النص يدوياً."); }
       });
       remove.addEventListener("click", () => { if (confirm("حذف المهمة؟")) { tasks = tasks.filter(t => t !== task); save(); render(); } });
-      item.append(text, select, copy, remove);
+      const run = el("button", running.has(task.id) ? "جارٍ التنفيذ..." : "نفّذ");
+      run.type = "button";
+      run.disabled = running.has(task.id);
+      run.addEventListener("click", () => execute(task, agentName));
+      item.append(text, select, run, copy, remove);
+      if (task.reply) { const reply = el("pre", task.reply); reply.className = "board-reply"; item.append(reply); }
       return item;
     }));
+  }
+
+  async function execute(task, name) {
+    running.add(task.id); task.status = "doing"; say(""); save(); render();
+    try {
+      const response = await fetch("/api/office/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ taskText: task.text, agentName: name }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "تعذر التنفيذ.");
+      task.reply = payload.reply; task.status = "done";
+    } catch (error) {
+      task.status = "stuck"; say(String(error.message || error));
+    }
+    running.delete(task.id); save(); render();
   }
 
   $("board-form").addEventListener("submit", event => {
@@ -69,5 +88,5 @@
     } catch { say("ملف النسخة غير صالح."); }
   });
 
-  window.PayZinaTaskBoard = { select(id, name) { agent = id; $("board-title").textContent = "مهامي مع " + name; root.hidden = false; say(""); render(); } };
+  window.PayZinaTaskBoard = { select(id, name) { agent = id; agentName = name; $("board-title").textContent = "مهامي مع " + name; root.hidden = false; say(""); render(); } };
 })();
