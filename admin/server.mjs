@@ -529,6 +529,13 @@ function scheduleSyncMonitorTask(taskId) {
 }
 
 async function dispatchPendingSyncTasks() {
+  const staleBefore = new Date(Date.now() - 5 * 60_000).toISOString();
+  const stale = await supabasePatchReturning("sync_monitor_tasks", {
+    status: "eq.in_progress", updated_at: "lt." + staleBefore
+  }, {
+    status: "failed", error_message: "worker_interrupted_or_timed_out",
+    completed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+  });
   const pending = await supabaseRows("sync_monitor_tasks", "id", { status: "eq.new" }, "created_at.asc", 5);
   pending.forEach(task => scheduleSyncMonitorTask(task.id));
 }
@@ -696,7 +703,7 @@ export function createAppServer() {
         scheduleSyncMonitorTask(task.id);
         return sendJson(res, 202, { task });
       }
-      const reviewMatch = path.match(/^\\/api\\/office\\/tasks\\/([0-9a-f-]{36})\\/(approve|reject)$/i);
+      const reviewMatch = path.match(/^\/api\/office\/tasks\/([0-9a-f-]{36})\/(approve|reject)$/i);
       if (req.method === "POST" && reviewMatch) {
         assertSameOrigin(req);
         const action = reviewMatch[2] === "approve" ? "approved" : "rejected";
