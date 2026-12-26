@@ -42,8 +42,8 @@ try{
  const makeExecutive=(name,x,z,shirt,role)=>{
    const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
    const body=new THREE.Group();root.add(body);
-   const torso=box(body,.62,.82,.34,shirt,0,1.12,0);
-   const neck=cyl(body,.12,.12,.18,0xd69b76,0,1.62,0);
+   box(body,.62,.82,.34,shirt,0,1.12,0);
+   cyl(body,.12,.12,.18,0xd69b76,0,1.62,0);
    const head=sphere(body,.27,0xdba783,0,1.91,-.015);
    const hair=sphere(body,.275,0x30251f,0,2.045,.015);hair.scale.set(1,.48,1);
    for(const ex of [-.095,.095])sphere(body,.027,0x202b3c,ex,1.94,-.245);
@@ -60,7 +60,7 @@ try{
      box(leg,.2,.12,.34,0x202b3c,0,-.61,-.09);
      legs.push(leg);
    }
-   const badgeMesh=box(body,.19,.12,.025,role==="assistant"?0xe4b85c:0x78a8e8,.17,1.3,-.18);
+   box(body,.19,.12,.025,role==="assistant"?0xe4b85c:0x78a8e8,.17,1.3,-.18);
    const tag=document.createElement("div");tag.className="office-3d-label executive-label";
    const status=document.createElement("small");status.textContent=role==="assistant"?"تنسيق التقارير":"الإدارة والقرار";
    const title=document.createElement("span");title.textContent=name;tag.append(status,title);labels.append(tag);
