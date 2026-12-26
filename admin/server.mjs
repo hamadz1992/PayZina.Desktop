@@ -455,15 +455,17 @@ async function getStoreDetail(storeId) {
 const SYNC_TASK_SELECT = "id,agent_id,task_text,priority,task_kind,status,approval_status,result,error_message,created_by,reviewed_by,created_at,updated_at,started_at,completed_at,approved_at";
 
 async function runSyncMonitorTask(taskId) {
-  const rows = await supabaseRows("sync_monitor_tasks", SYNC_TASK_SELECT, { id: `eq.${taskId}`, status: "eq.new" }, null, 1);
-  const task = rows[0];
-  if (!task) return;
-  const startedAt = new Date().toISOString();
-  const claimed = await supabasePatchReturning("sync_monitor_tasks", { id: `eq.${taskId}`, status: "eq.new" }, {
-    status: "in_progress", started_at: startedAt, updated_at: startedAt, worker_attempts: 1
-  });
-  if (claimed.length !== 1) return;
+  let claimed = false;
   try {
+    const rows = await supabaseRows("sync_monitor_tasks", SYNC_TASK_SELECT, { id: `eq.${taskId}`, status: "eq.new" }, null, 1);
+    const task = rows[0];
+    if (!task) return;
+    const startedAt = new Date().toISOString();
+    const claim = await supabasePatchReturning("sync_monitor_tasks", { id: `eq.${taskId}`, status: "eq.new" }, {
+      status: "in_progress", started_at: startedAt, updated_at: startedAt, worker_attempts: 1
+    });
+    if (claim.length !== 1) return;
+    claimed = true;
     const apiKey = required("OPENAI_API_KEY");
     const [stores, connections] = await Promise.all([getStores(), getConnections()]);
     const snapshot = sanitizeSyncSnapshots(stores, connections);
@@ -511,15 +513,26 @@ async function runSyncMonitorTask(taskId) {
     });
   } catch (error) {
     const now = new Date().toISOString();
-    await supabasePatchReturning("sync_monitor_tasks", { id: `eq.${taskId}`, status: "eq.in_progress" }, {
+    try { await supabasePatchReturning("sync_monitor_tasks", { id: `eq.${taskId}`, status: claimed ? "eq.in_progress" : "eq.new" }, {
       status: "failed",
       error_message: String(error?.message || "sync_monitor_worker_failed").slice(0, 500),
       completed_at: now,
       updated_at: now
-    });
+    }); } catch (persistError) { console.error("[sync-monitor] failed to persist worker error:", String(persistError?.message || persistError).slice(0, 300)); }
     console.error("[sync-monitor]", String(error?.message || error).slice(0, 500));
   }
 }
+
+
+function scheduleSyncMonitorTask(taskId) {
+  setTimeout(() => { void runSyncMonitorTask(taskId); }, 0);
+}
+
+async function dispatchPendingSyncTasks() {
+  const pending = await supabaseRows("sync_monitor_tasks", "id", { status: "eq.new" }, "created_at.asc", 5);
+  pending.forEach(task => scheduleSyncMonitorTask(task.id));
+}
+
 
 export function createAppServer() {
   const username = required("PAYZINA_ADMIN_USERNAME");
@@ -665,6 +678,7 @@ export function createAppServer() {
       if (session.mfaVerified !== true) return sendJson(res, 401, { error: "يلزم التحقق بتطبيق Authenticator." });
 
       if (req.method === "GET" && path === "/api/office/tasks") {
+        await dispatchPendingSyncTasks();
         const tasks = await supabaseRows("sync_monitor_tasks", SYNC_TASK_SELECT, { agent_id: "eq.sync" }, "created_at.desc", 50);
         return sendJson(res, 200, { tasks, agentState: tasks[0]?.status || "idle", generatedAt: new Date().toISOString() });
       }
@@ -679,7 +693,7 @@ export function createAppServer() {
         });
         const task = inserted[0];
         if (!task?.id) throw new Error("sync_monitor_task_insert_failed");
-        setTimeout(() => { void runSyncMonitorTask(task.id); }, 0);
+        scheduleSyncMonitorTask(task.id);
         return sendJson(res, 202, { task });
       }
       const reviewMatch = path.match(/^\\/api\\/office\\/tasks\\/([0-9a-f-]{36})\\/(approve|reject)$/i);
