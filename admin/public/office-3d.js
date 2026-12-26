@@ -238,7 +238,7 @@ try{
      animateHuman(person,time,walking,person.atCafe);
    });
    renderer.render(scene,camera);
-   people.forEach(([id],i)=>{
+   people.forEach(([id])=>{
      const human=agentHumans.get(id)?.person;
      if(!human)return;
      const p=project(human.root.position.x,2.65,human.root.position.z),tag=tagById.get(id);
