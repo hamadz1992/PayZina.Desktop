@@ -79,7 +79,9 @@ export function evaluateDiagnosticSignals({
     const received = validTime(row.received_at);
     return received !== null && received < pendingLimit;
   });
-  const recentRequests = [...passwordResets, ...backupRequests].filter(row => recent(row.created_at, since72h));
+  const recentRequests = [...passwordResets, ...backupRequests].filter(row =>
+    activeStoreIds.has(String(row.store_id)) && recent(row.created_at, since72h)
+  );
   const failedRequests = recentRequests.filter(row => row.status === "failed");
   const stuckRequests = recentRequests.filter(row =>
     ["pending", "processing"].includes(row.status) &&
