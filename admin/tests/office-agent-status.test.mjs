@@ -43,7 +43,9 @@ test("security requires intervention for a current block or repeated recent fail
 
 test("diagnostics stays no-data without fresh device, sync, or request telemetry", () => {
   const result = evaluateDiagnosticSignals({
-    devices: [{ status: "approved", last_seen_at: recent(120) }],
+    devices: [{ store_id: "active-1", status: "approved", last_seen_at: recent(120) }],
+    stores: [{ store_id: "active-1", status: "active" }],
+    syncStates: [{ store_id: "active-1", last_applied_sequence: 0 }],
     syncEvents: [],
     passwordResets: [],
     backupRequests: [],
@@ -54,8 +56,10 @@ test("diagnostics stays no-data without fresh device, sync, or request telemetry
 
 test("diagnostics is healthy for fresh device and sync signals without failures", () => {
   const result = evaluateDiagnosticSignals({
-    devices: [{ status: "approved", last_seen_at: recent(1) }],
-    syncEvents: [{ event_type: "sale.created", received_at: recent(2), applied_at: recent(2) }],
+    devices: [{ store_id: "active-1", status: "approved", last_seen_at: recent(1) }],
+    stores: [{ store_id: "active-1", status: "active" }],
+    syncStates: [{ store_id: "active-1", last_applied_sequence: 1 }],
+    syncEvents: [{ store_id: "active-1", sequence: 1, event_type: "sale.created", received_at: recent(2) }],
     passwordResets: [{ status: "completed", created_at: recent(3) }],
     backupRequests: [],
     now
@@ -65,12 +69,35 @@ test("diagnostics is healthy for fresh device and sync signals without failures"
 
 test("diagnostics requires intervention for failed requests, stale devices, or stuck sync events", () => {
   const result = evaluateDiagnosticSignals({
-    devices: [{ status: "approved", last_seen_at: recent(100) }],
-    syncEvents: [{ event_type: "sale.created", received_at: recent(4), applied_at: null }],
+    devices: [{ store_id: "active-1", status: "approved", last_seen_at: recent(100) }],
+    stores: [{ store_id: "active-1", status: "active" }],
+    syncStates: [{ store_id: "active-1", last_applied_sequence: 1 }],
+    syncEvents: [{ store_id: "active-1", sequence: 2, event_type: "sale.created", received_at: recent(4) }],
     passwordResets: [{ status: "failed", created_at: recent(2) }],
     backupRequests: [],
     now
   });
   assert.equal(result.status, "needs_intervention");
   assert.equal(result.reasons.length, 3);
+});
+
+test("diagnostics ignores pending sequence rows belonging to archived stores", () => {
+  const result = evaluateDiagnosticSignals({
+    devices: [{ store_id: "active-1", status: "approved", last_seen_at: recent(1) }],
+    stores: [
+      { store_id: "active-1", status: "active" },
+      { store_id: "archived-1", status: "archived" }
+    ],
+    syncStates: [
+      { store_id: "active-1", last_applied_sequence: 5 },
+      { store_id: "archived-1", last_applied_sequence: 0 }
+    ],
+    syncEvents: [
+      { store_id: "active-1", sequence: 5, received_at: recent(2) },
+      { store_id: "archived-1", sequence: 3, received_at: recent(120) }
+    ],
+    now
+  });
+  assert.equal(result.status, "healthy");
+  assert.equal(result.reasons.length, 0);
 });
