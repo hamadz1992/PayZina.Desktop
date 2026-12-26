@@ -53,7 +53,7 @@ export function evaluateSecuritySignals({ loginAttempts = [], rekeyAttempts = []
 }
 
 export function evaluateDiagnosticSignals({
-  devices = [], syncEvents = [], passwordResets = [], backupRequests = [], now = Date.now()
+  devices = [], stores = [], syncStates = [], syncEvents = [], passwordResets = [], backupRequests = [], now = Date.now()
 } = {}) {
   const since72h = now - 72 * HOUR;
   const pendingLimit = now - HOUR;
@@ -66,9 +66,16 @@ export function evaluateDiagnosticSignals({
     return seen === null || seen < since72h;
   });
   const freshEvents = syncEvents.filter(row => recent(row.received_at, since72h));
-  const stuckEvents = freshEvents.filter(row => {
+  const activeStoreIds = new Set(stores.filter(row => row.status === "active").map(row => String(row.store_id)));
+  const appliedByStore = new Map(syncStates.map(row => [String(row.store_id), Number(row.last_applied_sequence || 0)]));
+  const pendingEvents = syncEvents.filter(row =>
+    activeStoreIds.has(String(row.store_id)) &&
+    appliedByStore.has(String(row.store_id)) &&
+    Number(row.sequence) > appliedByStore.get(String(row.store_id))
+  );
+  const stuckEvents = pendingEvents.filter(row => {
     const received = validTime(row.received_at);
-    return !row.applied_at && received !== null && received < pendingLimit;
+    return received !== null && received < pendingLimit;
   });
   const recentRequests = [...passwordResets, ...backupRequests].filter(row => recent(row.created_at, since72h));
   const failedRequests = recentRequests.filter(row => row.status === "failed");
@@ -88,7 +95,7 @@ export function evaluateDiagnosticSignals({
   const evidence = [
     `الأجهزة النشطة ذات Heartbeat حديث: ${freshDevices.length} من ${devices.length}`,
     `أحداث المزامنة خلال 72 ساعة: ${freshEvents.length}`,
-    `أحداث مزامنة عالقة: ${stuckEvents.length}`,
+    `أحداث المتاجر النشطة التي لم يؤكد Windows تطبيقها لأكثر من ساعة: ${stuckEvents.length}`,
     `طلبات الاستعادة/النسخ الاحتياطي الحديثة: ${recentRequests.length}`,
     `الطلبات الفاشلة أو العالقة: ${failedRequests.length + stuckRequests.length}`,
     `آخر Heartbeat: ${iso(latestDevice) || "غير مسجل"}`,
