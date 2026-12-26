@@ -717,8 +717,8 @@ export function createAppServer() {
           supabaseRows("cloud_stores", "store_id,status", {}, "updated_at.desc", 2000),
           supabaseRows("cloud_store_sync_state", "store_id,last_applied_sequence,updated_at", {}, "updated_at.desc", 2000),
           supabaseRows("sync_events", "store_id,sequence,event_type,received_at", {}, "received_at.desc", 2000),
-          supabaseRows("cloud_password_reset_requests", "status,created_at,completed_at,error_code", {}, "created_at.desc", 100),
-          supabaseRows("cloud_mobile_backup_requests", "status,created_at,started_at,completed_at,expires_at", {}, "created_at.desc", 100)
+          supabaseRows("cloud_password_reset_requests", "store_id,status,created_at,completed_at,error_code", {}, "created_at.desc", 100),
+          supabaseRows("cloud_mobile_backup_requests", "store_id,status,created_at,started_at,completed_at,expires_at", {}, "created_at.desc", 100)
         ]);
         const now = Date.now();
         return sendJson(res, 200, {
