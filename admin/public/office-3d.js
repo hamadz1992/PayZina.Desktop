@@ -101,13 +101,14 @@ try{
  const clickable=[],tagById=new Map(),employeeStates=new Map();
  const cafeSeats=[{x:-8.15,z:-7.55},{x:-4.15,z:-7.55},{x:0,z:-7.55},{x:2.15,z:-7.55}];
  const agentHumans=new Map();
- const animateHuman=(person,time,walking,sitting=false)=>{
+ const animateHuman=(person,time,walking,sitting=false,working=false)=>{
    const amp=reduceMotion?0:1,t=time+person.phase;
    person.body.position.y=(sitting?-.34:0)+(walking?0:Math.sin(t*1.8)*.012*amp);
    person.head.rotation.y=Math.sin(t*.7)*.12*amp;
-   const swing=walking?.72:.12;
-   person.leftArm.rotation.x=Math.sin(t*(walking?7:2.1))*swing*amp+(sitting?-.45:0);
-   person.rightArm.rotation.x=Math.sin(t*(walking?7:2.1)+Math.PI)*swing*amp+(sitting?-.45:0);
+   const swing=walking?.72:working?.24:.12;
+   const rhythm=walking?7:working?4.4:2.1;
+   person.leftArm.rotation.x=Math.sin(t*rhythm)*swing*amp+(sitting?-.45:0);
+   person.rightArm.rotation.x=Math.sin(t*rhythm+Math.PI)*swing*amp+(sitting?-.45:0);
    person.legs.forEach((leg,j)=>{leg.rotation.x=walking?Math.sin(t*7+j*Math.PI)*.58*amp:(sitting?-1.18:Math.sin(t*1.6+j*Math.PI)*.025*amp);});
  };
  // Only roles backed by real code are shown as working.
@@ -116,12 +117,12 @@ try{
  function paint(id){
    const state=employeeStates.get(id);if(!state)return;
    const value=running?(agentStates.get(id)||"unknown"):"inactive";
-   const activity=employeeStates.get(id)?.activity||"بانتظار دورة الفحص";
+   const activity=state.activityText||"بانتظار دورة الفحص";
    const colors={healthy:0x22c55e,warning:0xf5b731,needs_intervention:0xf5b731,critical:0xef4444,checking:0xf59e0b,unknown:0x9aa7ba,inactive:0x64748b};
    state.ring.material.color.set(colors[value]??colors.unknown);
    const human=agentHumans.get(id);
    if(human)human.person.breakTarget=(value==="inactive"||value==="idle"||value==="unknown")?human.cafe:human.desk;
-   state.activity.textContent=value==="inactive"?"استراحة في المقهى":activity;
+   state.activityLabel.textContent=value==="inactive"?"استراحة في المقهى":activity;
    state.tag.classList.toggle("alert",value==="critical"||value==="needs_intervention");state.tag.classList.toggle("inactive",value==="unknown"||value==="inactive");
    state.status.textContent=({healthy:"سليم",warning:"تحذير",needs_intervention:"يحتاج تدخل",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"استراحة في المقهى"})[value]||"لا توجد بيانات";
  }
@@ -141,12 +142,12 @@ try{
    clickable.push(g);
    const tag=document.createElement("button");tag.type="button";tag.className="office-3d-label";
    const title=document.createElement("span");title.textContent=name.replace(/ AI$/,"");
-   const status=document.createElement("small");const activity=document.createElement("small");activity.className="agent-activity";tag.append(status,title,activity);
+   const copy=document.createElement("span");copy.className="agent-label-copy";const status=document.createElement("small");const activityLabel=document.createElement("small");activityLabel.className="agent-activity";copy.append(title,status,activityLabel);tag.append(copy);
    tag.setAttribute("aria-label","فتح ملف "+name);tag.addEventListener("click",()=>select(id));
-   labels.append(tag);tagById.set(id,tag);employeeStates.set(id,{ring,tag,status,activity,name});paint(id);
+   labels.append(tag);tagById.set(id,tag);employeeStates.set(id,{ring,tag,status,activityLabel,activityText:"بانتظار دورة الفحص",name});paint(id);
  });
  function select(id){if(window.PayZinaOffice)window.PayZinaOffice.chooseAgent(id);tagById.forEach((tag,key)=>tag.classList.toggle("selected",key===id));}
- window.PayZinaOffice3D={setAgentStatus(id,status,activity){if(!employeeStates.has(id))return;agentStates.set(id,status);if(activity)employeeStates.get(id).activity=activity;paint(id);},getAgentActivity(id){const entry=agentHumans.get(id);return entry?{atCafe:entry.person.atCafe,x:entry.person.root.position.x,z:entry.person.root.position.z}:null;}};
+ window.PayZinaOffice3D={setAgentStatus(id,status,activity){if(!employeeStates.has(id))return;agentStates.set(id,status);if(activity)employeeStates.get(id).activityText=activity;paint(id);},getAgentActivity(id){const entry=agentHumans.get(id);return entry?{atCafe:entry.person.atCafe,x:entry.person.root.position.x,z:entry.person.root.position.z}:null;}};
 
  const actions=document.querySelectorAll("[data-office-action]");
  actions.forEach(button=>button.addEventListener("click",()=>{
@@ -226,7 +227,7 @@ try{
      person.tag.style.top=((1-p.y)*.5*rect.height)+"px";
      person.tag.style.display=p.z<1?"flex":"none";
    });
-   agentHumans.forEach(({person,desk,cafe})=>{
+   agentHumans.forEach(({person,desk,cafe},id)=>{
      const target=person.breakTarget||desk,dx=target.x-person.root.position.x,dz=target.z-person.root.position.z;
      const distance=Math.hypot(dx,dz),walking=distance>.13;
      if(walking){
@@ -237,7 +238,8 @@ try{
        person.root.position.x=target.x;person.root.position.z=target.z;
        person.atCafe=target===cafe;if(person.atCafe)person.root.rotation.y=Math.PI;
      }
-     animateHuman(person,time,walking,person.atCafe);
+     const currentStatus=agentStates.get(id);const working=running&&["checking","healthy","needs_intervention","warning","critical"].includes(currentStatus);
+     animateHuman(person,time,walking,person.atCafe,working);
    });
    renderer.render(scene,camera);
    people.forEach(([id])=>{
