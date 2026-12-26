@@ -100,6 +100,7 @@ test('revoked Windows credentials can request rekey without changing the store o
   assert.match(createFunction, /cloud_stores[\s\S]*installation_id = p_installation_id[\s\S]*owner_source_user_id = p_owner_source_user_id[\s\S]*status = 'active'/);
   assert.match(createFunction, /cloud_installation_credentials[\s\S]*store_id = p_store_id[\s\S]*installation_id = p_installation_id/);
   assert.doesNotMatch(createFunction, /revoked_at\s+IS\s+NULL/i);
+  assert.match(createFunction, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
 });
 
 test('only the active owner phone approval can replace the secret and clear credential revocation', () => {
@@ -107,6 +108,7 @@ test('only the active owner phone approval can replace the secret and clear cred
   assert.match(approveFunction, /cloud_devices[\s\S]*source_user_id = p_owner_source_user_id[\s\S]*status = 'approved'/);
   assert.match(approveFunction, /SET secret_ciphertext = v_request\.secret_ciphertext,\s*revoked_at = NULL/);
   assert.match(approveFunction, /used_at = now\(\)/);
+  assert.match(approveFunction, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
   assert.match(approveFunction, /REVOKE ALL ON FUNCTION public\.approve_cloud_installation_rekey/);
   assert.match(approveFunction, /GRANT EXECUTE ON FUNCTION public\.approve_cloud_installation_rekey[\s\S]*TO service_role/);
 });
