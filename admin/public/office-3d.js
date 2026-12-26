@@ -116,10 +116,12 @@ try{
  function paint(id){
    const state=employeeStates.get(id);if(!state)return;
    const value=running?(agentStates.get(id)||"unknown"):"inactive";
+   const activity=employeeStates.get(id)?.activity||"بانتظار دورة الفحص";
    const colors={healthy:0x22c55e,warning:0xf5b731,needs_intervention:0xf5b731,critical:0xef4444,checking:0xf59e0b,unknown:0x9aa7ba,inactive:0x64748b};
    state.ring.material.color.set(colors[value]??colors.unknown);
    const human=agentHumans.get(id);
-   if(human)human.person.breakTarget=(value==="inactive"||value==="idle")?human.cafe:human.desk;
+   if(human)human.person.breakTarget=(value==="inactive"||value==="idle"||value==="unknown")?human.cafe:human.desk;
+   state.activity.textContent=value==="inactive"?"استراحة في المقهى":activity;
    state.tag.classList.toggle("alert",value==="critical"||value==="needs_intervention");state.tag.classList.toggle("inactive",value==="unknown"||value==="inactive");
    state.status.textContent=({healthy:"سليم",warning:"تحذير",needs_intervention:"يحتاج تدخل",critical:"مشكلة",checking:"يفحص",unknown:"لا توجد بيانات",inactive:"استراحة في المقهى"})[value]||"لا توجد بيانات";
  }
@@ -139,12 +141,12 @@ try{
    clickable.push(g);
    const tag=document.createElement("button");tag.type="button";tag.className="office-3d-label";
    const title=document.createElement("span");title.textContent=name.replace(/ AI$/,"");
-   const status=document.createElement("small");tag.append(status,title);
+   const status=document.createElement("small");const activity=document.createElement("small");activity.className="agent-activity";tag.append(status,title,activity);
    tag.setAttribute("aria-label","فتح ملف "+name);tag.addEventListener("click",()=>select(id));
-   labels.append(tag);tagById.set(id,tag);employeeStates.set(id,{ring,tag,status,name});paint(id);
+   labels.append(tag);tagById.set(id,tag);employeeStates.set(id,{ring,tag,status,activity,name});paint(id);
  });
  function select(id){if(window.PayZinaOffice)window.PayZinaOffice.chooseAgent(id);tagById.forEach((tag,key)=>tag.classList.toggle("selected",key===id));}
- window.PayZinaOffice3D={setAgentStatus(id,status){if(!employeeStates.has(id))return;agentStates.set(id,status);paint(id);},getAgentActivity(id){const entry=agentHumans.get(id);return entry?{atCafe:entry.person.atCafe,x:entry.person.root.position.x,z:entry.person.root.position.z}:null;}};
+ window.PayZinaOffice3D={setAgentStatus(id,status,activity){if(!employeeStates.has(id))return;agentStates.set(id,status);if(activity)employeeStates.get(id).activity=activity;paint(id);},getAgentActivity(id){const entry=agentHumans.get(id);return entry?{atCafe:entry.person.atCafe,x:entry.person.root.position.x,z:entry.person.root.position.z}:null;}};
 
  const actions=document.querySelectorAll("[data-office-action]");
  actions.forEach(button=>button.addEventListener("click",()=>{
