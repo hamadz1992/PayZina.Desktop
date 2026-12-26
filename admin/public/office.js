@@ -60,6 +60,7 @@ function chooseAgent(id){
  if(id==="bazaar_sync"||id==="store_dev_sync"){const state=document.createElement("p");state.id="sync-agent-status";state.className="sync-agent-status";state.textContent="جاري فحص اتصال المحل والمزامنة...";detail.append(state);}
  detail.append(list);
   showReport(id);
+ window.PayZinaTaskBoard?.select(id,a.name);
  draft.disabled=true;feedback.textContent="إنشاء المهام التحليلية القديمة متوقف؛ التقارير تمر الآن عبر مكتب مساعد المدير.";
 }
 document.querySelectorAll(".agent").forEach(el=>el.addEventListener("click",()=>chooseAgent(el.dataset.agent)));

@@ -10,6 +10,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
   <script src="/office-monitor.js" defer></script>
   <script src="/office-manager.js" defer></script>
+  <script src="/office-board.js" defer></script>
   <script src="/office.js" defer></script>
   <script src="/office-3d.js" defer></script>
 </head>
@@ -70,6 +71,19 @@
           <div class="empty-avatar">🏢</div><h2>مرحباً بك في PayZina AI Office</h2><p>اضغط على أي موظف داخل المكتب لفتح ملفه، ومعرفة اختصاصه ومسؤولياته.</p>
           <div class="quick-stats"><div><b>04</b><small>وكلاء مراقبة</small></div><div><b>01</b><small>مكتب مساعد المدير</small></div><div><b>100%</b><small>صلاحية الموافقة لك</small></div></div>
         </div>
+        <section id="task-board" class="task-board" hidden>
+          <b id="board-title"></b>
+          <p id="board-summary" class="hint"></p>
+          <form id="board-form">
+            <textarea id="board-text" rows="2" maxlength="2000" placeholder="اكتب مهمة جديدة" aria-label="مهمة جديدة"></textarea>
+            <select id="board-tool" aria-label="الأداة التي تُفتح"></select>
+            <button type="submit">إضافة</button>
+          </form>
+          <ul id="board-list"></ul>
+          <div><button id="board-export" type="button">تصدير نسخة</button> <button id="board-import" type="button">استيراد</button><input id="board-file" type="file" accept=".json,application/json" hidden></div>
+          <p id="board-message" class="hint" role="status"></p>
+          <p class="hint">المهام محفوظة في هذا المتصفح فقط، ولا ينفذها الموظف.</p>
+        </section>
         <div class="command-box">
           <label for="direction">مهام مراقب المزامنة</label>
           <textarea id="direction" rows="3" placeholder="اكتب تحليلاً للمزامنة أو طلباً يحتاج إلى مراجعة..."></textarea>
