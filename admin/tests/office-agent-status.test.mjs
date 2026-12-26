@@ -43,7 +43,7 @@ test("security requires intervention for a current block or repeated recent fail
 
 test("diagnostics stays no-data without fresh device, sync, or request telemetry", () => {
   const result = evaluateDiagnosticSignals({
-    devices: [{ store_id: "active-1", status: "approved", last_seen_at: recent(120) }],
+    devices: [],
     stores: [{ store_id: "active-1", status: "active" }],
     syncStates: [{ store_id: "active-1", last_applied_sequence: 0 }],
     syncEvents: [],
