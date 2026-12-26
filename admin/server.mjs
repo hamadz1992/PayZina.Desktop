@@ -486,6 +486,7 @@ async function runSyncMonitorTask(taskId) {
         model: "gpt-5.4-mini",
         store: false,
         max_output_tokens: 1200,
+        reasoning: { effort: "none" },
         input: [
           { role: "system", content: [{ type: "input_text", text: systemPrompt }] },
           { role: "user", content: [{ type: "input_text", text: userPrompt }] }
