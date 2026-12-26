@@ -58,13 +58,11 @@ export function evaluateDiagnosticSignals({
   const since72h = now - 72 * HOUR;
   const pendingLimit = now - HOUR;
   const activeStoreIds = new Set(stores.filter(row => row.status === "active").map(row => String(row.store_id)));
-  const freshDevices = devices.filter(row =>
-    ["approved", "active"].includes(row.status) &&
-    activeStoreIds.has(String(row.store_id)) &&
-    recent(row.last_seen_at, since72h)
+  const activeDevices = devices.filter(row =>
+    ["approved", "active"].includes(row.status) && activeStoreIds.has(String(row.store_id))
   );
-  const staleDevices = devices.filter(row => {
-    if (!["approved", "active"].includes(row.status) || !activeStoreIds.has(String(row.store_id))) return false;
+  const freshDevices = activeDevices.filter(row => recent(row.last_seen_at, since72h));
+  const staleDevices = activeDevices.filter(row => {
     const seen = validTime(row.last_seen_at);
     return seen === null || seen < since72h;
   });
@@ -94,10 +92,10 @@ export function evaluateDiagnosticSignals({
   if (stuckRequests.length) reasons.push(`يوجد ${stuckRequests.length} طلب استعادة أو نسخ احتياطي عالق لأكثر من ساعة.`);
   const hasFreshEvidence = freshDevices.length > 0 || freshEvents.length > 0 || recentRequests.length > 0;
   const status = reasons.length ? "needs_intervention" : hasFreshEvidence ? "healthy" : "no_data";
-  const latestDevice = latest(freshDevices.map(row => row.last_seen_at));
+  const latestDevice = latest(activeDevices.map(row => row.last_seen_at));
   const latestEvent = latest(freshEvents.map(row => row.received_at));
   const evidence = [
-    `الأجهزة النشطة ذات Heartbeat حديث: ${freshDevices.length} من ${devices.length}`,
+    `الأجهزة النشطة ذات Heartbeat حديث: ${freshDevices.length} من ${activeDevices.length}`,
     `أحداث المزامنة خلال 72 ساعة: ${freshEvents.length}`,
     `أحداث المتاجر النشطة التي لم يؤكد Windows تطبيقها لأكثر من ساعة: ${stuckEvents.length}`,
     `طلبات الاستعادة/النسخ الاحتياطي الحديثة: ${recentRequests.length}`,
