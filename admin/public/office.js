@@ -150,7 +150,7 @@ function formatOfficeDate(value){
  const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat("ar-DZ",{dateStyle:"medium",timeStyle:"short"}).format(date):"غير متاح";
 }
 async function loadOfficeOverview(){
- refreshOverview.disabled=true;overviewState.textContent="جاري تحديث مؤشرات المتاجر والأجهزة...";["bazaar_sync","store_dev_sync"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"checking"));["security","issue_detection"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"checking"));
+ refreshOverview.disabled=true;overviewState.textContent="جاري تحديث مؤشرات المتاجر والأجهزة...";window.PayZinaOffice3D?.setAgentStatus("bazaar_sync","checking","يفحص اتصال المتجر وبيانات المزامنة");window.PayZinaOffice3D?.setAgentStatus("store_dev_sync","checking","يراجع مؤشرات المزامنة من زاوية ثانية");window.PayZinaOffice3D?.setAgentStatus("security","checking","يفحص سجلات الدخول ومحاولات الاستعادة");window.PayZinaOffice3D?.setAgentStatus("issue_detection","checking","يفحص الأجهزة النشطة وأحداث Cloud Relay");
  try{
   const [storesResponse,connectionsResponse,agentStatusResponse]=await Promise.all([
    fetch("/api/stores",{cache:"no-store"}),fetch("/api/connections",{cache:"no-store"}),fetch("/api/office/agent-status",{cache:"no-store"})
@@ -159,10 +159,15 @@ async function loadOfficeOverview(){
   const [storePayload,connectionPayload]=await Promise.all([storesResponse.json(),connectionsResponse.json()]);
   agentStatusSnapshots=agentStatusResponse.ok?(await agentStatusResponse.json()).agents||{}:{};
   for(const id of ["security","issue_detection"]){
-   const status=agentStatusSnapshots[id]?.status;
+   const snapshot=agentStatusSnapshots[id];
+   const status=snapshot?.status;
    const visual=status==="healthy"?"healthy":status==="needs_intervention"?"needs_intervention":"unknown";
-   window.PayZinaOffice3D?.setAgentStatus(id,visual);
+   const activity=id==="security"
+    ?(visual==="healthy"?"يراجع سجلات الأمان الحديثة":visual==="needs_intervention"?"يرفع تنبيهاً أمنياً للمراجعة":"ينتظر سجلات أمن حديثة")
+    :(visual==="healthy"?"يراجع مؤشرات الأجهزة والمزامنة":visual==="needs_intervention"?"يحلل مؤشرات تحتاج تدخلاً":"ينتظر بيانات تشخيص حديثة");
+   window.PayZinaOffice3D?.setAgentStatus(id,visual,activity);
   }
+  if(selected==="security"||selected==="issue_detection")chooseAgent(selected);
   const stores=Array.isArray(storePayload.stores)?storePayload.stores:[];
   const devices=Array.isArray(connectionPayload.devices)?connectionPayload.devices:[];
   const events=Array.isArray(connectionPayload.recentSyncEvents)?connectionPayload.recentSyncEvents:[];
@@ -183,12 +188,12 @@ async function loadOfficeOverview(){
   const targetAlerts=lastAlerts.filter(alert=>alert.store==="بزار كل شيء بالمعقول");
   const connectionState=!targetStore||!targetStore.metrics?.snapshotUpdatedAt?"unknown":targetStore.status!=="active"?"critical":"healthy";
   const syncState=!targetStore||!targetStore.metrics?.snapshotUpdatedAt?"unknown":targetAlerts.some(alert=>alert.level==="critical")?"critical":targetAlerts.length?"warning":"healthy";
-  window.PayZinaOffice3D?.setAgentStatus("bazaar_sync",connectionState);window.PayZinaOffice3D?.setAgentStatus("store_dev_sync",syncState);
+  window.PayZinaOffice3D?.setAgentStatus("bazaar_sync",connectionState,connectionState==="healthy"?"يراقب اتصال المتجر دورياً":connectionState==="critical"?"يتابع انقطاع اتصال المتجر":"ينتظر لقطة اتصال حديثة");window.PayZinaOffice3D?.setAgentStatus("store_dev_sync",syncState,syncState==="healthy"?"يقارن تسلسل المزامنة دورياً":syncState==="warning"||syncState==="critical"?"يراجع أحداث المزامنة المتأخرة":"ينتظر بيانات مزامنة حديثة");
   void window.PayZinaManagerOffice?.publishFromSyncAlerts(lastAlerts,stores);
   overviewMeta.textContent="آخر حدث مزامنة: "+(timestamps.length?formatOfficeDate(timestamps[0]):"لا توجد أحداث مسجلة")+" • جلب البيانات: "+formatOfficeDate(connectionPayload.generatedAt||storePayload.generatedAt)+" • المصدر: Supabase Cloud Relay. الأمن والتشخيص يعرضان فقط المؤشرات المتصلة فعلياً.";
  }catch(error){
   overviewMetrics.hidden=true;monitorAlerts.hidden=true;lastAlerts=null;
-  ["security","issue_detection"].forEach(id=>window.PayZinaOffice3D?.setAgentStatus(id,"unknown"));
+  window.PayZinaOffice3D?.setAgentStatus("bazaar_sync","unknown","تعذر جلب بيانات المتجر");window.PayZinaOffice3D?.setAgentStatus("store_dev_sync","unknown","تعذر جلب بيانات المزامنة");window.PayZinaOffice3D?.setAgentStatus("security","unknown","تعذر جلب مؤشرات الأمن");window.PayZinaOffice3D?.setAgentStatus("issue_detection","unknown","تعذر جلب مؤشرات التشخيص");
   overviewState.textContent="تعذر تحديث المؤشرات: "+String(error.message||error);
   overviewMeta.textContent="تحقق من اتصال لوحة الإدارة وخدمة Cloud Relay. لم يتم تعديل أي بيانات.";
  }finally{refreshOverview.disabled=false;}
