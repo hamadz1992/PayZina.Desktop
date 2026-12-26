@@ -4,6 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { summarizeSnapshot } from "./reports.mjs";
+import { runBoardTask } from "./groq.mjs";
 import { validateSyncTaskInput, sanitizeSyncSnapshots, analyzeSyncSnapshot } from "./sync-monitor.mjs";
 import { validateManagerReport } from "./manager-office.mjs";
 import { evaluateSecuritySignals, evaluateDiagnosticSignals } from "./office-agent-status.mjs";
@@ -671,6 +672,11 @@ export function createAppServer() {
       if (session.setupRequired) return sendJson(res, 403, { error: "أكمل إعداد تطبيق Authenticator أولاً.", setupRequired: true });
       if (session.mfaVerified !== true) return sendJson(res, 401, { error: "يلزم التحقق بتطبيق Authenticator." });
 
+      if (req.method === "POST" && path === "/api/office/run") {
+        assertSameOrigin(req);
+        const result = await runBoardTask(await readJson(req, 16384));
+        return sendJson(res, result.status, result.body);
+      }
       if (req.method === "GET" && path === "/api/office/tasks") {
         await dispatchPendingSyncTasks();
         const tasks = await supabaseRows("sync_monitor_tasks", SYNC_TASK_SELECT, { agent_id: "eq.sync" }, "created_at.desc", 50);
