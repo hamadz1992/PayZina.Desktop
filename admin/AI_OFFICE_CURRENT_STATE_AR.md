@@ -5,7 +5,7 @@ Scope: repository code on `main` after removal of AI provider routing. This docu
 
 ## Executive status
 
-The office contains four named agent profiles and a manager report inbox. The first two agents have limited, rule-based monitoring based on Cloud Relay projections. Security and issue-detection profiles are present in the UI and report model, but their device, application, and server telemetry sources are not connected. There is no active LLM provider integration in this office runtime.
+The office contains four named agent profiles and a manager report inbox. The first two agents have limited, rule-based monitoring based on Cloud Relay projections. Security and issue-detection now have bounded read-only rules over existing cloud records, but client-side security and diagnostic telemetry remains incomplete. There is no active LLM provider integration in this office runtime.
 
 ## Four named agents
 
@@ -13,8 +13,8 @@ The office contains four named agent profiles and a manager report inbox. The fi
 |---|---|---|---|
 | `bazaar_sync` — بزار كل شيء بالمعقول | Reports inactive store registration or missing store snapshot | `cloud_stores`, `cloud_store_snapshots` via `GET /api/stores` | A Cloud Relay snapshot is not a direct Windows database connectivity test |
 | `store_dev_sync` — محل تطوير | Independently reports stale store snapshots and linked phones not seen recently | Same store projection plus `cloud_devices` and recent sync events via `GET /api/connections` | Independent report logic, but it shares the same underlying telemetry; it is not an independent physical probe |
-| `security` — الأمن | UI profile and report identity only | No security event or endpoint telemetry is connected | Cannot currently scan files, processes, devices, secrets, or server security posture |
-| `issue_detection` — اكتشاف المشاكل | UI profile and report identity only | No application crash, installer, operating-system, or server diagnostic feed is connected | Cannot currently diagnose faults outside the available sync projection |
+| `security` — الأمن | Read-only rules over authentication attempts, installation rekey attempts, and audit-log freshness | `cloud_login_attempts`, `cloud_installation_rekey_approval_attempts`, `audit_logs` | Limited indicators only; no file/process scan or Windows/Android security heartbeat |
+| `issue_detection` — اكتشاف المشاكل | Read-only rules over device heartbeats, unapplied sync events, and reset/backup request states | `cloud_devices`, `sync_events`, `cloud_password_reset_requests`, `cloud_mobile_backup_requests` plus admin API reachability | No client crash, installer, Windows, or Android diagnostic feed is connected; healthy applies only to these cloud indicators |
 
 ## Manager office
 
@@ -22,7 +22,9 @@ The office contains four named agent profiles and a manager report inbox. The fi
 - Reports are validated against the four named agent IDs and de-duplicated by a stable fingerprint while an earlier report remains pending or approved.
 - The manager inbox can approve or reject a recommendation.
 - Approval/rejection records a manager decision only. It does not run a repair, modify business data, or deploy infrastructure.
-- The report API explicitly marks security and diagnostics telemetry as `not_connected`.
+- `GET /api/office/agent-status` returns bounded read-only summaries for the two limited agents; it does not expose raw identifiers or logs.
+- Security status requires fresh audit/auth/rekey telemetry; stale or absent records produce `no_data`, not `healthy`.
+- Diagnostics status covers Cloud Relay device/sync/request indicators only. The historical OpenAI quota failure in `sync_monitor_tasks` is not treated as an application crash or client diagnostic.
 
 ## Separate local sync task worker
 
