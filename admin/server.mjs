@@ -738,7 +738,7 @@ export function createAppServer() {
           return result;
         }, {});
         return sendJson(res, 200, { reports, counts, generatedAt: new Date().toISOString(),
-          telemetry: { sync: "cloud_relay_snapshot", security: "not_connected", diagnostics: "not_connected" } });
+          telemetry: { sync: "cloud_relay_snapshot", security: "limited_read_only_signals", diagnostics: "cloud_relay_only" } });
       }
       if (req.method === "POST" && path === "/api/office/manager/reports") {
         assertSameOrigin(req);
