@@ -82,10 +82,7 @@ try{
  const roundTable=(x,z)=>{cyl(scene,.75,.75,.12,white,x,.78,z);cyl(scene,.09,.09,.75,dark,x,.4,z);chair(x-1.15,z,0);chair(x+1.15,z,0);chair(x,z-1.05,-.24)};
  // Manager and assistant desks in the back corners.
  [-11,11].forEach(x=>{box(scene,2.6,.2,1.2,0x8a5a3b,x,.8,-7);box(scene,2.4,.7,.12,0x6b4a32,x,.4,-6.5);box(scene,.9,.55,.08,dark,x,1.2,-7.25);chair(x,-8.1,-.24)});
- const executives=[
-   makeExecutive("المدير",-11,-5.35,0x244f8e,"manager"),
-   makeExecutive("مساعد المدير",11,-5.35,0x177b70,"assistant")
- ];
+
  // Lounge: round tables, timber frames, game table, sofa and coffee cabinet.
  [-7,-3,1].forEach(x=>{roundTable(x,-7.6);box(scene,.12,2.6,.12,0x6b4a32,x-1.5,1.3,-9.3);box(scene,.12,2.6,.12,0x6b4a32,x+1.5,1.3,-9.3);box(scene,3.12,.12,.12,0x6b4a32,x,2.6,-9.3)});
  box(scene,2.8,.55,1.5,0x6b4a32,4.6,.35,-6);box(scene,2.6,.12,1.3,felt,4.6,.68,-6);
