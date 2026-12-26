@@ -64,6 +64,10 @@ test("AI Office loads in Chromium and supports employee selection", async () => 
       assert.equal(await page.locator(".office-3d-label.executive-label").count(), 2, "3D view should also expose the director and assistant as human avatars");
       assert.match(await page.locator(".office-3d-label.executive-label").allTextContents().then(values => values.join(" ")), /المدير/);
       assert.match(await page.locator(".office-3d-label.executive-label").allTextContents().then(values => values.join(" ")), /مساعد المدير/);
+      await page.evaluate(() => window.PayZinaOffice3D.setAgentStatus("security", "inactive"));
+      await page.waitForFunction(() => window.PayZinaOffice3D.getAgentActivity("security")?.atCafe === true, { timeout: 12000 });
+      assert.ok(await page.evaluate(() => window.PayZinaOffice3D.getAgentActivity("security").z < 0), "inactive employee should walk from the work area to the cafe");
+
       await page.evaluate(() => document.querySelector('.agent[data-agent="bazaar_sync"]')?.click());
     } else {
       await page.locator('.agent[data-agent="cfo"]').click();
