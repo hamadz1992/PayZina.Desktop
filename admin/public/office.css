@@ -104,3 +104,8 @@
 
 .command-box{display:none!important}
 .manager-agent-room{z-index:2}
+
+/* Executive avatars: director and assistant are visible roles, not extra monitoring agents. */
+.office-3d-label.executive-label{background:#243b57f2;border:1px solid #d6b66b;border-radius:10px;box-shadow:0 5px 18px #0006;min-width:104px;justify-content:center;pointer-events:none}
+.office-3d-label.executive-label:before{background:#e4b85c}
+.office-3d-label.executive-label small{color:#f2dba6;opacity:1}

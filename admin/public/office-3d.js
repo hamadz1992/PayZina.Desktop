@@ -39,9 +39,41 @@ try{
  for(let z=-7;z<=7;z+=3.5)box(scene,.08,.85,2.2,0x5b9cf0,-13.82,.82,z);
  const plant=(x,z)=>{cyl(scene,.3,.24,.55,0x8a5a3b,x,.3,z);sphere(scene,.6,0x2f8f4e,x,1.05,z)};
  const chair=(x,z,backZ)=>{box(scene,.55,.16,.55,chairBlue,x,.45,z);box(scene,.55,.6,.12,chairBlue,x,.8,z+backZ);cyl(scene,.07,.07,.4,dark,x,.2,z)};
+ const makeExecutive=(name,x,z,shirt,role)=>{
+   const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
+   const body=new THREE.Group();root.add(body);
+   box(body,.62,.82,.34,shirt,0,1.12,0);
+   cyl(body,.12,.12,.18,0xd69b76,0,1.62,0);
+   const head=sphere(body,.27,0xdba783,0,1.91,-.015);
+   const hair=sphere(body,.275,0x30251f,0,2.045,.015);hair.scale.set(1,.48,1);
+   for(const ex of [-.095,.095])sphere(body,.027,0x202b3c,ex,1.94,-.245);
+   const leftArm=new THREE.Group();leftArm.position.set(-.38,1.42,0);body.add(leftArm);
+   cyl(leftArm,.105,.09,.42,shirt,0,-.22,-.015).rotation.z=-.2;
+   sphere(leftArm,.09,0xdba783,0,-.46,-.04);
+   const rightArm=new THREE.Group();rightArm.position.set(.38,1.42,0);body.add(rightArm);
+   cyl(rightArm,.105,.09,.42,shirt,0,-.22,-.015).rotation.z=.2;
+   sphere(rightArm,.09,0xdba783,0,-.46,-.04);
+   const legs=[];
+   for(const lx of [-.17,.17]){
+     const leg=new THREE.Group();leg.position.set(lx,.73,0);body.add(leg);
+     cyl(leg,.105,.12,.62,0x25344b,0,-.3,0);
+     box(leg,.2,.12,.34,0x202b3c,0,-.61,-.09);
+     legs.push(leg);
+   }
+   box(body,.19,.12,.025,role==="assistant"?0xe4b85c:0x78a8e8,.17,1.3,-.18);
+   const tag=document.createElement("div");tag.className="office-3d-label executive-label";
+   const status=document.createElement("small");status.textContent=role==="assistant"?"تنسيق التقارير":"الإدارة والقرار";
+   const title=document.createElement("span");title.textContent=name;tag.append(status,title);labels.append(tag);
+   return {root,body,head,leftArm,rightArm,legs,tag,x,z,phase:role==="assistant"?1.4:0,role};
+ };
+
  const roundTable=(x,z)=>{cyl(scene,.75,.75,.12,white,x,.78,z);cyl(scene,.09,.09,.75,dark,x,.4,z);chair(x-1.15,z,0);chair(x+1.15,z,0);chair(x,z-1.05,-.24)};
  // Manager and assistant desks in the back corners.
  [-11,11].forEach(x=>{box(scene,2.6,.2,1.2,0x8a5a3b,x,.8,-7);box(scene,2.4,.7,.12,0x6b4a32,x,.4,-6.5);box(scene,.9,.55,.08,dark,x,1.2,-7.25);chair(x,-8.1,-.24)});
+ const executives=[
+   makeExecutive("المدير",-11,-5.35,0x244f8e,"manager"),
+   makeExecutive("مساعد المدير",11,-5.35,0x177b70,"assistant")
+ ];
  // Lounge: round tables, timber frames, game table, sofa and coffee cabinet.
  [-7,-3,1].forEach(x=>{roundTable(x,-7.6);box(scene,.12,2.6,.12,0x6b4a32,x-1.5,1.3,-9.3);box(scene,.12,2.6,.12,0x6b4a32,x+1.5,1.3,-9.3);box(scene,3.12,.12,.12,0x6b4a32,x,2.6,-9.3)});
  box(scene,2.8,.55,1.5,0x6b4a32,4.6,.35,-6);box(scene,2.6,.12,1.3,felt,4.6,.68,-6);
@@ -163,6 +195,20 @@ try{
    if(!reduceMotion){targetX+=(goalX-targetX)*.075;targetZ+=(goalZ-targetZ)*.075;zoom+=(goalZoom-zoom)*.075;}
    updateCamera();
    clickable.forEach((g,i)=>{g.userData.head.position.y=1.28+(reduceMotion?0:Math.sin(time*1.6+i*.7)*.025);});
+   executives.forEach((person,i)=>{
+     const t=time+person.phase,amp=reduceMotion?0:1;
+     person.root.position.x=person.x+Math.sin(t*.42)*.09*amp;
+     person.body.position.y=.012*Math.sin(t*1.8)*amp;
+     person.head.position.y=1.91+.018*Math.sin(t*1.25)*amp;
+     person.head.rotation.y=Math.sin(t*.7+i)*.16*amp;
+     person.leftArm.rotation.x=-.18+Math.sin(t*2.1+i)*.18*amp;
+     person.rightArm.rotation.x=-.2+Math.sin(t*2.1+i+1.4)*.2*amp;
+     person.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*1.7+j*Math.PI)*.035*amp;});
+     const p=project(person.root.position.x,2.65,person.z-.1),rect=viewport.getBoundingClientRect();
+     person.tag.style.left=((p.x+1)*.5*rect.width)+"px";
+     person.tag.style.top=((1-p.y)*.5*rect.height)+"px";
+     person.tag.style.display=p.z<1?"flex":"none";
+   });
    renderer.render(scene,camera);
    const rect=viewport.getBoundingClientRect();
    people.forEach(([id],i)=>{
