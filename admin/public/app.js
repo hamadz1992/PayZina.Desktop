@@ -17,20 +17,30 @@ async function api(path, options={}) {
   return body;
 }
 function renderLogin(message="") {
-  app.innerHTML = `<main class="login-shell"><section class="login-card"><div class="brand-mark">PZ</div><p class="eyebrow">منصة الإدارة المركزية</p><h1>PayZina Admin</h1><p class="muted">دخول خاص بمسؤول النظام. هذه اللوحة غير متاحة لحسابات المتاجر.</p><form id="login-form"><label>اسم المستخدم<input name="username" autocomplete="username" required></label><label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label><p id="login-error" class="error" hidden></p><button class="primary full">متابعة</button></form><p class="tiny">كلمة المرور ثم رمز Authenticator • جلسة آمنة</p></section></main>`;
+  app.innerHTML = `<main class="login-shell"><div class="login-layout">
+    <section class="login-story" aria-label="عن منصة PayZina">
+      <div class="story-brand"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>ADMINISTRATION</small></span></div>
+      <div class="story-copy"><p class="eyebrow">إدارة مركزية • رؤية أوضح</p><h1>كل أعمالك الإدارية،<br><span>في مكان واحد.</span></h1><p>مساحة موحّدة لمتابعة المتاجر والأجهزة والمزامنة السحابية، بواجهة واضحة تساعدك على الوصول للمعلومة بسرعة.</p></div>
+      <div class="story-points"><div><i>01</i><span><b>متابعة منظمة</b><small>بيانات المتاجر والأجهزة في لوحة واحدة</small></span></div><div><i>02</i><span><b>مؤشرات واضحة</b><small>حالة الاتصال وآخر نشاط مسجّل</small></span></div><div><i>03</i><span><b>دخول محمي</b><small>كلمة مرور وتحقق بخطوتين</small></span></div></div>
+      <div class="story-footer"><span class="story-dot"></span> بوابة إدارية مخصصة لمسؤول النظام</div>
+    </section>
+    <section class="login-card"><div class="login-card-head"><div class="brand-mark">PZ</div><span class="secure-label"><i></i> اتصال محمي</span></div><p class="eyebrow">مرحباً بعودتك</p><h2>تسجيل الدخول</h2><p class="muted">أدخل بيانات مسؤول النظام للمتابعة إلى لوحة الإدارة.</p>
+      <form id="login-form"><label>اسم المستخدم<input name="username" autocomplete="username" placeholder="اسم المستخدم" required></label><label>كلمة المرور<input name="password" type="password" autocomplete="current-password" placeholder="كلمة المرور" required></label><p id="login-error" class="error" hidden></p><button class="primary full">دخول إلى لوحة الإدارة <span aria-hidden="true">←</span></button></form>
+      <p class="tiny"><span aria-hidden="true">⌁</span> بعد كلمة المرور سيُطلب رمز Authenticator للتحقق بخطوتين.</p>
+    </section>
+  </div></main>`;
   const form = document.getElementById("login-form");
   form.addEventListener("submit", async event => {
     event.preventDefault(); const button=form.querySelector("button"); button.disabled=true; button.textContent="جارٍ التحقق...";
     try {
       const result=await api("/api/login",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(form)))});
       if(result.requiresTotp) return renderTotpLogin();
-      // Confirm MFA state from the server-side session after password verification.
       const state=await api("/api/me");
       if(state.setupRequired) return renderMfaSetup();
       if(state.authenticated) return renderDashboard();
       renderLogin("انتهت جلسة الدخول. أعد المحاولة.");
     } catch(error) { const node=document.getElementById("login-error"); if(node){node.textContent=error.message;node.hidden=false;} }
-    finally { if(button.isConnected){button.disabled=false;button.textContent="متابعة";} }
+    finally { if(button.isConnected){button.disabled=false;button.innerHTML='دخول إلى لوحة الإدارة <span aria-hidden="true">←</span>';} }
   });
   if(message){const node=document.getElementById("login-error");node.textContent=message;node.hidden=false;}
 }
