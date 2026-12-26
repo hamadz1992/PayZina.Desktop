@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PayZina — المكتب البسيط</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="/team.css">
+</head>
+<body>
+<header>
+<a href="/office.html">المكتب الكبير</a>
+<h1>مكتب الفريق الافتراضي <small>(الحالة حسب المهام التي تسجلها)</small></h1>
+<button id="add">+ موظف</button><button id="export">تصدير نسخة</button><button id="import">استيراد</button><input id="file" type="file" accept=".json,application/json" hidden><button id="on">تشغيل الكل</button><button id="off">إيقاف الكل</button>
+<button data-go="13,0.2">مكتب المدير</button><button data-go="13,3.2">مكتب مساعد المدير</button><button data-go="5,-4">مكان اللعب</button><button data-go="15,-6">مكان القهوة</button><button data-go="0,0">المشهد كامل</button>
+</header>
+<div id="view"></div>
+<div id="info">
+<div class="row"><span id="msg">اسحب لتدوير المشهد، واضغط على اسم أي موظف.</span></div>
+<div id="panel" hidden>
+<div class="row"><button id="toggle"></button><button id="rename">تغيير الاسم</button><button id="link">رابط الأداة</button><button id="remove">حذف الموظف</button></div>
+<form id="form" class="row"><input id="task" placeholder="اكتب مهمة جديدة" maxlength="2000"><button>إضافة</button></form>
+<ul id="list"></ul>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="/team.js"></script>
+</body>
+</html>

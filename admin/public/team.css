@@ -1,0 +1,16 @@
+:root{--bg:#dfe5ee;--card:#fff;--ink:#14213d;--line:#c5cfdf;--blue:#1f5fd1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151b29;--card:#222b3f;--ink:#eef2fa;--line:#3a4663;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#151b29;--card:#222b3f;--ink:#eef2fa;--line:#3a4663;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif;display:flex;flex-direction:column}
+header{background:var(--card);padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+h1{font-size:17px;margin:0;flex-basis:100%}
+button{font:inherit;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer}
+#view{flex:1;position:relative;overflow:hidden;min-height:0;touch-action:none}
+canvas{display:block}
+.tag{position:absolute;transform:translate(-50%,-100%);direction:rtl;white-space:nowrap;font-size:11px;background:#14213d;color:#fff;border:0;padding:3px 8px}
+.tag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-start:4px}
+.tag.alert{background:#c0362c}.tag.sel{background:var(--blue)}
+#info{background:var(--card);padding:10px 12px;font-size:14px;max-height:42%;overflow:auto;flex-shrink:0}
+small{font-size:11px;opacity:.7}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}#list{list-style:none;margin:0;padding:0}#list li{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding:6px 0}#list p{flex:1 1 100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#list select{font:inherit;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px}#task{flex:1;min-width:160px;font:inherit;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}
+header a{color:var(--blue);font-size:13px}.reply{flex:1 1 100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;line-height:1.8;border:1px solid var(--line);border-radius:8px;padding:8px}#info{max-height:50%}
