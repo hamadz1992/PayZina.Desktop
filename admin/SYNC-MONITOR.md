@@ -1,7 +1,7 @@
 # PayZina Sync Monitor AI
 
 ## Runtime configuration
-Set `OPENAI_API_KEY` as a Railway service variable for `PayZina-Admin`. The application uses the OpenAI Responses API with `gpt-4.1-mini`, sends `store: false`, and does not expose the key to the browser. Never put the key in source control or chat.
+Set `OPENAI_API_KEY` as a Railway service variable for `PayZina-Admin`. The application uses the OpenAI Responses API with `gpt-5.4-mini`, sends `store: false`, and does not expose the key to the browser. Never put the key in source control or chat.
 
 ## Database setup
 Review and apply `admin/migrations/20261226_sync_monitor_tasks.sql` to the intended Supabase project through the approved migration process. This pull request does not apply the migration.
