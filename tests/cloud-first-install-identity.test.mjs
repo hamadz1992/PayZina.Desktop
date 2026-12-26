@@ -86,3 +86,44 @@ test('Windows identity resolution remains behind per-installation HMAC verificat
   assert.ok(ownerStore.indexOf('verifyWindowsSignature(req, rawBody)') < ownerStore.indexOf('resolveWindowsStore(body)'));
   assert.ok(syncAccounts.indexOf('verifyWindowsSignature(req,rawBody)') < syncAccounts.indexOf('resolveWindowsStore(body)'));
 });
+
+
+const revokedCredentialRecoveryMigration = fs.readFileSync(
+  path.join(root, 'supabase', 'migrations', '20261225120000_recover_revoked_windows_installation_credential.sql'), 'utf8'
+);
+const cloudDevicesView = fs.readFileSync(path.join(root, 'src', 'CloudDevicesView.jsx'), 'utf8');
+
+
+test('revoked Windows credentials can request rekey without changing the store or installation identity', () => {
+  const createFunction = revokedCredentialRecoveryMigration.split('CREATE OR REPLACE FUNCTION public.create_cloud_installation_rekey_request')[1]
+    .split('CREATE OR REPLACE FUNCTION public.approve_cloud_installation_rekey')[0];
+  assert.match(createFunction, /cloud_stores[\s\S]*installation_id = p_installation_id[\s\S]*owner_source_user_id = p_owner_source_user_id[\s\S]*status = 'active'/);
+  assert.match(createFunction, /cloud_installation_credentials[\s\S]*store_id = p_store_id[\s\S]*installation_id = p_installation_id/);
+  assert.doesNotMatch(createFunction, /revoked_at\s+IS\s+NULL/i);
+  assert.match(createFunction, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
+});
+
+test('only the active owner phone approval can replace the secret and clear credential revocation', () => {
+  const approveFunction = revokedCredentialRecoveryMigration.split('CREATE OR REPLACE FUNCTION public.approve_cloud_installation_rekey')[1];
+  assert.match(approveFunction, /cloud_devices[\s\S]*source_user_id = p_owner_source_user_id[\s\S]*status = 'approved'/);
+  assert.match(approveFunction, /SET secret_ciphertext = v_request\.secret_ciphertext,\s*revoked_at = NULL/);
+  assert.match(approveFunction, /used_at = now\(\)/);
+  assert.match(approveFunction, /SECURITY DEFINER[\s\S]*SET search_path = ''/);
+  assert.match(approveFunction, /REVOKE ALL ON FUNCTION public\.approve_cloud_installation_rekey/);
+  assert.match(approveFunction, /GRANT EXECUTE ON FUNCTION public\.approve_cloud_installation_rekey[\s\S]*TO service_role/);
+});
+
+test('desktop exposes the existing owner-approved rekey request and shows its expiring code', () => {
+  assert.match(cloudDevicesView, /api\("\/cloud\/installation-rekey"/);
+  assert.match(cloudDevicesView, /\^\\d\{8\}\$/);
+  assert.match(cloudDevicesView, /إعدادات.*إعادة اعتماد Windows/);
+  assert.match(cloudAccountSync, /export async function requestCloudInstallationRekey/);
+  assert.match(cloudAccountSync, /installationSecret: config\.installationSecret/);
+});
+
+test('the deployed relay contract already requires owner-phone approval for rekey', () => {
+  assert.match(relayFunction, /\/api\/mobile\/installation-rekey\/request/);
+  assert.match(relayFunction, /\/api\/mobile\/installation-rekey\/approve/);
+  assert.match(relayFunction, /not_owner_device/);
+  assert.match(relayFunction, /credential_missing/);
+});
