@@ -28,6 +28,7 @@ function getDesktopDeviceInfo() {
 const DESKTOP_ERROR_QUEUE_LIMIT = 60;
 const DESKTOP_ERROR_DEDUPE_MS = 60 * 60 * 1000;
 let desktopErrorFlushBusy = false;
+let desktopErrorInFlightId = null;
 let desktopErrorRetryTimer = null;
 function scheduleDesktopErrorRetry() {
   if (desktopErrorRetryTimer) return;
@@ -76,6 +77,7 @@ async function flushDesktopErrorQueue() {
     let rows = readDesktopErrorQueue();
     while (rows.length && net.isOnline()) {
       const item = rows[0];
+      desktopErrorInFlightId = item.id;
       const payload = {
         ...item.payload,
         occurrenceCount: item.count || 1,
@@ -92,11 +94,13 @@ async function flushDesktopErrorQueue() {
         });
       } catch { scheduleDesktopErrorRetry(); break; }
       if (!response.ok) { scheduleDesktopErrorRetry(); break; }
-      rows = rows.filter(row => row.id !== item.id);
+      rows = readDesktopErrorQueue().filter(row => row.id !== item.id);
       writeDesktopErrorQueue(rows);
+      desktopErrorInFlightId = null;
       if (rows.length) await new Promise(resolve => setTimeout(resolve, 3200));
+      rows = readDesktopErrorQueue();
     }
-  } finally { desktopErrorFlushBusy = false; }
+  } finally { desktopErrorInFlightId = null; desktopErrorFlushBusy = false; }
 }
 function reportDesktopError(type, error, context = {}) {
   try {
@@ -124,7 +128,7 @@ function reportDesktopError(type, error, context = {}) {
     const rows = readDesktopErrorQueue();
     const now = Date.now();
     const fingerprint = desktopErrorFingerprint(payload);
-    const existing = rows.find(row => row.fingerprint === fingerprint && now - Number(row.lastAt || row.createdAt || 0) < DESKTOP_ERROR_DEDUPE_MS);
+    const existing = rows.find(row => row.id !== desktopErrorInFlightId && row.fingerprint === fingerprint && now - Number(row.lastAt || row.createdAt || 0) < DESKTOP_ERROR_DEDUPE_MS);
     if (existing) {
       existing.count = Math.min(9999, Number(existing.count || 1) + 1);
       existing.lastAt = now;
