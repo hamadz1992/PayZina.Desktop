@@ -61,5 +61,5 @@ try {
 } catch {}
 
 console.log('[test:financial] Running financial tests against the isolated _test database...');
-result = spawnSync(process.execPath, ['--test', ...tests], { stdio: 'inherit', env });
+result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...tests], { stdio: 'inherit', env });
 process.exit(result.status ?? 1);
