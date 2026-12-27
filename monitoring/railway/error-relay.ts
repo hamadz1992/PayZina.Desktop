@@ -170,6 +170,21 @@ Bun.serve({
     const key = Array.from(new Uint8Array(fingerprint)).map(x => x.toString(16).padStart(2, "0")).join("");
     const now = Date.now();
     const incomingCount = Math.max(1, Math.min(9999, Math.round(Number(body?.occurrenceCount) || 1)));
+    const endpoint = String(Bun.env.SUPABASE_URL || "").replace(/\/$/, "");
+    const secret = String(Bun.env.MONITORING_INGEST_SECRET || "");
+    if (!endpoint || !secret) return json({ok:false,error:"storage_not_configured"},503,cors);
+    const reportIdentity = JSON.stringify([key,clean(body.id,100),clean(body.firstSeen,40),clean(body.lastSeen,40),incomingCount,clean(body.appVersion,40)]);
+    const reportHash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(reportIdentity));
+    const reportKey = Array.from(new Uint8Array(reportHash)).map(x=>x.toString(16).padStart(2,"0")).join("");
+    const severity = clean(body?.context?.severity,16).toLowerCase();
+    try {
+      const stored = await fetch(endpoint+"/functions/v1/monitoring-ingest",{
+        method:"POST",headers:{"content-type":"application/json","x-monitoring-secret":secret},
+        body:JSON.stringify({p_source:source.toLowerCase(),p_section:redact(clean(body?.context?.section,80))||"unknown",p_fingerprint:key,p_severity:["info","warning","error","critical"].includes(severity)?severity:"error",p_message:message,p_report_key:reportKey,p_count:incomingCount,p_context:{type:redact(type),version:redact(appVersion),diagnostics:formatReportContext(body),device:deviceInfo,stack}}),
+        signal:AbortSignal.timeout(10000)
+      });
+      if(!stored.ok || !(await stored.json()).ok) return json({ok:false,error:"storage_failed"},503,cors);
+    } catch {return json({ok:false,error:"storage_failed"},503,cors);}
     if (inFlight.has(key)) return json({ ok: false, error: "delivery_in_progress" }, 503, cors);
     const previous = fingerprints.get(key);
     if (previous && now - previous.lastSent < DEDUPE_MS) {
