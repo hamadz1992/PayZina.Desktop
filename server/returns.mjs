@@ -2,7 +2,15 @@ import { withTransaction, withOptionalTransaction } from './db.mjs';
 import {rebalanceCustomerPaymentsTx} from './customers.mjs';
 import {logAuditTx} from './audit.mjs';
 import {recordCashMovement} from './cash.mjs';
-export async function createReturn(saleId,items,reason,userId,client=null,returnId=null,refundMethod=null){const work=async c=>{const sale=await c.query(`SELECT * FROM sales WHERE id=$1 FOR UPDATE`,[saleId]);if(!sale.rows[0]){const e=new Error('الفاتورة غير موجودة.');e.statusCode=404;throw e;}if(sale.rows[0].status==='cancelled'){const e=new Error('لا يمكن إرجاع فاتورة ملغاة.');e.statusCode=409;throw e;}const saleRow=sale.rows[0];
+async function assertSameReturn(c,existing,saleId,items){
+  const key=rows=>{const map=new Map();for(const x of rows){const id=String(x.id);map.set(id,(map.get(id)||0)+x.q);}return JSON.stringify([...map].sort());};
+  const stored=(await c.query('SELECT sale_item_id,quantity FROM return_items WHERE return_id=$1',[existing.id])).rows;
+  const same=String(existing.sale_id)===String(saleId)&&key(stored.map(x=>({id:x.sale_item_id,q:Number(x.quantity)})))===key((Array.isArray(items)?items:[]).map(x=>({id:String(x?.saleItemId||'').trim(),q:Number(x?.quantity)})));
+  if(!same) throw Object.assign(new Error('معرّف المرتجع مستعمل لعملية مختلفة.'),{statusCode:409});
+}
+export async function createReturn(saleId,items,reason,userId,client=null,returnId=null,refundMethod=null){const work=async c=>{const sale=await c.query(`SELECT * FROM sales WHERE id=$1 FOR UPDATE`,[saleId]);if(!sale.rows[0]){const e=new Error('الفاتورة غير موجودة.');e.statusCode=404;throw e;}
+if(returnId){const existing=(await c.query('SELECT * FROM returns WHERE id=$1',[returnId])).rows[0];if(existing){await assertSameReturn(c,existing,saleId,items);return {...existing,duplicate:true};}}
+if(sale.rows[0].status==='cancelled'){const e=new Error('لا يمكن إرجاع فاتورة ملغاة.');e.statusCode=409;throw e;}const saleRow=sale.rows[0];
 const method=String(refundMethod||'').trim().toLowerCase();
 if(!['cash','card','transfer','customer_balance','legacy'].includes(method)) throw Object.assign(new Error('طريقة تسوية المرتجع غير صالحة.'),{statusCode:400});
 const saleSubtotal=Number(saleRow.subtotal||0);
@@ -84,8 +92,14 @@ export async function listReturnableProducts() {
   });
 }
 
-export async function createProductReturn(productId, quantity, reason, userId) {
+export async function createProductReturn(productId, quantity, reason, userId, requestId = null) {
   return withTransaction(async c => {
+    const key = String(requestId || '').trim().slice(0, 160);
+    if (key) {
+      await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`desktop-return:${key}`]);
+      const done = await c.query(`SELECT result FROM sync_events WHERE device_id='desktop-return' AND operation_id=$1`, [key]);
+      if (done.rows[0]) return { ...done.rows[0].result, duplicate: true };
+    }
     const requested = Number(quantity);
     if (!productId || !Number.isFinite(requested) || requested <= 0) {
       throw Object.assign(new Error('بيانات المرتجع غير صالحة.'), { statusCode: 400 });
@@ -130,6 +144,12 @@ export async function createProductReturn(productId, quantity, reason, userId) {
       returns.push(result);
       total += Number(result.total || 0);
     }
-    return { productId, quantity: requested, total: Number(total.toFixed(2)), returns };
+    const data = { productId, quantity: requested, total: Number(total.toFixed(2)), returns };
+    if (key) {
+      await c.query(`INSERT INTO sync_events(device_id,operation_id,entity_type,payload,status,user_id,result,applied_at)
+        VALUES('desktop-return',$1,'return',$2,'applied',$3,$4,now())`,
+        [key, JSON.stringify({ productId, quantity: requested }), userId, JSON.stringify(data)]);
+    }
+    return data;
   });
 }

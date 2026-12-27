@@ -57,6 +57,7 @@ const tests = ['tests/financial.integration.test.mjs'];
 try {
   const fs = await import('node:fs');
   if (fs.existsSync('tests/return-guard.test.mjs')) tests.push('tests/return-guard.test.mjs');
+  if (fs.existsSync('tests/return-integrity.test.mjs')) tests.push('tests/return-integrity.test.mjs');
 } catch {}
 
 console.log('[test:financial] Running financial tests against the isolated _test database...');

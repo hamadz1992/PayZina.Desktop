@@ -5,6 +5,36 @@ import './backup.css';
 
 const DEFAULT_SCHEDULE={enabled:false,frequency:'daily',times:['02:00']};
 
+const REPAIR_STATES={fixable:'يمكن تصحيحه',repaired:'صُحّح سابقاً',inactive:'سلعة محذوفة أو غير نشطة (مستبعدة)',review_adjusted:'مراجعة يدوية: عُدّل المخزون أو جُرد بعد الإلغاء',review_stock:'مراجعة يدوية: المخزون أقل من الفائض'};
+
+function ReturnRepair(){
+  const [rows,setRows]=useState(null);
+  const [note,setNote]=useState('');
+  const [busy,setBusy]=useState(false);
+  const fixable=(rows||[]).filter(row=>row.state==='fixable');
+  const check=async()=>{
+    setBusy(true);setNote('');
+    try{setRows(await api('/maintenance/return-conflicts'));}
+    catch(e){setNote(e.message||'تعذر الفحص.');}
+    finally{setBusy(false);}
+  };
+  const repair=async()=>{
+    if(!window.confirm(`سيتم أخذ نسخة احتياطية ثم خصم الكمية الزائدة من ${fixable.length} سطر. لن تُحذف أي فاتورة. هل تريد المتابعة؟`))return;
+    setBusy(true);setNote('جاري أخذ النسخة الاحتياطية ثم التصحيح...');
+    try{const result=await api('/maintenance/return-conflicts/repair',{method:'POST'});setRows(await api('/maintenance/return-conflicts'));setNote(`صُحّح ${result.fixed.length} سطر. النسخة الاحتياطية: ${result.backup||'لم تلزم'}`);}
+    catch(e){setNote(e.message||'تعذر التصحيح، ولم يتغير المخزون.');}
+    finally{setBusy(false);}
+  };
+  return <section className="backupCard">
+    <div className="backupCardHead"><RotateCcw/><div><h2>فحص المرتجعات المزدوجة</h2><strong>فواتير أُلغيت بعد تسجيل مرتجع</strong></div></div>
+    <div className="backupActions"><button className="saveBackup" onClick={check} disabled={busy}>فحص دون تعديل</button>{fixable.length>0&&<button className="saveBackup createBackupNow" onClick={repair} disabled={busy}>نسخ احتياطي ثم تصحيح</button>}</div>
+    {rows&&!rows.length&&<div className="restoreEmpty">لا توجد سجلات متضررة.</div>}
+    {rows&&rows.length>0&&<table style={{width:'100%'}}><thead><tr><th>الفاتورة</th><th>السلعة</th><th>الزيادة</th><th>المخزون الحالي</th><th>مبلغ مردود مسجل</th><th>الحالة</th></tr></thead>
+      <tbody>{rows.map(row=><tr key={`${row.saleId}-${row.productId}`}><td>{row.invoiceNumber}</td><td>{row.productName}</td><td>{row.excess}</td><td>{row.currentStock}</td><td>{row.refunded}</td><td>{REPAIR_STATES[row.state]}</td></tr>)}</tbody></table>}
+    {note&&<div className="backupMessage">{note}</div>}
+  </section>;
+}
+
 export default function BackupView(){
   const [info,setInfo]=useState({directory:'',files:[]});
   const [schedule,setSchedule]=useState(DEFAULT_SCHEDULE);
@@ -81,6 +111,7 @@ export default function BackupView(){
         <div className="backupActions"><button className="saveBackup" onClick={saveSchedule} disabled={busy}><Save size={17}/> حفظ الجدولة</button><button className="saveBackup createBackupNow" onClick={createNow} disabled={busy}><Download size={17}/> حفظ نسخة الآن</button></div>
       </section>
     </div>
+    <ReturnRepair/>
     {msg&&<div className="backupMessage">{msg}</div>}
   </div>
 }

@@ -2,7 +2,7 @@ import { dzd } from "./pos/pos-utils.js";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, XCircle, AlertTriangle, Bell, Minus, Plus, Search, ShoppingCart, Trash2, X, UserRound, UserPlus, Printer, Barcode, Clock, Banknote, ChevronDown, ArrowLeft, ArrowRight, Edit3, Package, Save, Star, FileText, LogOut } from "lucide-react";
-import { api, apiEnabled } from "./api-client.js";
+import { api, apiEnabled,newId} from "./api-client.js";
 import "./pos.css";
 import "./pos-extra.css";
 import "./products.css";
@@ -99,6 +99,7 @@ const [returnProductsLoading, setReturnProductsLoading] = useState(false);
 const [selectedReturnProduct, setSelectedReturnProduct] = useState(null);
 const [returnQuantity, setReturnQuantity] = useState("1");
 const [returnSubmitting, setReturnSubmitting] = useState(false);
+const returnAttempt = useRef({ key: "", id: "" });
   const [todayInvoices, setTodayInvoices] = useState([]);
   const [pendingCancelInvoice, setPendingCancelInvoice] = useState(null);
   const [clearCartConfirmOpen, setClearCartConfirmOpen] = useState(false);
@@ -271,15 +272,21 @@ const submitProductReturn = async () => {
 
   setReturnSubmitting(true);
 
+  // The same request keeps its ID until it succeeds, so a retry cannot return twice.
+  const attempt = `${selectedReturnProduct.product_id}:${quantity}`;
+  if (returnAttempt.current.key !== attempt) returnAttempt.current = { key: attempt, id: newId() };
+
   try {
     await api("/returns/product", {
       method: "POST",
       body: JSON.stringify({
         productId: selectedReturnProduct.product_id,
         quantity,
-        reason: "مرتجع من نقطة البيع"
+        reason: "مرتجع من نقطة البيع",
+        requestId: returnAttempt.current.id
       })
     });
+    returnAttempt.current = { key: "", id: "" };
 
     notify("تم تسجيل المرتجع بنجاح.");
 

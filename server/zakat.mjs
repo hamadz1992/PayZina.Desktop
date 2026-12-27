@@ -44,7 +44,7 @@ WHERE active = true
   const customerRow = (await query(`
     WITH per_sale AS (
       SELECT s.customer_id,
-        GREATEST(s.total-s.paid-COALESCE((SELECT SUM(r.total) FROM returns r WHERE r.sale_id=s.id),0),0) AS outstanding
+        GREATEST(s.total-s.paid-COALESCE((SELECT SUM(CASE WHEN r.refund_method IS NULL THEN r.total ELSE COALESCE(r.debt_reduction,0) END) FROM returns r WHERE r.sale_id=s.id),0),0) AS outstanding
       FROM sales s
       WHERE s.status <> 'cancelled' AND s.customer_id IS NOT NULL
     ), customer_balances AS (
