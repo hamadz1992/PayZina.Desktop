@@ -77,7 +77,7 @@ test("virtual office pages and assets redirect to the dashboard", async () => {
     }
     const dashboard = await fetch(base + "/", { redirect: "manual" });
     assert.equal(dashboard.status, 200);
-    assert.match(await dashboard.text(), /app\\.js/);
+    assert.match(await dashboard.text(), /app\.js/);
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
