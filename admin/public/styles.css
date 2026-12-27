@@ -303,3 +303,161 @@ tbody tr:last-child td{border-bottom:0}
   .detail-page table{font-size:9px}
   .detail-page td,.detail-page th{padding:9px 8px}
 }
+
+
+/* Hybrid premium store profile — midnight navy, teal light and warm ivory. */
+.detail-page{
+  position:relative;isolation:isolate;max-width:1320px;
+  padding:clamp(18px,3vw,38px);
+  background:
+    radial-gradient(ellipse at 94% 0%,rgba(44,126,127,.10),transparent 32%),
+    linear-gradient(180deg,#f2f5f4 0%,#f7f8f5 48%,#f1f4f3 100%);
+  border-radius:0 0 24px 24px;
+}
+.detail-page>.back{
+  border:1px solid rgba(218,229,225,.95);background:rgba(255,255,255,.86);
+  color:#345e5b;border-radius:999px;padding:9px 15px;
+  box-shadow:0 5px 18px rgba(20,49,55,.06);font-weight:700;
+}
+.detail-page>.page-heading{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  min-height:174px;margin:0 0 18px;padding:clamp(22px,3.4vw,38px);
+  border:1px solid rgba(191,220,211,.22);border-radius:22px;
+  color:#f7fbfa;
+  background:
+    radial-gradient(circle at 88% 18%,rgba(91,190,164,.28),transparent 28%),
+    radial-gradient(circle at 8% 110%,rgba(197,158,91,.16),transparent 30%),
+    linear-gradient(122deg,#10283a 0%,#173d4a 56%,#1b5554 100%);
+  box-shadow:0 22px 48px rgba(17,48,57,.17),inset 0 1px rgba(255,255,255,.12);
+}
+.detail-page>.page-heading:before,.detail-page>.page-heading:after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;border:1px solid rgba(226,244,236,.12);border-radius:50%;
+}
+.detail-page>.page-heading:before{width:310px;height:310px;inset:-190px 7% auto auto;box-shadow:0 0 0 24px rgba(226,244,236,.025),0 0 0 52px rgba(226,244,236,.02)}
+.detail-page>.page-heading:after{width:190px;height:190px;inset:auto -70px -125px auto;background:rgba(190,160,102,.07)}
+.detail-page>.page-heading>div{position:relative;z-index:1;min-width:0}
+.detail-page>.page-heading .eyebrow{
+  display:inline-flex;align-items:center;gap:8px;margin:0 0 9px;
+  color:#b7d9ca;font-size:11px;font-weight:700;letter-spacing:.04em;
+}
+.detail-page>.page-heading .eyebrow:before{content:"";width:19px;height:2px;border-radius:2px;background:#c5a66c}
+.detail-page>.page-heading h1{
+  margin:0;color:#fff;font-size:clamp(23px,3vw,34px);
+  line-height:1.4;letter-spacing:-.035em;text-shadow:0 2px 16px rgba(0,0,0,.12);
+}
+.detail-page>.page-heading code{
+  display:inline-block;max-width:100%;margin-top:11px;padding:6px 10px;
+  overflow-wrap:anywhere;border:1px solid rgba(225,241,234,.18);border-radius:8px;
+  background:rgba(255,255,255,.08);color:#d5e7df;font-size:10px;
+}
+.detail-page>.page-heading>.status{
+  flex:0 0 auto;padding:7px 12px;border:1px solid rgba(221,242,230,.2);
+  border-radius:999px;background:rgba(244,255,248,.12);color:#e1f3e8;
+  backdrop-filter:blur(8px);font-size:10px;font-weight:700;
+}
+.detail-page>.page-heading>.status.active,.detail-page>.page-heading>.status.approved{
+  background:rgba(105,202,151,.18);color:#d8f6e4;
+}
+.detail-page>.metric-grid{
+  grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px;
+}
+.detail-page>.metric-grid .metric{
+  position:relative;isolation:isolate;overflow:hidden;min-height:106px;padding:16px 16px 14px;
+  border:1px solid #e4e9df;border-radius:15px;
+  background:linear-gradient(145deg,#fffefa 0%,#f8f7ef 100%);
+  box-shadow:0 8px 22px rgba(37,62,54,.055),inset 0 1px #fff;
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.detail-page>.metric-grid .metric:before{
+  content:"";position:absolute;z-index:-1;inset:0 0 auto;height:3px;
+  background:linear-gradient(90deg,#2d7772,#75b6a0 62%,#c5a66c);
+}
+.detail-page>.metric-grid .metric:after{
+  content:"";position:absolute;z-index:-1;width:82px;height:82px;inset:auto -36px -45px auto;
+  border:1px solid rgba(48,119,111,.10);border-radius:50%;box-shadow:0 0 0 12px rgba(48,119,111,.025);
+}
+.detail-page>.metric-grid .metric:hover{
+  transform:translateY(-3px);border-color:#c9ddd2;box-shadow:0 14px 28px rgba(37,75,66,.10);
+}
+.detail-page>.metric-grid .metric span{color:#73847c;font-size:10px;font-weight:700}
+.detail-page>.metric-grid .metric strong{
+  margin-top:7px;color:#1d514e;font-size:clamp(21px,2vw,27px);
+  line-height:1.25;letter-spacing:-.035em;overflow-wrap:anywhere;
+}
+.detail-page>.metric-grid .metric small{display:block;margin-top:4px;color:#9a9a83;font-size:9px}
+.detail-page>.panel{
+  margin:0 0 16px;padding:21px 22px;border:1px solid #e4e9df;border-radius:17px;
+  background:linear-gradient(145deg,rgba(255,255,252,.98),rgba(250,250,244,.98));
+  box-shadow:0 9px 26px rgba(37,62,54,.045),inset 0 1px #fff;
+}
+.detail-page>.panel h2{
+  display:flex;align-items:center;gap:10px;margin:0 0 16px;
+  color:#244d4c;font-size:14px;font-weight:800;
+}
+.detail-page>.panel h2:before{
+  content:"";width:5px;height:20px;flex:0 0 5px;border-radius:6px;
+  background:linear-gradient(180deg,#2f8177,#a4c6a9 70%,#c5a66c);
+  box-shadow:0 2px 7px rgba(47,129,119,.18);
+}
+.detail-page .facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.detail-page .facts div{
+  min-width:0;padding:12px 13px;border:1px solid #e8ebe1;border-radius:11px;
+  background:linear-gradient(135deg,#fff 0%,#f7f8f1 100%);
+}
+.detail-page .facts span{display:block;margin-bottom:5px;color:#829087;font-size:10px}
+.detail-page .facts b{display:block;color:#314f4b;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.detail-page .notice{
+  margin-top:14px;padding:12px 14px;border:1px solid #e3e9d9;border-right:3px solid #b99c63;
+  border-radius:10px;background:#f7f7ef;color:#66776b;font-size:10px;line-height:1.9;
+}
+.detail-page .table-wrap{overflow:auto;border:1px solid #e6eae1;border-radius:12px;background:#fff}
+.detail-page table{font-size:11px}
+.detail-page th{background:linear-gradient(180deg,#eef4ee,#f6f7ef);color:#61776d;font-size:10px}
+.detail-page td,.detail-page th{padding:12px 13px;border-bottom-color:#edf0e8}
+.detail-page td{color:#3c5750}
+.detail-page tbody tr:hover{background:#f4f8f2}
+.detail-page .filters{align-items:center;gap:10px;margin:12px 0 0}
+.detail-page .filters select{
+  min-width:0;min-height:45px;flex:1;border:1px solid #dfe7dd;border-radius:11px;
+  background:#fff;color:#36564f;font-size:12px;
+}
+.detail-page .filters .primary{
+  min-height:45px;padding:10px 17px;border:1px solid #1e5d59;border-radius:11px;
+  background:linear-gradient(135deg,#28766e,#194d50);color:#fff;
+  box-shadow:0 7px 16px rgba(31,96,88,.16);font-size:12px;
+}
+.detail-page .filters .primary:hover{background:linear-gradient(135deg,#205f5a,#143f43);transform:translateY(-1px)}
+.detail-page #password-reset-result{overflow-wrap:anywhere}
+@media(max-width:1050px){
+  .detail-page>.metric-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .detail-page{padding:15px 11px;border-radius:0 0 17px 17px}
+  .detail-page>.page-heading{min-height:145px;padding:22px 18px;border-radius:17px}
+  .detail-page>.page-heading h1{font-size:24px}
+  .detail-page>.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .detail-page>.metric-grid .metric{min-height:91px;padding:13px}
+  .detail-page>.metric-grid .metric strong{font-size:22px}
+  .detail-page>.panel{padding:15px;margin-bottom:11px;border-radius:14px}
+  .detail-page>.panel h2{font-size:13px;margin-bottom:12px}
+  .detail-page .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .detail-page .facts div{padding:10px}
+}
+@media(max-width:430px){
+  .detail-page>.page-heading{align-items:flex-start;flex-direction:column;gap:12px}
+  .detail-page>.page-heading>.status{align-self:flex-start}
+  .detail-page>.page-heading h1{font-size:21px}
+  .detail-page>.page-heading code{font-size:9px}
+  .detail-page>.metric-grid .metric{min-height:84px;padding:11px}
+  .detail-page>.metric-grid .metric span{font-size:9px}
+  .detail-page>.metric-grid .metric strong{font-size:20px}
+  .detail-page .facts{grid-template-columns:1fr}
+  .detail-page .filters{display:grid;grid-template-columns:1fr}
+  .detail-page .filters select,.detail-page .filters .primary{width:100%}
+  .detail-page table{font-size:10px}
+  .detail-page td,.detail-page th{padding:10px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .detail-page>.metric-grid .metric{transition:none}
+}
