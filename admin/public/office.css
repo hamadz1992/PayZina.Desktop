@@ -271,3 +271,55 @@ body{
   .detail-panel{padding:12px}
   .office-footer{padding:10px;gap:7px}
 }
+
+/* Shared PayZina palette and component language for the virtual office */
+:root{
+ --pz-bg:#f5f7fa;--pz-card:#fff;--pz-text:#243449;--pz-muted:#748397;
+ --pz-primary:#356fa8;--pz-border:#e2e8f0;--pz-radius:14px;--pz-shadow:0 4px 16px rgba(31,52,75,.055);
+}
+body{background:var(--pz-bg);color:var(--pz-text);font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+.office-header{background:#fff;color:var(--pz-text);border-bottom:1px solid var(--pz-border);box-shadow:0 2px 10px rgba(31,52,75,.035)}
+.office-header .brand,.office-header .header-title h1{color:var(--pz-text)}
+.office-header .brand-mark{background:#edf4fb;color:var(--pz-primary);border-radius:10px}
+.office-header .eyebrow{color:var(--pz-muted)}
+.header-link{border:1px solid var(--pz-border);border-radius:9px;background:#fff;color:#40536a}
+.header-link:hover{background:#f5f8fb;border-color:#c7d4e2;color:var(--pz-primary)}
+.secure{color:#39795d}
+.workspace{background:var(--pz-bg)}
+.scene-panel,.detail-panel{border:1px solid var(--pz-border);border-radius:var(--pz-radius);background:#fff;color:var(--pz-text);box-shadow:var(--pz-shadow)}
+.scene-heading{border-bottom:1px solid var(--pz-border)}
+.scene-heading h2,.detail-panel h2{color:var(--pz-text)}
+.scene-heading p,.scene-heading .eyebrow{color:var(--pz-muted)}
+.office-scene-controls{background:#f8fafc;border-bottom:1px solid var(--pz-border)}
+.office-scene-controls button{border:1px solid var(--pz-border);border-radius:8px;background:#fff;color:#40536a}
+.office-scene-controls button:hover,.office-scene-controls button:focus-visible{background:#edf4fb;border-color:#b8cde1;color:var(--pz-primary)}
+.office-scene-controls .control-divider{background:var(--pz-border)}
+.detail-panel{padding:16px}
+.prototype-tag{background:#edf4fb;border:1px solid #dce8f3;color:var(--pz-primary);border-radius:8px}
+.agent-detail h2,.agent-detail>p{color:var(--pz-text)}
+.agent-detail>p{color:#65758a}
+.quick-stats div,.office-live-overview,.office-overview-metric,.manager-office,.manager-agent,.manager-summary-card,.manager-report,.task-board,.board-item{
+ background:#f8fafc;border:1px solid var(--pz-border);border-radius:10px;color:var(--pz-text)
+}
+.quick-stats b,.office-overview-metric b,.manager-summary-card b{color:var(--pz-primary)}
+.quick-stats small,.office-overview-metric span,.office-overview-meta,.manager-agent span,.manager-summary-card small,.manager-report-meta,.manager-report p,.manager-footnote{color:var(--pz-muted)}
+.office-live-heading,.manager-office-heading b,.manager-agent b,.manager-report-top b{color:var(--pz-text)}
+.office-live-heading button,.manager-office-heading button,.manager-actions button,.task-board button{
+ border:1px solid var(--pz-border);border-radius:8px;background:#fff;color:#40536a
+}
+.office-live-heading button:hover,.manager-office-heading button:hover,.manager-actions button:hover,.task-board button:hover{background:#edf4fb;color:var(--pz-primary)}
+.manager-office{padding:12px}
+.manager-report{border-right:3px solid #9bb5ce}
+.manager-report.manager-critical{border-right-color:#c34d4d}
+.manager-report.manager-info{border-right-color:#42a879}
+.manager-severity,.manager-status{color:var(--pz-primary)}
+.manager-report .manager-suggestion{color:#27815d}
+.task-board{border-top-color:var(--pz-border)}
+.task-board textarea,.task-board select{background:#fff;color:var(--pz-text);border:1px solid var(--pz-border);border-radius:8px}
+.board-item.stuck{border-color:#e4b7b4}
+.board-item.doing{border-color:#b8d9c8}
+.board-reply{background:#fff;color:var(--pz-text);border:1px solid var(--pz-border);border-radius:8px}
+.office-footer{background:#fff;border-top:1px solid var(--pz-border);color:var(--pz-muted)}
+/* Keep the interactive 3D scene legible while the surrounding application chrome stays light. */
+.scene-viewport{border-radius:0 0 12px 12px}
+@media(max-width:650px){.office-header{background:#fff}.workspace{background:var(--pz-bg)}}
