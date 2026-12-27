@@ -865,10 +865,20 @@ export function createAppServer() {
   });
 }
 
-async function serveStatic(req, res) {
+const DISABLED_OFFICE_PATHS = new Set([
+  "/office.html", "/team.html",
+  "/office.css", "/office.js", "/office-3d.js", "/office-board.js",
+  "/office-manager.js", "/office-monitor.js", "/team.css", "/team.js"
+]);
+
+export async function serveStatic(req, res) {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
   catch { res.writeHead(400); return res.end("Bad request"); }
+  if (DISABLED_OFFICE_PATHS.has(pathname)) {
+    res.writeHead(302, { location: "/", "cache-control": "no-store" });
+    return res.end();
+  }
   const relative = normalize(pathname === "/" ? "index.html" : pathname.replace(/^\/+/, ""));
   let file = resolve(PUBLIC, relative);
   if (file !== PUBLIC && !file.startsWith(PUBLIC + sep)) file = join(PUBLIC, "index.html");

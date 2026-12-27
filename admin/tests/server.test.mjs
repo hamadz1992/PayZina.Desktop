@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAppServer, createPasswordHash, verifyPassword, totpCode, verifyTotp } from "../server.mjs";
+import { createServer } from "node:http";
+import { createAppServer, createPasswordHash, verifyPassword, totpCode, verifyTotp, serveStatic } from "../server.mjs";
 test("scrypt password hash verifies only the original password", () => {
   const encoded = createPasswordHash("a-long-unique-admin-password");
   assert.match(encoded, /^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/);
@@ -62,4 +63,22 @@ test("login limit is per client address and spoofed headers are ignored off Rail
   const req = { headers: { "x-real-ip": "1.2.3.4" }, socket: { remoteAddress: "9.9.9.9" } };
   assert.equal(clientIp(req, {}), "9.9.9.9");
   assert.equal(clientIp(req, { RAILWAY_ENVIRONMENT_ID: "x" }), "1.2.3.4");
+});
+
+test("virtual office pages and assets redirect to the dashboard", async () => {
+  const server = createServer((req, res) => serveStatic(req, res));
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    for (const path of ["/office.html", "/team.html", "/office.js", "/team.js", "/office.css"]) {
+      const response = await fetch(base + path, { redirect: "manual" });
+      assert.equal(response.status, 302, path);
+      assert.equal(response.headers.get("location"), "/", path);
+    }
+    const dashboard = await fetch(base + "/", { redirect: "manual" });
+    assert.equal(dashboard.status, 200);
+    assert.match(await dashboard.text(), /app\.js/);
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });
