@@ -111,3 +111,163 @@
 .office-3d-label.executive-label small{color:#f2dba6;opacity:1}
 .task-board{display:grid;gap:8px;border-top:1px solid #2a3b51;padding-top:12px;font-size:11px}.task-board[hidden]{display:none}.task-board form{display:grid;gap:6px}.task-board textarea,.task-board select{font:inherit;background:#0d1726;color:#edf3fa;border:1px solid #34475e;border-radius:8px;padding:7px}.task-board button{font:inherit;background:#1d2b3d;color:#e2e8f0;border:1px solid #53657d;border-radius:8px;padding:6px 10px;cursor:pointer}.task-board ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.board-item{display:flex;flex-wrap:wrap;gap:6px;border:1px solid #34475e;border-radius:9px;padding:8px}.board-item.stuck{border-color:#8a3b3b}.board-item.doing{border-color:#32634f}.board-item p{flex:1 1 100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .board-reply{flex:1 1 100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;line-height:1.8;max-height:280px;overflow:auto;background:#0b1422;border:1px solid #334155;border-radius:8px;padding:8px}
+
+
+/* Refined compact office UI: calmer palette, tighter cards and spacing. */
+:root{
+  color:#e8f0f5;
+  background:#0c1722;
+  --line:#2a4050;
+  --muted:#9aafbb;
+  --gold:#c9ad78;
+  --office-teal:#68b9ad;
+}
+body{
+  background:radial-gradient(ellipse at 48% -24%,#244553 0,transparent 48%),#0c1722;
+}
+.office-header{
+  height:70px;
+  padding:0 22px;
+  border-bottom-color:#263d49;
+  background:#101e29ed;
+}
+.brand-mark{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(145deg,#8cc9bd,#477e79);
+  color:#10232b;
+}
+.header-link{
+  color:#c3e2dc;
+  border-color:#355b5b;
+  background:#183039;
+  padding:7px 10px;
+}
+.header-link:hover{background:#21434a;border-color:#5a928b}
+.secure i{background:#68b9ad;box-shadow:0 0 9px #68b9ad66}
+.workspace{
+  grid-template-columns:minmax(0,1fr) 300px;
+  gap:14px;
+  padding:16px;
+  min-height:calc(100vh - 112px);
+}
+.scene-panel,.detail-panel{
+  border-color:#2a414d;
+  border-radius:15px;
+  background:linear-gradient(150deg,#172a36,#12212c);
+  box-shadow:0 12px 34px #0002;
+}
+.scene-heading{padding:15px 18px;border-bottom-color:#2a414d}
+.scene-heading h2{font-size:16px}
+.scene-heading p{font-size:10px}
+.scene-viewport{
+  min-height:560px;
+  background:radial-gradient(ellipse at 50% 45%,#1d3945 0,#142a36 58%,#10202b 100%);
+}
+.scene-footer{padding:9px 15px;border-top-color:#2a414d}
+.office-scene-controls{
+  gap:6px;padding:9px 14px;
+  border-bottom-color:#2a414d;background:#142630;
+}
+.office-scene-controls button{
+  border-color:#35515b;border-radius:7px;
+  background:#1b3540;color:#c1d2d7;
+  font-size:10px;padding:7px 10px;
+}
+.office-scene-controls button:hover,
+.office-scene-controls button:focus-visible{
+  background:#244750;border-color:#68a99f;color:#f0f7f5;
+}
+.office-scene-controls .control-divider{background:#35515b;height:20px}
+.detail-panel{padding:15px;gap:12px}
+.detail-top{padding-bottom:2px}
+.prototype-tag{
+  color:#b8ddd5;border-color:#426a66;background:#1b383a;
+  padding:4px 7px;
+}
+.agent-detail{min-height:250px}
+.empty-avatar,.detail-avatar{
+  width:62px;height:62px;border-radius:18px;
+  margin:12px auto 10px;font-size:29px;
+  background:linear-gradient(145deg,#28505a,#1b3742);
+  border-color:#426b70;box-shadow:0 8px 18px #0003;
+}
+.agent-detail h2{font-size:16px;margin:8px 0}
+.agent-detail>p{font-size:11px;line-height:1.75;margin:6px 0 12px}
+.quick-stats{gap:6px;margin-top:16px}
+.quick-stats div{
+  padding:9px 4px;background:#1a3039;
+  border-color:#35515a;border-radius:9px;
+}
+.quick-stats b{font-size:15px;color:#9ed2c5}
+.quick-stats small{font-size:8px}
+.office-live-overview{
+  padding:10px;gap:7px;border-color:#35515a;
+  background:#122630;border-radius:10px;
+}
+.office-live-heading{font-size:10px}
+.office-live-heading button{
+  border-color:#42636b;background:#1d3942;
+  color:#d3e6e4;padding:5px 8px;
+}
+#office-overview-state{font-size:9px}
+.office-overview-metric{
+  padding:7px 3px;background:#1a333d;
+  border-color:#35535b;border-radius:7px;
+}
+.office-overview-metric b{font-size:14px;color:#9ed2c5}
+.office-overview-metric span{font-size:8px}
+.office-overview-meta{font-size:8px}
+.monitor-alert{padding:6px 8px;font-size:9px}
+.manager-office{
+  gap:8px;margin-top:9px;padding:10px;
+  border-color:#35515b;border-radius:10px;background:#142a34;
+}
+.manager-office-heading b{font-size:12px;color:#c5e2d8}
+.manager-office-heading button,.manager-actions button{
+  border-color:#42636b;background:#1d3942;color:#d7e8e7;
+  padding:6px 8px;font-size:9px;
+}
+.manager-agents{gap:5px}
+.manager-agent{padding:7px;background:#1a333d;border-color:#35515b}
+.manager-agent b{font-size:9px}
+.manager-agent small,.manager-agent span{font-size:8px}
+.manager-summary{gap:5px}
+.manager-summary-card{
+  padding:7px 3px;background:#1a333d;border-color:#35515b;
+}
+.manager-summary-card b{font-size:15px;color:#9ed2c5}
+.manager-summary-card small{font-size:8px}
+.manager-report-list{gap:6px}
+.manager-report{gap:5px;padding:8px;background:#1a303a;border-color:#38545c}
+.manager-report-top b{font-size:10px}
+.manager-report-meta,.manager-severity,.manager-status{font-size:8px}
+.manager-report p{font-size:9px}
+.manager-footnote{font-size:8px}
+.task-board{gap:7px;padding-top:10px}
+.task-board textarea,.task-board select{font-size:10px;padding:7px}
+.task-board button{font-size:9px;padding:5px 8px}
+.office-3d-label{
+  background:#1d3b43f2;
+  border-color:#47766f;
+  box-shadow:0 4px 13px #0005;
+}
+.office-3d-label:before{background:#78c5b5}
+.office-3d-label.selected{background:#557f68;border-color:#c9dfb2}
+.office-3d-label.alert{background:#9b5147}
+.office-footer{
+  padding:10px 20px;border-top-color:#263d49;
+  color:#8da5af;
+}
+@media(max-width:1050px){
+  .workspace{grid-template-columns:1fr}
+  .detail-panel{min-height:390px}
+  .scene-viewport{min-height:520px}
+}
+@media(max-width:650px){
+  .office-header{height:64px;padding:0 10px}
+  .workspace{padding:9px;gap:9px}
+  .scene-heading{padding:12px}
+  .scene-viewport{min-height:450px}
+  .detail-panel{padding:12px}
+  .office-footer{padding:10px;gap:7px}
+}
