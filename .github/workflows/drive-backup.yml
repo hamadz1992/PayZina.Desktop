@@ -1,0 +1,46 @@
+name: Backup to Google Drive
+
+# مع كل تحديث على main: ضغط المستودع ورفعه تلقائياً إلى Google Drive
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zip repository
+        run: zip -r backup.zip . -x '.git/*'
+
+      - name: Upload to Google Drive
+        env:
+          SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+          FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          pip install -q google-api-python-client google-auth
+          python3 - <<'PY'
+          import os, json
+          from google.oauth2 import service_account
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+
+          creds = service_account.Credentials.from_service_account_info(
+              json.loads(os.environ['SA_KEY']),
+              scopes=['https://www.googleapis.com/auth/drive'])
+          drive = build('drive', 'v3', credentials=creds)
+          name = os.environ['GITHUB_REPOSITORY'].split('/')[1] + '.zip'
+          folder = os.environ['FOLDER_ID']
+          q = f"name='{name}' and '{folder}' in parents and trashed=false"
+          found = drive.files().list(q=q, fields='files(id)').execute()['files']
+          media = MediaFileUpload('backup.zip', mimetype='application/zip')
+          if found:
+              drive.files().update(fileId=found[0]['id'], media_body=media).execute()
+          else:
+              drive.files().create(
+                  body={'name': name, 'parents': [folder]},
+                  media_body=media).execute()
+          print('Uploaded to Google Drive:', name)
+          PY
