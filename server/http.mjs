@@ -56,6 +56,13 @@ export function sendJson(res, status, data) {
 export function publicError(error) {
   const code = String(error?.code || '');
   if (error?.severity && /^[0-9A-Z]{5}$/.test(code)) {
+    const guard = {
+      PZ_RETURN_ON_CANCELLED: 'لا يمكن إرجاع فاتورة ملغاة.',
+      PZ_CANCEL_WITH_RETURNS: 'لا يمكن إلغاء فاتورة سُجل عليها مرتجع.',
+      PZ_RETURN_WRONG_SALE: 'أحد عناصر المرتجع لا ينتمي إلى هذه الفاتورة.',
+      PZ_RETURN_EXCEEDS_SOLD: 'كمية المرتجع أكبر من الكمية المتبقية من المباعة.'
+    }[error.message];
+    if (guard) return { status: 409, message: guard };
     if (/barcode already assigned/i.test(error.message)) return { status: 409, message: 'هذا الباركود مستخدم لمنتج آخر.' };
     if (code === '23505') return { status: 409, message: 'هذه البيانات موجودة مسبقاً.' };
     if (code === '23503') return { status: 409, message: 'لا يمكن تنفيذ العملية لأن البيانات مرتبطة بسجلات أخرى.' };
