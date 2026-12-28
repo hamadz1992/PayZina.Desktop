@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   monitor:
-    if: github.event.repository.private == false && github.repository == 'hamadz1992/BazaarKolchiBelMa3qoul'
+    if: github.event.repository.private == false && github.repository == 'hamadz1992/PayZina.Desktop'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -33,8 +33,8 @@ jobs:
           else:
               errors.append("Relay unavailable, unexpected or slow twice")
           for repo, jobs in [
-              ("BazaarKolchiBelMa3qoul", ["windows-desktop-installer","lint","windows-relay-contract","drive-backup","desktop-ui-dist"]),
-              ("BazaarKolchiMobile", ["mobile-sync-ci","drive-backup"])
+              ("PayZina.Desktop", ["windows-desktop-installer","lint","windows-relay-contract","drive-backup","desktop-ui-dist"]),
+              ("PayZina.mobile", ["mobile-sync-ci","drive-backup"])
           ]:
               for job in jobs:
                   try:
