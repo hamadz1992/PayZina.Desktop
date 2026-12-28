@@ -1,0 +1,52 @@
+name: PayZina Guardian
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '14,44 * * * *'
+permissions: {}
+jobs:
+  monitor:
+    if: github.event.repository.private == false && github.repository == 'hamadz1992/BazaarKolchiBelMa3qoul'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check relay and latest main workflow results
+        shell: python
+        run: |
+          import json, time, urllib.request, sys
+          errors = []
+          def read(url):
+              with urllib.request.urlopen(url, timeout=12) as r:
+                  return json.load(r)
+          for attempt in range(2):
+              try:
+                  start = time.monotonic()
+                  body = read("https://sfkexloenuyjkofkrktl.supabase.co/functions/v1/payzina-sync-relay/api/health")
+                  elapsed = time.monotonic()-start
+                  print("Relay response time", round(elapsed, 2), "seconds")
+                  if body.get("ok") is True and body.get("service")=="bazaar-cloud" and elapsed<=5:
+                      break
+              except Exception:
+                  print("Could not verify relay")
+              if not attempt:
+                  time.sleep(15)
+          else:
+              errors.append("Relay unavailable, unexpected or slow twice")
+          for repo, jobs in [
+              ("BazaarKolchiBelMa3qoul", ["windows-desktop-installer","lint","windows-relay-contract","drive-backup","desktop-ui-dist"]),
+              ("BazaarKolchiMobile", ["mobile-sync-ci","drive-backup"])
+          ]:
+              for job in jobs:
+                  try:
+                      url = f"https://api.github.com/repos/hamadz1992/{repo}/actions/workflows/{job}.yml/runs?branch=main&per_page=1"
+                      run = read(url)["workflow_runs"][0]
+                      state = run["conclusion"] or run["status"]
+                      print(repo,job,state,run["created_at"])
+                      if state not in ("success","queued","in_progress","waiting","pending"):
+                          errors.append(repo+" "+job+" "+state)
+                  except Exception:
+                      errors.append(repo+" "+job+" result unavailable")
+          for error in errors:
+              print("::error::"+error)
+          sys.exit(bool(errors))
+
