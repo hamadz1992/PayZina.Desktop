@@ -1,3 +1,4 @@
+import {RefreshCw, QrCode, MonitorCheck, Smartphone, CircleAlert} from "lucide-react";
 import React,{useCallback,useEffect,useState} from "react";
 import {api} from "./api-client.js";
 import {qrSvg} from "./qr.js";
@@ -19,7 +20,7 @@ function PairPhone({devices=[]}){
     const rows=(Array.isArray(list)?list:Array.isArray(list?.data)?list.data:[]).filter(u=>u.active!==false);
     if(!mounted)return;
     setUsers(rows);setUserId(current=>rows.some(user=>user.id===current)?current:(rows[0]?.id||""));
-    if(!rows.length)setError("لا يوجد مستخدم نشط ومهيأ بكلمة مرور لربط الهاتف في هذا المحل.");
+    if(!rows.length)setError("لربط الهاتف، فعّل حساب مستخدم من صفحة المستخدمين وعيّن له كلمة مرور.");
   }catch(e){if(mounted)setError(e?.message||"تعذر تحميل مستخدمي الربط. تأكد من تسجيل الدخول بحساب المالك.");}
   finally{if(mounted)setUsersLoading(false);}
   })();return()=>{mounted=false;};},[]);
@@ -39,8 +40,8 @@ function PairPhone({devices=[]}){
   };
   const code=pairing?.code||"";
   return <div className="cloudPairBox">
-    <h3>ربط هاتف جديد بدون كلمة مرور</h3>
-    <p>اختر مستخدماً من هذا المحل المثبت على الكمبيوتر، ثم اختر جهازاً قديماً لاستبداله أو اترك الخيار على «جهاز جديد دون استبدال». إنشاء الرمز هو موافقة المالك؛ التفعيل مباشر لمرة واحدة خلال دقيقتين.</p>
+    <h3><QrCode size={20}/>ربط هاتف جديد دون كلمة مرور</h3>
+    <p>اختر المستخدم، ثم حدّد إن كنت تريد استبدال هاتف قديم. رمز الربط صالح لمرة واحدة خلال دقيقتين.</p>
     <div className="cloudPairRow">
       <select aria-label="المستخدم المراد ربط الهاتف به" value={userId} onChange={e=>setUserId(e.target.value)} disabled={usersLoading||busy||!!pairing||users.length===0}>
         {usersLoading?<option value="">جارٍ تحميل المستخدمين...</option>:users.length===0?<option value="">لا يوجد مستخدمون متاحون</option>:users.map(u=><option key={u.id} value={u.id}>{u.name||u.username}</option>)}
@@ -49,9 +50,9 @@ function PairPhone({devices=[]}){
         <option value="">جهاز جديد دون استبدال</option>
         {devices.filter(d=>d.platform==="android"&&d.status==="approved").map(d=><option key={d.device_id} value={d.device_id}>هاتف Android · {d.device_id}</option>)}
       </select>
-      <button type="button" disabled={usersLoading||busy||!userId||users.length===0} onClick={create}>{busy?"جارٍ الإنشاء...":pairing?"رمز جديد":"إنشاء رمز ربط"}</button>
+      <button className="pairPrimary" type="button" disabled={usersLoading||busy||!userId||users.length===0} onClick={create}><QrCode size={17}/>{busy?"جارٍ الإنشاء...":pairing?"رمز جديد":"إنشاء رمز ربط"}</button>
     </div>
-    {error&&<div className="cloudDevicesError">{error}</div>}
+    {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
     {pairing&&<div className="cloudPairResult">
       <div className="cloudPairQr" dangerouslySetInnerHTML={{__html:qrSvg("bazaarpair:"+code,{scale:6})}}/>
       <div className="cloudPairCode" dir="ltr">{code.slice(0,4)} {code.slice(4)}</div>
@@ -88,12 +89,12 @@ function CloudInstallationRekey(){
     finally{setBusy(false);}
   };
   return <div className="cloudPairBox">
-    <h3>إصلاح اعتماد Windows</h3>
-    <p>إذا رفضت السحابة توقيع هذا الكمبيوتر، أنشئ رمزاً مؤقتاً ثم أدخله في هاتف مالك المتجر المعتمد: الإعدادات ← إعادة اعتماد Windows. لا يتغير معرّف المتجر أو التثبيت.</p>
+    <h3><MonitorCheck size={20}/>إصلاح اعتماد Windows</h3>
+    <p>إذا رفضت السحابة توقيع الكمبيوتر، اطلب رمزًا مؤقتًا وأدخله في هاتف المالك المعتمد من «الإعدادات ← إعادة اعتماد Windows». سيبقى معرّف المتجر والتثبيت كما هو.</p>
     <div className="cloudPairRow">
       <button type="button" disabled={busy} onClick={create}>{busy?"جارٍ إنشاء الطلب...":"طلب إعادة اعتماد Windows"}</button>
     </div>
-    {error&&<div className="cloudDevicesError">{error}</div>}
+    {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
     {request&&<div className="cloudPairResult">
       <div className="cloudPairCode" dir="ltr">{request.code}</div>
       <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(request.code);setError("تم نسخ الرمز. أدخله في هاتف مالك المتجر المعتمد.");}catch{setError("تعذر النسخ؛ أدخل الرمز الظاهر يدوياً في الهاتف.");}}}>نسخ رمز الموافقة</button>
@@ -128,22 +129,22 @@ export default function CloudDevicesView(){
     finally{setBusy("");}
   };
   return <section className="cloudDevicesView" dir="rtl">
-    <header className="cloudDevicesHead"><div><h2>تفعيل هواتف Android</h2><p>إنشاء QR أو الرمز من هذا الكمبيوتر هو موافقة المالك؛ الهاتف يتفعّل مباشرة بعد المسح أو الإدخال.</p></div><button type="button" onClick={load} disabled={loading}>تحديث القائمة</button></header>
-    {registered!==false&&<PairPhone devices={devices}/>}
-    {registered!==false&&<CloudInstallationRekey/>}
-    {error&&<div className="cloudDevicesError">{error}</div>}
+    <header className="cloudDevicesHead"><div><h2><Smartphone size={21}/>تفعيل هواتف Android</h2><p>إنشاء الرمز يُعدّ موافقة المالك. يتفعّل الهاتف فور مسح رمز QR أو إدخال الرمز يدويًا.</p></div><button type="button" onClick={load} disabled={loading}><RefreshCw size={16}/>تحديث القائمة</button></header>
+    {registered!==false&&<div className="deviceSetup"><PairPhone devices={devices}/><CloudInstallationRekey/></div>}
+    {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
     {registered===false&&<div className="cloudDevicesEmpty">لم يُسجّل هذا المحل في السحابة بعد. تأكد من تحديث قاعدة البيانات والاتصال بالإنترنت.</div>}
-    {loading?<div className="cloudDevicesEmpty">جارٍ تحميل الأجهزة...</div>:devices.length===0?<div className="cloudDevicesEmpty">لا توجد طلبات أو أجهزة مسجلة حالياً.</div>:<div className="cloudDevicesList">{devices.map(d=>{
+    {registered!==false&&<h3><Smartphone size={18}/>الأجهزة وطلبات التفعيل</h3>}
+    {registered!==false&&(loading?<div className="cloudDevicesEmpty">جارٍ تحميل الأجهزة...</div>:devices.length===0?<div className="cloudDevicesEmpty">لا توجد طلبات أو أجهزة مسجلة حالياً.</div>:<div className="cloudDevicesList">{devices.map(d=>{
       const accountName=d.account?.display_name||d.account?.username||"حساب غير معروف";
       const deviceLabel=d.device_name||d.device_model||"هاتف Android";
       const shortId=String(d.device_id||"").slice(-5);
       return <button type="button" className="cloudDeviceRow" key={d.device_id} onClick={()=>setSelectedDevice(d)}>
-        <span className="cloudDeviceGlyph" aria-hidden="true">📱</span>
+        <span className="cloudDeviceGlyph" aria-hidden="true"><Smartphone size={19}/></span>
         <span className="cloudDeviceSummaryText"><strong>{deviceLabel}{shortId?" · "+shortId:""}</strong><small>{accountName}</small></span>
         <span className={"cloudDeviceStatus status-"+d.status}>{statusLabel[d.status]||d.status}</span>
         <span className="cloudDeviceChevron" aria-hidden="true">‹</span>
       </button>;
-    })}</div>}
+    })}</div>)}
     {selectedDevice&&<div className="cloudDeviceModalBackdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedDevice(null);}}>
       <section className="cloudDeviceModal" role="dialog" aria-modal="true" aria-labelledby="cloudDeviceModalTitle" dir="rtl">
         <header className="cloudDeviceModalHead">
