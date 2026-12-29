@@ -58,3 +58,26 @@
   .nativeTitleBar #root > .posView::before { content: "نقطة البيع"; }
   .nativeTitleBar #root > .temporaryPasswordScreen::before { content: "تغيير كلمة المرور"; }
 }
+
+@media screen {
+  html.customCaption { --caption-left: 144px; --caption-right: 0px; }
+  .customCaption .captionControls {
+    position: fixed; top: 0; left: 0; height: 42px;
+    display: flex; align-items: stretch; gap: 0; z-index: 101;
+    background: transparent; border: 0; box-shadow: none;
+    -webkit-app-region: no-drag;
+  }
+  .customCaption .captionControls button {
+    appearance: none; width: 48px; height: 42px; padding: 0;
+    display: grid; place-items: center; border: 0; border-radius: 0;
+    background: transparent; color: #ffda91; box-shadow: none;
+    cursor: pointer; -webkit-app-region: no-drag;
+  }
+  .customCaption .captionControls svg {
+    width: 17px; height: 17px; fill: none; stroke: currentColor;
+    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .customCaption .captionControls button:hover { background: #ffffff20; }
+  .customCaption .captionControls .captionClose:hover { background: #c42b38; color: white; }
+  .customCaption .captionControls button:focus-visible { outline: 2px solid #ffda91; outline-offset: -3px; }
+}
