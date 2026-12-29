@@ -1,9 +1,10 @@
 import { dzd } from "./pos/pos-utils.js";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, XCircle, AlertTriangle, Bell, Minus, Plus, Search, ShoppingCart, Trash2, X, UserRound, UserPlus, Printer, Barcode, Clock, Banknote, ChevronDown, ArrowLeft, ArrowRight, Edit3, Package, Save, Star, FileText, LogOut } from "lucide-react";
+import { CheckCircle2, XCircle, AlertTriangle, Bell, Minus, Plus, Search, ShoppingCart, Trash2, X, UserRound, UserPlus, Printer, Barcode, Banknote, ChevronDown, ArrowLeft, ArrowRight, Edit3, Package, Save, Star, FileText, LogOut } from "lucide-react";
 import { api, apiEnabled,newId} from "./api-client.js";
 import "./pos.css";
+import "./pos-theme.css";
 import "./pos-extra.css";
 import "./products.css";
 
@@ -12,7 +13,7 @@ import { handleBarcodeInput } from "./barcode-scanner.js";
 import { useBarcodeFocus } from "./pos/hooks/useBarcodeFocus.js";
 import BarcodeModal from "./pos/components/BarcodeModal.jsx";
 import { printInvoice } from "./pos/pos-print.js";
-import { RotateCcw } from "lucide-react";
+import { Sun, Moon, RotateCcw } from "lucide-react";
 import successSound from "./sounds/success.wav";
 import errorSound from "./sounds/error.wav";
 import warningSound from "./sounds/warning.wav";
@@ -20,7 +21,42 @@ import InvoiceReceiptPreview from "./pos/components/InvoiceReceiptPreview.jsx";
 import DebtTicker from "./pos/components/DebtTicker.jsx";
 import { subscribeDataChanged, affectsDomains, DATA_DOMAINS } from "./data-events.js";
 
+const favoriteCategoryName = product => product.category?.trim() || "بدون تصنيف";
+
+// This device preference is independent of store data. Storage may be unavailable.
+function accessTheme(value, onRead) {
+  try {
+    const request = indexedDB.open("payzina-pos-preferences", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("appearance");
+    request.onsuccess = () => {
+      const db = request.result;
+      const store = db.transaction("appearance", onRead ? "readonly" : "readwrite").objectStore("appearance");
+      if (onRead) {
+        const read = store.get("theme");
+        read.onsuccess = () => onRead(read.result);
+      } else {
+        store.put(value, "theme");
+      }
+      db.close();
+    };
+  } catch { /* Keep the selected mode in memory. */ }
+}
+
 export default function POSView() {
+  const [dayMode, setDayMode] = useState(false);
+  const themeChanged = useRef(false);
+  useEffect(() => {
+    let mounted = true;
+    accessTheme(undefined, value => {
+      if (mounted && !themeChanged.current) setDayMode(value === "day");
+    });
+    return () => { mounted = false; };
+  }, []);
+  function toggleTheme() {
+    themeChanged.current = true;
+    setDayMode(!dayMode);
+    accessTheme(dayMode ? "night" : "day");
+  }
   const remote = apiEnabled();
   const [layoutEditMode, setLayoutEditMode] = useState(false);
   const [layoutRevision, setLayoutRevision] = useState(0);
@@ -118,7 +154,6 @@ const returnAttempt = useRef({ key: "", id: "" });
   const [barcodeEditMode, setBarcodeEditMode] = useState(false);
   const [barcodeEditForm, setBarcodeEditForm] = useState(emptyBarcodeEdit);
   const barcodeInputRef = useRef(null);
-  const [liveClock, setLiveClock] = useState(new Date());
   const lastSoundAtRef = useRef(0);
   const barcodeModalInputRef = useRef(null);
   useEffect(() => {
@@ -213,10 +248,6 @@ const returnAttempt = useRef({ key: "", id: "" });
     return () => { cancelled = true; clearInterval(syncTimer); };
   }, [remote]);
 
-  useEffect(() => {
-    const timer = setInterval(() => setLiveClock(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const setCart = updater => setCarts(cs => cs.map((c, i) => i === activeCart ? (typeof updater === "function" ? updater(c) : updater) : c));
   useEffect(() => {
@@ -302,7 +333,38 @@ const submitProductReturn = async () => {
   }
 };
 
+  const [nameSearch,setNameSearch] = useState(false);
+  const [highlight,setHighlight] = useState(0);
+  const cleanName = value => String(value || "").trim().toLowerCase().replace(/[ـً-ْ]/g,"").replace(/[أإآ]/g,"ا").replace(/ +/g," ");
+  const [debtQuery, setDebtQuery] = useState("");
+  const debtInput = useRef(null);
+  useEffect(() => { if (!debtModalOpen) setDebtQuery(""); }, [debtModalOpen]);
+  const debtTerm = cleanName(debtQuery);
+  const matchingDebts = debtTerm ? customerDebts.filter(c => cleanName(c.name).includes(debtTerm)) : customerDebts;
+  const searchName = cleanName(newProduct.name);
+  const suggestions = nameSearch && searchName
+    ? products.filter(p=>cleanName(p.name).includes(searchName))
+      .sort((a,b)=>Number(cleanName(b.name)===searchName)-Number(cleanName(a.name)===searchName)
+        || cleanName(a.name).indexOf(searchName)-cleanName(b.name).indexOf(searchName)).slice(0,5)
+    : [];
+  function completeProductName(p) {
+    setNewProduct(current => ({...current, name:p.name}));
+    setNameSearch(false);
+    setHighlight(0);
+  }
+  function productNameKey(e) {
+    if(e.nativeEvent.isComposing)return;
+    if(e.key==="Enter"){
+      e.preventDefault();e.stopPropagation();
+      if(suggestions[highlight])completeProductName(suggestions[highlight]);
+    } else if(suggestions.length && ["ArrowDown","ArrowUp","Escape"].includes(e.key)){
+      e.preventDefault();e.stopPropagation();
+      if(e.key==="Escape")setNameSearch(false);
+      else setHighlight(i=>(i+(e.key==="ArrowDown"?1:-1)+suggestions.length)%suggestions.length);
+    }
+  }
   const openPOSAddProduct = () => {
+    setNameSearch(false);setHighlight(0);
     setNewProduct({ name: "", barcode: "", category: "", unit: "", purchasePrice: "", salePrice: "", stock: "0", minimumStock: "0" });
     setNewProductBarcodes([]);
     setNewProductBarcodeEntry("");
@@ -447,6 +509,14 @@ const submitProductReturn = async () => {
     catch(err){notify(err?.message||'تعذر تعديل المفضلة');}
   };
   const favoriteProducts = useMemo(() => products.filter(p => favorites.includes(String(p.id))), [products, favorites]);
+  const [favoriteCategory, setFavoriteCategory] = useState("");
+  const favoriteCategories = useMemo(() => Array.from(new Set(favoriteProducts.map(favoriteCategoryName)))
+    .sort((a,b) => a.localeCompare(b,"ar")), [favoriteProducts]);
+  const selectedCategory = favoriteCategories.includes(favoriteCategory) ? favoriteCategory : "";
+  const visibleFavorites = selectedCategory
+    ? favoriteProducts.filter(p => favoriteCategoryName(p) === selectedCategory)
+    : favoriteProducts;
+
   const openDebtModal = async () => {
     await loadCustomerDebts();
     setDebtPaymentCustomer(null);
@@ -588,10 +658,10 @@ const submitProductReturn = async () => {
     if (!root) return;
     const restoreAfterInteraction = event => {
       const target = event.target;
-      if (target instanceof Element && target.closest('[role="dialog"], .modalBackdrop, .amountOverlay, .customerOverlay, .posDebtOverlay')) return;
+      if (target instanceof Element && target.closest('.favoriteCategory, [role="dialog"], .modalBackdrop, .amountOverlay, .customerOverlay, .posDebtOverlay')) return;
       window.setTimeout(() => {
         const dialogOpen = posRootRef.current?.querySelector('[aria-modal="true"]');
-        if (!dialogOpen) focusBarcode();
+        if (!dialogOpen && !document.activeElement?.matches('.favoriteCategory')) focusBarcode();
       }, 0);
     };
     root.addEventListener("click", restoreAfterInteraction, true);
@@ -1414,7 +1484,7 @@ const confirmClearCart = () => {
     setPendingCancelInvoice(sale);
   };
 
-  return <div ref={posRootRef} className="posView" dir="rtl">
+  return <div ref={posRootRef} className="posView" data-theme={dayMode ? "day" : "night"} dir="rtl">
   {amountModalOpen && (
     <div className="amountOverlay" role="dialog" aria-modal="true" onMouseDown={e => {
       if (e.target === e.currentTarget) {
@@ -1531,7 +1601,8 @@ const confirmClearCart = () => {
         <div className="posCartTabs" data-pos-layout="posCartTabs">
           {carts.slice(0, 5).map((c, i) => (
             <button key={i} type="button" className={i === activeCart ? "posCartTab active" : "posCartTab"} onClick={() => switchCart(i)} aria-label={`السلة ${i + 1}`}>
-              سلة {i + 1}
+              <span>سلة {i + 1}</span>
+              <small>{dzd(c.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0))}</small>
             </button>
           ))}
         </div>
@@ -1574,9 +1645,20 @@ const confirmClearCart = () => {
         </section>
 
         <section className="posFavoritesSection" data-pos-layout="posFavoritesSection">
-          <div className="posFavoritesHeader"><strong>المفضلة</strong><Star size={18} fill="currentColor" /></div>
-          <div className="posFavoritesGrid">
-            {favoriteProducts.map(p => (
+          <div className="posFavoritesHeader"><strong>المفضلة</strong>
+            <select className="favoriteCategory" aria-label="تصنيف المفضلة" dir="rtl"
+              value={selectedCategory} onChange={e => setFavoriteCategory(e.target.value)}>
+              <option value="">كل التصنيفات</option>
+              {favoriteCategories.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+            <button type="button" className="posThemeSwitch" onClick={toggleTheme}
+              title={dayMode ? "تفعيل الوضع الليلي" : "تفعيل الوضع النهاري"}>
+              {dayMode ? <Moon size={15}/> : <Sun size={15}/>}
+              {dayMode ? "ليلي" : "نهاري"}
+            </button>
+            <Star size={18} fill="currentColor" /></div>
+          <div className="posFavoritesGrid" key={selectedCategory}>
+            {visibleFavorites.map(p => (
               <button type="button" className="posFavoriteCard" key={p.id} onClick={() => add(p)} disabled={Number(p.stock) <= 0}>
                 <span>{p.name}</span><strong>{dzd(p.price)}</strong>
               </button>
@@ -1776,13 +1858,8 @@ const confirmClearCart = () => {
     {todayInvoicesOpen && createPortal(<div className="todayInvoicesOverlay" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget) setTodayInvoicesOpen(false); }}>
       <div className="todayInvoicesModal">
         <div className="todayInvoicesHeader">
-          <div className="todayInvoicesClock" aria-label="الساعة">
-            <Clock size={18} />
-            <strong>{liveClock.toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong>
-          </div>
           <div className="todayInvoicesTitle">
             <h2>فواتير اليوم</h2>
-            <span>{liveClock.toLocaleDateString("ar-DZ")}</span>
           </div>
           <button type="button" className="todayInvoicesClose" onClick={() => setTodayInvoicesOpen(false)} aria-label="إغلاق">
             <X size={22} />
@@ -1807,6 +1884,7 @@ const confirmClearCart = () => {
     borderRadius: '8px'
   }}
 >
+          <div className="invoiceColumns"><span>الإجراءات</span><span>العميل</span><span>الإجمالي</span><span>التاريخ</span><span>الفاتورة</span></div>
           {getTodayInvoices().length ? getTodayInvoices().map(sale => {
             const d = new Date(sale.created_at || sale.createdAt);
             return (
@@ -1921,7 +1999,7 @@ boxSizing: 'border-box',
 
 {returnModalOpen && createPortal(
   <div
-    role="dialog"
+    role="dialog" className="posReturnList" aria-label="مرتجع المنتجات"
     aria-modal="true"
     dir="rtl"
     onMouseDown={e => {
@@ -1958,7 +2036,7 @@ boxSizing: 'border-box',
       }}>
         <h2 style={{margin: 0}}>مرتجع المنتجات</h2>
 
-        <button
+        <button aria-label="إغلاق"
           type="button"
           onClick={() => {
             setReturnModalOpen(false);
@@ -2015,13 +2093,9 @@ boxSizing: 'border-box',
                 color: "#111"
               }}
             >
-              <span>
-                <strong>{product.product_name}</strong>
-                <br />
-                <small>{product.barcode || "بدون باركود"}</small>
-              </span>
-
-<strong>
+              <span title={product.product_name}>{product.product_name}</span>
+              <small dir="auto" title={product.barcode}>{product.barcode || "بدون باركود"}</small>
+              <strong>
   المتاح: {Number(product.remaining_quantity).toLocaleString("en-US", {
     maximumFractionDigits: 3
   })}
@@ -2032,7 +2106,7 @@ boxSizing: 'border-box',
 
      {selectedReturnProduct && createPortal(
   <div
-    role="dialog"
+    role="dialog" className="posReturnConfirm" aria-label="تأكيد مرتجع المنتج"
     aria-modal="true"
     dir="rtl"
     style={{
@@ -2068,12 +2142,12 @@ boxSizing: 'border-box',
     })
   }
 </p>
-      <label style={{display: "block", marginBottom: 8}}>
+      <label htmlFor="returnUnits" style={{display: "block", marginBottom: 8}}>
         كمية المرتجع:
       </label>
 
       <input
-        type="number"
+        id="returnUnits" type="number"
         min="1"
         max={selectedReturnProduct.remaining_quantity}
         step="1"
@@ -2219,10 +2293,18 @@ boxSizing: 'border-box',
           <button type="button" className="posDebtClose" onClick={() => setDebtModalOpen(false)} aria-label="إغلاق"><X size={20} /></button>
           <div className="posDebtModalTitle"><Banknote size={22} /><strong>ديون العملاء</strong></div>
           {!debtPaymentCustomer ? (
-            <div className="posDebtModalList">
-              {customerDebts.map(c => <button type="button" className="posDebtModalItem" key={c.id || c.name} onClick={() => { setDebtPaymentCustomer(c); setDebtPaymentValue(""); }}><UserRound size={18} /><span>{c.name}</span><strong>{dzd(c.balance)}</strong></button>)}
-              {!customerDebts.length && <div className="posDebtEmpty">لا توجد حسابات دين حاليًا</div>}
+            <>
+            <div className="debtSearch">
+              <Search size={18} aria-hidden="true"/>
+              <input autoFocus ref={debtInput} value={debtQuery} onChange={e=>setDebtQuery(e.target.value)}
+                aria-label="البحث باسم العميل" placeholder="ابحث باسم العميل…" />
+              {debtQuery && <button type="button" aria-label="مسح البحث" onClick={()=>{setDebtQuery("");debtInput.current?.focus()}}><X size={16}/></button>}
             </div>
+            <div className="posDebtModalList">
+              {matchingDebts.map(c => <button type="button" className="posDebtModalItem" key={c.id || c.name} onClick={() => { setDebtPaymentCustomer(c); setDebtPaymentValue(""); }}><UserRound size={18} /><span>{c.name}</span><strong>{dzd(c.balance)}</strong></button>)}
+              {!matchingDebts.length && <div role="status" className="posDebtEmpty">{debtTerm ? "لا يوجد عميل مطابق" : "لا توجد حسابات دين حاليًا"}</div>}
+            </div>
+            </>
           ) : (
             <form className="posDebtPaymentForm" onSubmit={payCustomerDebt}>
               <div className="posDebtSelected"><UserRound size={20} /><strong>{debtPaymentCustomer.name}</strong><span>الدين: {dzd(debtPaymentCustomer.balance)}</span></div>
@@ -2460,9 +2542,10 @@ boxSizing: 'border-box',
               <div className="productModalColumns">
                 <section className="barcodeSection" aria-label="الباركود">
                   <h3>الباركود</h3>
+                  <label className="posCodeLabel" htmlFor="posProductCode">رقم الباركود</label>
                   <div className="barcodeEntryWrap">
                     <Barcode size={18}/>
-                    <input autoFocus value={newProductBarcodeEntry}
+                    <input id="posProductCode" autoFocus value={newProductBarcodeEntry}
                       onChange={e => setNewProductBarcodeEntry(handleBarcodeInput(e.target.value))}
                       onKeyDown={e => {
                         if (e.key === "Enter") {
@@ -2485,7 +2568,19 @@ boxSizing: 'border-box',
                 <section className="productDataSection">
                   <h3>بيانات السلعة</h3>
                   <div className="productDataGrid">
-                    <label>اسم السلعة<input required value={newProduct.name} onChange={e => setNewProduct(v => ({...v, name:e.target.value}))} disabled={savingProduct}/></label>
+                    <label className="productLookup">اسم السلعة
+                      <input required value={newProduct.name} autoComplete="off" role="combobox"
+                        aria-expanded={!!suggestions.length} aria-controls="existingProducts"
+                        aria-activedescendant={suggestions.length ? "match-"+highlight : undefined}
+                        onChange={e=>{setNewProduct({...newProduct,name:e.target.value});setNameSearch(true);setHighlight(0)}}
+                        onFocus={()=>{setNameSearch(true);setHighlight(0)}} onBlur={()=>setNameSearch(false)}
+                        onKeyDown={productNameKey} disabled={savingProduct}/>
+                      {suggestions.length>0 && <div className="nameMatches" role="listbox" id="existingProducts">
+                        {suggestions.map((p,i)=><button type="button" key={p.id} tabIndex={-1} role="option"
+                          aria-selected={highlight===i} id={"match-"+i} onMouseDown={e=>e.preventDefault()}
+                          onClick={()=>completeProductName(p)}>{p.name}</button>)}
+                      </div>}
+                    </label>
                     <label>التصنيف<select value={newProduct.category} onChange={e => setNewProduct(v => ({...v, category:e.target.value}))} disabled={savingProduct}><option value="">اختر التصنيف</option>{productCategories.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}</select></label>
                     <label>الوحدة<select value={newProduct.unit} onChange={e => setNewProduct(v => ({...v, unit:e.target.value}))} disabled={savingProduct}><option value="">اختر الوحدة</option>{productUnits.map(u => <option key={u.id} value={String(u.id)}>{u.name}</option>)}</select></label>
                     {[["purchasePrice","سعر الشراء"],["salePrice","سعر البيع"],["stock","الكمية الحالية"],["minimumStock","الحد الأدنى للمخزون"]].map(([key,label]) => (
