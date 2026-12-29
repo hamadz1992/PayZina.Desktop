@@ -956,3 +956,13 @@ html[data-appearance] body .settingsView {
   & :is(.settingsActions button,.saveBackup) {background:linear-gradient(115deg,#542787,#7840b7)!important;color:white!important;border-radius:9px;min-height:37px}
   & :is(.rollbackItem button,.backupCard .uploadBtn,.resetStagnant) {border:1px solid var(--ui-edge);font-size:14px;padding:6px 12px;border-radius:8px}
 }
+
+.shopSettingsHead {flex-wrap:wrap}
+.shopSettingsHead .settingsActions {
+  margin:0 !important;
+  margin-inline-start:auto !important;
+  padding:0;
+  border:0;
+  max-width:100%;
+}
+.shopSettingsHead .settingsActions span {overflow-wrap:anywhere}

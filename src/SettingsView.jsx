@@ -231,7 +231,9 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
 
     <div className="settingsGrid">
       <section className={"settingsCard settingsSectionCard " + (activeSection==="shop" ? "isActive" : "")}>
-        <div className="settingsCardHead"><Store/><div><h2>معلومات المحل</h2><p>تُحفظ في PostgreSQL.</p></div></div>
+        <div className="settingsCardHead shopSettingsHead"><Store/><div><h2>معلومات المحل</h2><p>تُحفظ في PostgreSQL.</p></div>
+          <div className={"settingsActions " + (activeSection==="shop" ? "isActive" : "")}><button type="button" onClick={save} disabled={saving}><Save size={18}/>{saving?'جاري الحفظ...':'حفظ الإعدادات'}</button>{msg&&<span>{msg}</span>}</div>
+        </div>
         {firstSetup&&<div className="settingsMessage">هذه قاعدة بيانات محل جديد. أكمل اسم المحل واحفظه مرة واحدة قبل ربط الهاتف. لا يؤثر هذا الإعداد على المحلات التي تستقبل تحديثاً.</div>}
         <div className="shopDetailsLayout">
           <div className="settingsForm shopDetailsForm">
@@ -314,7 +316,6 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
         </section>
     </div>
 
-    <div className={"settingsActions " + (activeSection==="shop" ? "isActive" : "")}><button type="button" onClick={save} disabled={saving}><Save size={18}/>{saving?'جاري الحفظ...':'حفظ الإعدادات'}</button>{msg&&<span>{msg}</span>}</div>
     <div className={"settingsBackupSection " + (activeSection==="backup" ? "isActive" : "")}><BackupView/></div>
   </div>;
 }
