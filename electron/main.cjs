@@ -723,6 +723,8 @@ function installWindowSecurityPolicy(contents) {
 function createWindow() {
   const win = new BrowserWindow({
     ...desktopTitleBar,
+    // Blend native caption buttons into the renderer header; POS keeps its own overlay.
+    ...(process.platform !== 'darwin' ? { titleBarOverlay: { ...desktopTitleBar.titleBarOverlay, color: '#00000000' } } : {}),
     width: 1440,
     height: 900,
     minWidth: 1100,

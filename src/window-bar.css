@@ -8,12 +8,28 @@
   .nativeTitleBar :is(.fullViewHeader, .hubHero) :is(button, a, input, select, .hubStatusCard) {
     -webkit-app-region: no-drag;
   }
-  .nativeTitleBar .fullViewHeader .backHome,
-  .nativeTitleBar .hubHero .hubBrand {
-    margin-inline-start: var(--caption-space);
+  /* Reserve the actual physical caption edge, independent of RTL direction. */
+  html.nativeTitleBar {
+    --caption-left: env(titlebar-area-x, 150px);
+    --caption-right: max(0px, calc(100vw - env(titlebar-area-x, 150px) - env(titlebar-area-width, calc(100vw - 150px))));
   }
   .nativeTitleBar .hubHero .hubBrand {
-    max-width: calc(100% - var(--caption-space));
+    margin-inline-start: 0;
+    max-width: 100%;
+  }
+  .nativeTitleBar .hubHero .hubToggle {
+    margin-left: max(0px, calc(var(--caption-left) - var(--margin) + 8px));
+  }
+  .nativeTitleBar .hubHero .hubBrand {
+    margin-right: max(0px, calc(var(--caption-right) - var(--margin) + 8px));
+  }
+  .nativeTitleBar .fullViewHeader {
+    padding-left: max(14px, calc(var(--caption-left) + 8px));
+    padding-right: max(14px, calc(var(--caption-right) + 8px));
+  }
+  .nativeTitleBar .hubHero {
+    padding-top: 0;
+    grid-template-rows: minmax(42px, auto) auto;
   }
 
   /* These standalone screens have no shared module header. */
