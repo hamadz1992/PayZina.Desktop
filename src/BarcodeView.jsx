@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   ArrowRight,
+  ChevronDown,
   CheckSquare,
   Copy,
   Printer,
@@ -168,6 +169,7 @@ export default function BarcodeView() {
   const [message, setMessage] = useState("");
   const [printQty, setPrintQty] = useState({});
   const [printSelected, setPrintSelected] = useState(() => new Set());
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [labelWidth, setLabelWidth] = useState("40");
   const [labelHeight, setLabelHeight] = useState("20");
   const [innerMargin, setInnerMargin] = useState("1");
@@ -491,9 +493,15 @@ export default function BarcodeView() {
         <section className="barcodePanel designPanel">
           <div className="barcodePanelHead">
             <div><h2>إعداد الملصق</h2><p>اضبط المقاس والمحتوى ثم عاين النتيجة</p></div>
-            <span className="barcodeTypeBadge">{kind}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span className="barcodeTypeBadge">{kind}</span>
+              <button type="button" aria-expanded={settingsOpen} aria-controls="barcodeLabelSettings" aria-label={settingsOpen ? "إخفاء إعدادات الملصق" : "إظهار إعدادات الملصق"} title={settingsOpen ? "إخفاء الإعدادات" : "إظهار الإعدادات"} onClick={() => setSettingsOpen(open => !open)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, border: "1px solid currentColor", borderRadius: 8, background: "transparent", color: "inherit", cursor: "pointer" }}>
+                <ChevronDown size={19} style={{ transform: settingsOpen ? "rotate(180deg)" : "none" }} />
+              </button>
+            </div>
           </div>
 
+          <div id="barcodeLabelSettings" hidden={!settingsOpen}>
           <div className="barcodeSettingsBlock">
             <div className="barcodeSettingsTitle"><Ruler size={17} /><strong>حجم الورق</strong><span>كل القياسات بالميليمتر</span></div>
             <div className="barcodePresetRow">
@@ -517,6 +525,8 @@ export default function BarcodeView() {
               <label><input type="checkbox" checked={showBarcodeNumber} onChange={event => setShowBarcodeNumber(event.target.checked)} /> رقم الباركود</label>
               <label><input type="checkbox" checked={showPrice} onChange={event => setShowPrice(event.target.checked)} /> السعر</label>
             </div>
+          </div>
+
           </div>
 
           <div className="barcodePreviewHeader">
