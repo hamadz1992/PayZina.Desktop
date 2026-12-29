@@ -611,10 +611,10 @@ const submitProductReturn = async () => {
     if (!root) return;
     const restoreAfterInteraction = event => {
       const target = event.target;
-      if (target instanceof Element && target.closest('.favoriteCategory, [role="dialog"], .modalBackdrop, .amountOverlay, .customerOverlay, .posDebtOverlay')) return;
+      if (target instanceof Element && target.closest('.posPaidLine, .favoriteCategory, [role="dialog"], .modalBackdrop, .amountOverlay, .customerOverlay, .posDebtOverlay')) return;
       window.setTimeout(() => {
         const dialogOpen = posRootRef.current?.querySelector('[aria-modal="true"]');
-        if (!dialogOpen && !document.activeElement?.matches('.favoriteCategory')) focusBarcode();
+        if (!dialogOpen && !document.activeElement?.matches('#posPaidAmount, .favoriteCategory')) focusBarcode();
       }, 0);
     };
     root.addEventListener("click", restoreAfterInteraction, true);
@@ -929,6 +929,7 @@ setQuery("");
 
       const isInput = ["INPUT", "TEXTAREA", "SELECT"].includes(e.target?.tagName);
       const isBarcodeInput = e.target === barcodeInputRef.current;
+      if (e.target?.id === "posPaidAmount" && e.key.startsWith("Arrow")) return;
 
       const isPlusShortcut =
         e.key === "+" ||
