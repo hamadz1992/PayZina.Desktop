@@ -144,6 +144,11 @@ process.on('uncaughtExceptionMonitor', (error, origin) => {
 });
 const isDev = !app.isPackaged;
 let appCloseApproved = false;
+// Keep native minimize, maximize/restore and close behavior over the app header.
+const desktopTitleBar = process.platform === 'darwin' ? {} : {
+  titleBarStyle: 'hidden',
+  titleBarOverlay: { color: '#392164', symbolColor: '#ffda91', height: 42 }
+};
 let mainWindow = null;
 let authToken = '';
 const authTokenFile = () => path.join(app.getPath('userData'), 'auth-token.enc');
@@ -662,6 +667,7 @@ function installWindowSecurityPolicy(contents) {
       return;
     }
     posWindows.add(childWindow);
+    childWindow.maximize();
     childWindow.once('closed', () => posWindows.delete(childWindow));
   });
   contents.on('will-navigate', (event, detailsOrUrl) => {
@@ -698,7 +704,8 @@ function installWindowSecurityPolicy(contents) {
           resizable: true,
           maximizable: true,
           minimizable: true,
-          fullscreen: true,
+          ...desktopTitleBar,
+          fullscreen: false,
           webPreferences: {
             preload: path.join(__dirname, 'preload.cjs'),
             contextIsolation: true,
@@ -715,6 +722,7 @@ function installWindowSecurityPolicy(contents) {
 
 function createWindow() {
   const win = new BrowserWindow({
+    ...desktopTitleBar,
     width: 1440,
     height: 900,
     minWidth: 1100,

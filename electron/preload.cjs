@@ -60,6 +60,7 @@ function withTimeout(promise, ms, message) {
 }
 
 contextBridge.exposeInMainWorld('desktopAPI', {
+  nativeTitleBar: process.platform !== 'darwin',
   focusWindow: () => withTimeout(
     ipcRenderer.invoke('desktop:focus-window'),
     3000,

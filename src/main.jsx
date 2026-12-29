@@ -37,7 +37,7 @@ function ZakatReminderBanner(){
   </button>;
 }
 function Placeholder({title}){return <div className="title"><h1>{title}</h1><p>سيتم بناء هذا القسم في المرحلة التالية.</p></div>}
-function openPOS(){const url=new URL(window.location.href);url.searchParams.set("pos","1");url.searchParams.delete("edit");const w=window.open(url.toString(),"bazaar-pos","fullscreen=yes,resizable=yes,scrollbars=no");if(w)w.focus()}
+function openPOS(){const url=new URL(window.location.href);url.searchParams.set("pos","1");url.searchParams.delete("edit");const w=window.open(url.toString(),"bazaar-pos","resizable=yes,scrollbars=no");if(w)w.focus()}
 import { useAppearance, useDisplayPreference } from "./useAppearance.js";
 import "./appearance.css";
 function HomeCard({label,Icon,onClick,accent=false,description,className=""}){return <button type="button" className={`hubCard${accent?' hubCardAccent':''} ${className}`.trim()} onClick={onClick}><span className="hubCardIcon"><Icon size={28}/></span><span className="hubCardText"><strong>{label}</strong>{description&&<small>{description}</small>}</span><span className="hubCardArrow"><ChevronLeft size={18}/></span></button>}
@@ -134,5 +134,7 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
         ))}
       </div>
 </main>:<main className="fullViewStage" data-goods={view==="products" ? (homeDark?"night":"day") : undefined}><div className="fullViewHeader"><button type="button" className="backHome" onClick={()=>setView(view==="inventory-movements"||view==="inventory-history"?"inventory":null)}><ReturnArrow size={19}/> رجوع</button><div className="fullViewTitle"><strong>{(view==="zakat"?"الزكاة":view==="categories"||view==="units"?"التصنيفات والوحدات":homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label)||(view==="inventory-movements"?"حركات المخزون":view==="inventory-history"?"سجل حركات المخزون":"القسم")}</strong></div></div><div className="fullViewBody">{renderView(view)}</div></main>}{showDiagnostics&&<DiagnosticsView onClose={()=>setShowDiagnostics(false)}/>}</div>}
+import "./window-bar.css";
+if (window.desktopAPI?.nativeTitleBar) document.documentElement.classList.add("nativeTitleBar");
 createRoot(document.getElementById("root")).render(<><App/><StockShortageAlert/></>);
 import("./barcode-input-fix.js");
