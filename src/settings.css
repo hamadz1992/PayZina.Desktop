@@ -944,3 +944,15 @@
 /* Keep the live update percentage adjacent to the update action. */
 .updateCheckActionRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .updateDownloadPercentInline{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:7px 10px;border:1px solid #f2c6d6;border-radius:8px;background:#fff8fb;color:#c2185b;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+
+html[data-appearance] body .settingsView {
+  & .settingsSectionTabs {flex-wrap:wrap;gap:6px;padding:7px}
+  & .settingsSectionTabs button {font-size:14px;min-height:36px;padding:6px 14px}
+  & :is(.settingsCardHead,.backupCardHead) h2 {font-size:17px;font-weight:800}
+  & :is(.settingsCardHead,.backupCardHead,.shopInfoSubhead) > svg {color:var(--ui-link)!important}
+  & :is(.settingsForm label,.settingsForm input,.settingsForm textarea,.backupCard label,.rollbackItem strong,.backupCard button,.settingsActions button) {font-size:14px}
+  & :is(.settingsCardHead small,.shopDeviceInfo small,.shopDeviceInfoGrid span,.cloudStoreIdentityHint,.rollbackItem small,.backupCard small,.settingsForm small) {font-size:13px;line-height:1.65;color:var(--ui-muted)!important}
+  & :is(.updateCurrent,.shopDeviceInfo,.rollbackItem) {background:var(--ui-field)!important;border:1px solid var(--ui-edge)!important;border-radius:10px;padding:12px}
+  & :is(.settingsActions button,.saveBackup) {background:linear-gradient(115deg,#542787,#7840b7)!important;color:white!important;border-radius:9px;min-height:37px}
+  & :is(.rollbackItem button,.backupCard .uploadBtn,.resetStagnant) {border:1px solid var(--ui-edge);font-size:14px;padding:6px 12px;border-radius:8px}
+}

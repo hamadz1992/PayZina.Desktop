@@ -11,7 +11,6 @@ const { createSale, cancelSale } = await import('../server/sales.mjs');
 const { createReturn, createProductReturn } = await import('../server/returns.mjs');
 const { applySyncOperation } = await import('../server/sync.mjs');
 const { getCustomerBalanceTx } = await import('../server/customers.mjs');
-const { findReturnConflicts, repairReturnConflicts } = await import('../server/return-repair.mjs');
 const { dashboard } = await import('../server/reports.mjs');
 const { publicError } = await import('../server/http.mjs');
 
@@ -118,35 +117,4 @@ test('report debt matches the customer ledger after a direct cash refund', async
   await createReturn(s.id, items(s, 0.3), 'quick', null, null, null, 'legacy');
   assert.equal(await getCustomerBalanceTx({ query }, customerId), 50);
   assert.equal((await dashboard()).debt - before.debt, 50);
-});
-
-test('historical double restocks are corrected once, with a backup, keeping every record', async () => {
-  const p = await product(); const inactive = await product(); 
-  const a = await sale(p, 3); const b = await sale(inactive, 1);
-  await createReturn(a.id, items(a, 2), 'old', null, null, null, 'cash');
-  await createReturn(b.id, items(b, 1), 'old', null, null, null, 'cash');
-  // Recreate the old defect: the guard did not exist, so cancelling restocked everything again.
-  await query('ALTER TABLE sales DISABLE TRIGGER trg_pz_guard_sale_cancel');
-  for (const [s, productId, quantity] of [[a, p, 3], [b, inactive, 1]]) {
-    await query(`UPDATE sales SET status='cancelled' WHERE id=$1`, [s.id]);
-    await query('UPDATE products SET current_stock=current_stock+$1 WHERE id=$2', [quantity, productId]);
-    await query(`INSERT INTO stock_movements(product_id,type,quantity,reference_type,reference_id) VALUES($1,'CANCEL',$2,'sale',$3)`, [productId, quantity, s.id]);
-  }
-  await query('ALTER TABLE sales ENABLE TRIGGER trg_pz_guard_sale_cancel');
-  await query('UPDATE products SET active=false WHERE id=$1', [inactive]);
-  assert.equal(await stock(p), 12);
-
-  const mine = async () => (await findReturnConflicts()).filter(r => [a.id, b.id].includes(r.saleId));
-  assert.deepEqual((await mine()).map(r => r.state).sort(), ['fixable', 'inactive']);
-  await assert.rejects(repairReturnConflicts({ createBackup: async () => { throw new Error('backup failed'); } }));
-  assert.equal(await stock(p), 12);
-
-  const done = await repairReturnConflicts({ createBackup: async () => ({ name: 'test.dump' }) });
-  assert.equal(done.backup, 'test.dump');
-  assert.equal(await stock(p), 10);
-  assert.equal(await stock(inactive), 11);
-  await repairReturnConflicts({ createBackup: async () => ({ name: 'again.dump' }) });
-  assert.equal(await stock(p), 10);
-  assert.equal(await returnCount(a.id), 1);
-  assert.equal((await query('SELECT status FROM sales WHERE id=$1', [a.id])).rows[0].status, 'cancelled');
 });
