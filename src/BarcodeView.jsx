@@ -440,7 +440,7 @@ export default function BarcodeView() {
         </button>
         <div className="barcodePageTitle">
           <span className="barcodeTitleIcon"><ScanBarcode size={23} /></span>
-          <div><h1>طباعة الباركود</h1><p>تصميم ملصق المنتج وضبط مقاسه قبل الطباعة</p></div>
+          <div><h1>طباعة الباركود</h1></div>
         </div>
         <button className="barcodeRefresh" onClick={() => loadProducts()} disabled={loading} title="تحديث قائمة السلع">
           <RefreshCw size={16} className={loading ? "barcodeSpin" : ""} /> تحديث
