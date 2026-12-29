@@ -724,7 +724,7 @@ function createWindow() {
   const win = new BrowserWindow({
     ...desktopTitleBar,
     // Blend native caption buttons into the renderer header; POS keeps its own overlay.
-    ...(process.platform !== 'darwin' ? { titleBarOverlay: { ...desktopTitleBar.titleBarOverlay, color: '#00000000' } } : {}),
+    ...(process.platform !== 'darwin' ? { frame: false, titleBarOverlay: false } : {}),
     width: 1440,
     height: 900,
     minWidth: 1100,
@@ -876,6 +876,16 @@ ipcMain.on('desktop:confirm-app-close', (event) => {
   appCloseApproved = true;
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.close();
   app.quit();
+});
+ipcMain.handle('desktop:caption-action', (event, action) => {
+  if (!isTrustedRendererIpc(event)) return false;
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed() || win !== mainWindow) return false;
+  if (action === 'minimize') win.minimize();
+  else if (action === 'toggle-maximize') {
+    if (win.isMaximized()) win.unmaximize(); else win.maximize();
+  } else if (action === 'close') win.close();
+  return !win.isDestroyed() && win.isMaximized();
 });
 ipcMain.handle('desktop:focus-window', (event) => {
   if (!isTrustedRendererIpc(event)) return false;

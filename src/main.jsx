@@ -135,6 +135,24 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
       </div>
 </main>:<main className="fullViewStage" data-goods={view==="products" ? (homeDark?"night":"day") : undefined}><div className="fullViewHeader"><button type="button" className="backHome" onClick={()=>setView(view==="inventory-movements"||view==="inventory-history"?"inventory":null)}><ReturnArrow size={19}/> رجوع</button><div className="fullViewTitle"><strong>{(view==="zakat"?"الزكاة":view==="categories"||view==="units"?"التصنيفات والوحدات":homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label)||(view==="inventory-movements"?"حركات المخزون":view==="inventory-history"?"سجل حركات المخزون":"القسم")}</strong></div></div><div className="fullViewBody">{renderView(view)}</div></main>}{showDiagnostics&&<DiagnosticsView onClose={()=>setShowDiagnostics(false)}/>}</div>}
 import "./window-bar.css";
+function CaptionControls(){
+  const [maximized,setMaximized]=useState(false);
+  const api=window.desktopAPI;
+  useEffect(()=>{
+    if(!api?.captionAction)return;
+    const sync=()=>api.captionAction("state").then(setMaximized).catch(()=>{});
+    sync();window.addEventListener("resize",sync);
+    return()=>window.removeEventListener("resize",sync);
+  },[]);
+  if(!api?.nativeTitleBar||!api?.captionAction||new URLSearchParams(location.search).get("pos")==="1")return null;
+  const act=action=>api.captionAction(action).then(setMaximized).catch(()=>{});
+  return <div className="captionControls" dir="ltr">
+    <button className="captionClose" title="إغلاق" aria-label="إغلاق" onClick={()=>act("close")}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button title={maximized?"استعادة":"تكبير"} aria-label={maximized?"استعادة":"تكبير"} onClick={()=>act("toggle-maximize")}><svg viewBox="0 0 24 24">{maximized?<path d="M8 5h11v11h-3M5 8h11v11H5z"/>:<rect x="5" y="5" width="14" height="14" rx="1"/>}</svg></button>
+    <button title="تصغير" aria-label="تصغير" onClick={()=>act("minimize")}><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  </div>;
+}
+if(window.desktopAPI?.nativeTitleBar && window.desktopAPI?.captionAction && new URLSearchParams(location.search).get("pos")!=="1") document.documentElement.classList.add("customCaption");
 if (window.desktopAPI?.nativeTitleBar) document.documentElement.classList.add("nativeTitleBar");
-createRoot(document.getElementById("root")).render(<><App/><StockShortageAlert/></>);
+createRoot(document.getElementById("root")).render(<><App/><CaptionControls/><StockShortageAlert/></>);
 import("./barcode-input-fix.js");
