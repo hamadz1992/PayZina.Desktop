@@ -445,3 +445,12 @@ body:has(.posView[data-theme]) .invoiceDetailsOverlay .invoiceDetailsModal {
 }
 .posView[data-theme=day] .posProductResults:not(:empty) .posSearchResultOut{color:#a11a36!important;background:#ffe5eb!important}
 }
+
+/* POS notifications are rendered in a portal outside .posView. */
+body:has(.posView[data-theme]) .appNotification .appNotificationIcon {
+  background: #6742a2 !important;
+  color: white !important;
+}
+body:has(.posView[data-theme]) .appNotification.error .appNotificationIcon { background: #b53247 !important; }
+body:has(.posView[data-theme]) .appNotification.success .appNotificationIcon { background: #087653 !important; }
+body:has(.posView[data-theme]) .appNotification .appNotificationIcon svg { color: white !important; }

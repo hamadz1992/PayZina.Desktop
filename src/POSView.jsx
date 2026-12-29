@@ -194,25 +194,17 @@ const returnAttempt = useRef({ key: "", id: "" });
     });
   }, [selectedIndex, activeCart, cart.length]);
 
-  const notify = (text, explicitType = null) => {
+  const notify = (text, type = "error") => {
     const value = String(text || "").trim();
     if (!value) {
       setMessage("");
       setNotification(null);
       return;
     }
-    let type = explicitType;
-    if (!type) {
-      if (/جاري|تحديث|تجهيز|تحميل|مزامن/.test(value)) type = "info";
-      else if (/تم|✓|بنجاح|نجاح|استعادة|البيع|إتمام البيع/.test(value)) type = "success";
-      else if (/غير موجود|غير متوفر|نافد|خطأ|تعذر|فشل|مطلوب|غير متصل|غير متاحة|غير متاحة|أكبر من المخزون|فارغة|لا توجد/.test(value)) type = "error";
-      else if (/منخفض|تحذير|تنبيه|دين|تأكيد/.test(value)) type = "warning";
-      else type = "info";
-    }
     setMessage(value);
     setNotification({ text: value, type, id: Date.now() });
     if (notificationTimerRef.current) clearTimeout(notificationTimerRef.current);
-    if (!/جاري|تحميل|تحديث|تجهيز|مزامن/.test(value)) {
+    if (type !== "info" || !value.startsWith("جاري")) {
       notificationTimerRef.current = setTimeout(() => setNotification(null), type === "error" ? 5500 : 3200);
     }
   };
@@ -222,7 +214,7 @@ const returnAttempt = useRef({ key: "", id: "" });
   }, []);
 
   useEffect(() => {
-    if (!remote) { notify('قاعدة البيانات PostgreSQL/API غير متصلة. البيانات التشغيلية لا تُحفظ محليًا.'); return; }
+    if (!remote) { notify('قاعدة البيانات PostgreSQL/API غير متصلة. البيانات التشغيلية لا تُحفظ محليًا.', "error"); return; }
     let cancelled = false;
     let catalogRequestInFlight = false;
     const loadCatalog = async () => {
@@ -236,7 +228,7 @@ const returnAttempt = useRef({ key: "", id: "" });
         setCustomers(cs);
         setFavorites(favs.map(p => String(p.id)));
       } catch (err) {
-        if (!cancelled) notify(err?.message || 'تعذر تحميل بيانات نقطة البيع');
+        if (!cancelled) notify(err?.message || 'تعذر تحميل بيانات نقطة البيع', "error");
       } finally {
         catalogRequestInFlight = false;
       }
@@ -319,7 +311,7 @@ const submitProductReturn = async () => {
     });
     returnAttempt.current = { key: "", id: "" };
 
-    notify("تم تسجيل المرتجع بنجاح.");
+    notify("تم تسجيل المرتجع بنجاح.", "success");
 
     setSelectedReturnProduct(null);
     setReturnQuantity("1");
@@ -377,12 +369,12 @@ const submitProductReturn = async () => {
   const name = String(newProduct.name || "").trim();
 
   if (!name) {
-    notify("أدخل اسم المنتج.");
+    notify("أدخل اسم المنتج.", "error");
     return;
   }
 
   if (!remote) {
-    notify("الاتصال بالخادم مطلوب لحفظ المنتج.");
+    notify("الاتصال بالخادم مطلوب لحفظ المنتج.", "error");
     return;
   }
 
@@ -398,7 +390,7 @@ const submitProductReturn = async () => {
     stock < 0 ||
     minimumStock < 0
   ) {
-    notify("تحقق من الأسعار وكميات المخزون.");
+    notify("تحقق من الأسعار وكميات المخزون.", "error");
     return;
   }
 
@@ -464,9 +456,9 @@ const submitProductReturn = async () => {
     setNewProductBarcodes([]);
     setNewProductBarcodeEntry("");
     setAddProductOpen(false);
-    notify(`تمت إضافة المنتج: ${product.name}`);
+    notify(`تمت إضافة المنتج: ${product.name}`, "success");
   } catch (err) {
-    notify(err?.message || "تعذر حفظ المنتج.");
+    notify(err?.message || "تعذر حفظ المنتج.", "error");
   } finally {
     setSavingProduct(false);
   }
@@ -504,9 +496,9 @@ const submitProductReturn = async () => {
   }, [activeCart, cart.length, netTotal, paidEdited]);
   const isFavorite = p => favorites.includes(String(p.id));
   const toggleFavorite = async p => {
-    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لإدارة المفضلة.'); return; }
+    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لإدارة المفضلة.', "error"); return; }
     try { await api('/favorites/toggle',{method:'POST',body:JSON.stringify({productId:p.id})}); const rows=await api('/favorites'); setFavorites(rows.map(x=>String(x.id))); }
-    catch(err){notify(err?.message||'تعذر تعديل المفضلة');}
+    catch(err){notify(err?.message||'تعذر تعديل المفضلة', "error");}
   };
   const favoriteProducts = useMemo(() => products.filter(p => favorites.includes(String(p.id))), [products, favorites]);
   const [favoriteCategory, setFavoriteCategory] = useState("");
@@ -528,9 +520,9 @@ const submitProductReturn = async () => {
     e?.preventDefault?.();
     if (!debtPaymentCustomer?.id) return;
     const amount = Number(String(debtPaymentValue || "").replace(/,/g, "."));
-    if (!Number.isFinite(amount) || amount <= 0) { notify("أدخل مبلغًا صحيحًا"); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { notify("أدخل مبلغًا صحيحًا", "error"); return; }
     if (amount > Number(debtPaymentCustomer.balance || 0)) { notify("المبلغ أكبر من دين العميل", "error"); return; }
-    if (!remote) { notify("الاتصال بـ PostgreSQL/API مطلوب لتسجيل الدفعة."); return; }
+    if (!remote) { notify("الاتصال بـ PostgreSQL/API مطلوب لتسجيل الدفعة.", "error"); return; }
     try {
       await api(`/customers/${debtPaymentCustomer.id}/payments`, { method: "POST", body: JSON.stringify({ amount, note: "دفعة من نقطة البيع" }) });
       notify(`تم تسجيل دفعة ${dzd(amount)} للعميل ${debtPaymentCustomer.name}`, "success");
@@ -752,7 +744,7 @@ const lookupBarcode = value => {
 
   const saveBarcodeEdit = async e => {
     e.preventDefault();
-    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لتعديل السلع.'); return; }
+    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لتعديل السلع.', "error"); return; }
     if (!barcodeProduct || !String(barcodeEditForm.name).trim() || barcodeEditForm.price === '') return;
     const stockText = String(barcodeEditForm.stock ?? '').trim();
     const stockValue = Number(stockText);
@@ -781,8 +773,8 @@ const lookupBarcode = value => {
         minimumStock:Number(barcodeEditForm.min)||0
       })});
       const p={id:updated.id,name:updated.name,barcode:updated.barcode||'',barcodes:Array.isArray(updated.barcodes)?updated.barcodes.map(String):[String(updated.barcode||'')],category:updated.category||'',unit:updated.unit||'',purchase:Number(updated.purchase_price||0),price:Number(updated.sale_price||0),stock:Number(updated.current_stock||0),min:Number(updated.minimum_stock||0)};
-      setProducts(v=>v.map(x=>x.id===p.id?p:x));setBarcodeProduct(p);setBarcodeValue(p.barcode);setBarcodeEditMode(false);notify('تم تعديل السلعة بنجاح');
-    } catch(err){notify(err?.message||'تعذر تعديل السلعة');}
+      setProducts(v=>v.map(x=>x.id===p.id?p:x));setBarcodeProduct(p);setBarcodeValue(p.barcode);setBarcodeEditMode(false);notify('تم تعديل السلعة بنجاح', "success");
+    } catch(err){notify(err?.message||'تعذر تعديل السلعة', "error");}
   };
 
   const openQuantityInput = () => {
@@ -796,7 +788,7 @@ const lookupBarcode = value => {
     const quantity = Math.floor(Number(String(directQuantityValue || "").replace(/[^0-9]/g, "")));
 
     if (!Number.isFinite(quantity) || quantity <= 0) {
-      notify("أدخل كمية صحيحة");
+      notify("أدخل كمية صحيحة", "error");
 return;
     }
 
@@ -812,7 +804,7 @@ return;
     const target = targetIndex === undefined ? null : cart[targetIndex];
 
     if (!target || target.isDirectAmount) {
-      notify("حدد سلعة من السلة أولًا ثم اضغط *");
+      notify("حدد سلعة من السلة أولًا ثم اضغط *", "error");
 return;
     }
 
@@ -821,7 +813,7 @@ return;
     const available = Math.max(0, stock - currentQty);
 
     if (quantity > available) {
-      notify(`الكمية الإضافية أكبر من المخزون المتوفر (${available})`);
+      notify(`الكمية الإضافية أكبر من المخزون المتوفر (${available})`, "error");
 return;
     }
 setCart(c => c.map((item, index) =>
@@ -832,7 +824,7 @@ setCart(c => c.map((item, index) =>
     setSelectedIndex(targetIndex);
     setQuantityModalOpen(false);
     setDirectQuantityValue("");
-    notify(`تمت إضافة ${quantity} إلى ${target.name}`);
+    notify(`تمت إضافة ${quantity} إلى ${target.name}`, "success");
 setTimeout(() => focusBarcode(), 0);
   };
 
@@ -846,7 +838,7 @@ setTimeout(() => focusBarcode(), 0);
     const normalized = String(directAmountValue || "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
     const amount = Number(normalized);
     if (!Number.isFinite(amount) || amount <= 0) {
-      notify("أدخل مبلغًا صحيحًا");
+      notify("أدخل مبلغًا صحيحًا", "error");
 return;
     }
     const item = {
@@ -862,13 +854,13 @@ return;
     setCart(c => [...c, item]);
     setAmountModalOpen(false);
     setDirectAmountValue("");
-    notify(`تمت إضافة مبلغ ${dzd(amount)} إلى السلة`);
+    notify(`تمت إضافة مبلغ ${dzd(amount)} إلى السلة`, "success");
 setTimeout(() => focusBarcode(), 0);
   };
 
   const add = p => {
     if (Number(p.stock) <= 0) {
-      notify("المنتج غير متوفر في المخزون");
+      notify("المنتج غير متوفر في المخزون", "error");
 setQuery("");
       focusBarcode();
       return false;
@@ -877,7 +869,7 @@ setQuery("");
     const alreadyInCart = cart.find(i => i.id === p.id);
 
     if (alreadyInCart && alreadyInCart.quantity >= Number(p.stock)) {
-      notify("لا توجد كمية إضافية متوفرة من هذا المنتج");
+      notify("لا توجد كمية إضافية متوفرة من هذا المنتج", "error");
 setQuery("");
       focusBarcode();
       return false;
@@ -930,7 +922,7 @@ setQuery("");
   const startNewCart = () => {
     const idx = carts.findIndex((c, i) => i !== activeCart && c.length === 0);
     if (idx >= 0) switchCart(idx);
-    else notify("جميع السلات الخمس مستخدمة");
+    else notify("جميع السلات الخمس مستخدمة", "error");
   };
 
   const handleBarcodeChange = e => setQuery(handleBarcodeInput(e.target.value));
@@ -1029,7 +1021,7 @@ if (e.key === "F4") {
   e.stopPropagation();
 
   if (lastSale) handlePrint();
-  else notify("لا توجد فاتورة لطباعتها بعد");
+  else notify("لا توجد فاتورة لطباعتها بعد", "error");
 
   return;
 }
@@ -1077,7 +1069,7 @@ if (e.key === "F8") {
         e.preventDefault();
 
         if (!cart.length) {
-          notify("السلة فارغة");
+          notify("السلة فارغة", "error");
           return;
         }
 
@@ -1140,11 +1132,11 @@ if (e.key === "F8") {
 
   const complete = async (customerOverride = customer, customerIdOverride = customerId) => {
     if (completingSale) return;
-    if (!cart.length) { notify("السلة فارغة — أضف منتجًا أولًا"); focusBarcode(); return; }
-    if (!remote) { notify("الاتصال بـ PostgreSQL/API مطلوب لإتمام البيع."); return; }
+    if (!cart.length) { notify("السلة فارغة — أضف منتجًا أولًا", "error"); focusBarcode(); return; }
+    if (!remote) { notify("الاتصال بـ PostgreSQL/API مطلوب لإتمام البيع.", "error"); return; }
     try {
       setCompletingSale(true);
-      notify('جاري إتمام البيع...');
+      notify('جاري إتمام البيع...', "info");
       const selectedCustomer = customers.find(c => String(c.id) === String(customerIdOverride)) || null;
       const payload={customerId:selectedCustomer?.id || null,customerName:selectedCustomer?.name || 'زبون',items:cart.map(i=>({id:i.id,productId:i.isDirectAmount?null:i.id,name:i.name,price:Number(i.price||0),quantity:Number(i.quantity||1),itemType:i.isDirectAmount?'direct_amount':'product',isDirectAmount:!!i.isDirectAmount})),paymentMethod:'cash',discount,paid};
       const saved=editingInvoice
@@ -1183,7 +1175,7 @@ playPOSSound("success");setPrintError('');setLastSale(sale);setEditingInvoice(nu
       } catch (e) {
         console.error('post-sale background refresh failed', e);
       }
-    } catch(err){notify(err?.message||'تعذر تسجيل العملية');focusBarcode();}
+    } catch(err){notify(err?.message||'تعذر تسجيل العملية', "error");focusBarcode();}
     finally { setCompletingSale(false); }
   };
 
@@ -1200,7 +1192,7 @@ setPrintError(e?.message || "تعذرت طباعة الفاتورة");
   };
 
   const handleTopPrint = () => {
-    if (!lastSale) { notify("لا توجد فاتورة لطباعتها بعد"); return; }
+    if (!lastSale) { notify("لا توجد فاتورة لطباعتها بعد", "error"); return; }
     handlePrint();
   };
 
@@ -1234,7 +1226,7 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
   return false;
 });
   const loadTodayInvoices = async () => {
-    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لعرض فواتير اليوم.'); return; }
+    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لعرض فواتير اليوم.', "error"); return; }
     setTodayInvoicesLoading(true);
     try {
       const now = new Date();
@@ -1243,7 +1235,7 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
       const searchValue = normalizeTodayInvoiceSearch(todayInvoiceSearch);
       const rows = await api(`/sales?from=${encodeURIComponent(start)}&to=${encodeURIComponent(end)}&search=${encodeURIComponent(searchValue)}`);
       setTodayInvoices(rows);
-    } catch (e) { notify(e?.message || 'تعذر تحميل فواتير اليوم'); }
+    } catch (e) { notify(e?.message || 'تعذر تحميل فواتير اليوم', "error"); }
     finally { setTodayInvoicesLoading(false); }
   };
   const loadSaleForTodayAction = async sale => {
@@ -1286,7 +1278,7 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
     setInvoiceStoreSettings(settings.store);
   };
    const editTodayInvoice = sale => {
-    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لتعديل الفاتورة.'); return; }
+    if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لتعديل الفاتورة.', "error"); return; }
     const byId = new Map(products.map(p => [String(p.id), p]));
     const invoiceCart = (sale.items || []).map(item => {
       if (item.item_type === 'direct_amount') return { id:`direct-${item.id}`, name:'سلعة', price:Number(item.price||item.unit_price||0), quantity:Number(item.quantity||1), isDirectAmount:true };
@@ -1303,7 +1295,7 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
     setTodayInvoicesOpen(false);
     setLastSale(null);
     setSelectedIndex(-1);
-    notify(`جاري تعديل الفاتورة ${sale.invoice_number||sale.invoice}`);
+    notify(`جاري تعديل الفاتورة ${sale.invoice_number||sale.invoice}`, "info");
     focusBarcode();
   };
 
@@ -1316,9 +1308,9 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
         const rows = await api(`/sales?limit=500&search=${encodeURIComponent(editId)}`);
         const sale = (rows || []).find(x => String(x.id) === String(editId));
         if (!cancelled && sale) editTodayInvoice(sale);
-        else if (!cancelled) notify("تعذر العثور على الفاتورة المطلوب تعديلها.");
+        else if (!cancelled) notify("تعذر العثور على الفاتورة المطلوب تعديلها.", "error");
       } catch (e) {
-        if (!cancelled) notify(e?.message || "تعذر تحميل الفاتورة للتعديل.");
+        if (!cancelled) notify(e?.message || "تعذر تحميل الفاتورة للتعديل.", "error");
       }
     })();
     return () => { cancelled = true; };
@@ -1329,16 +1321,16 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
     setTodayInvoicePrintingId(printId);
     setTodayInvoicePrintError("");
     setPrintError("");
-    notify("جاري تجهيز الفاتورة للطباعة...");
+    notify("جاري تجهيز الفاتورة للطباعة...", "info");
     try {
       const fullSale = await loadSaleForTodayAction(sale);
       await printInvoice(fullSale);
-notify(`تم إرسال الفاتورة ${formatInvoiceNumber(fullSale.invoice_number || fullSale.invoice)} إلى الطابعة.`);
+notify(`تم إرسال الفاتورة ${formatInvoiceNumber(fullSale.invoice_number || fullSale.invoice)} إلى الطابعة.`, "success");
     } catch (e) {
 const msg = e?.message || "تعذرت طباعة الفاتورة";
       setTodayInvoicePrintError(msg);
       setPrintError(msg);
-      notify(msg);
+      notify(msg, "error");
     } finally {
       setTodayInvoicePrintingId(null);
     }
@@ -1363,7 +1355,7 @@ const msg = e?.message || "تعذرت طباعة الفاتورة";
 if (cart.length && cleanName !== 'زبون') {
       await complete(cleanName, id || null);
     } else {
-      notify(`تم اختيار العميل: ${cleanName}`);
+      notify(`تم اختيار العميل: ${cleanName}`, "success");
       setTimeout(() => focusBarcode(), 0);
     }
   };
@@ -1384,10 +1376,10 @@ if (cart.length && cleanName !== 'زبون') {
 
     if (remote) {
       try { const created=await api('/customers',{method:'POST',body:JSON.stringify({name})}); setCustomers(v=>[...v,created]); selectCustomer(created.name, created.id); }
-      catch(err){notify(err?.message||'تعذر حفظ العميل');}
+      catch(err){notify(err?.message||'تعذر حفظ العميل', "error");}
       return;
     }
-    notify('الاتصال بـ PostgreSQL/API مطلوب لحفظ العميل.');
+    notify('الاتصال بـ PostgreSQL/API مطلوب لحفظ العميل.', "error");
   };
 
   const filteredCustomers = customers.filter(c =>
@@ -1397,7 +1389,7 @@ if (cart.length && cleanName !== 'زبون') {
   const cancelTodayInvoice = async sale => {
     if (!sale) return;
     if (!remote) {
-      notify('الاتصال بـ PostgreSQL/API مطلوب لإلغاء الفاتورة.');
+      notify('الاتصال بـ PostgreSQL/API مطلوب لإلغاء الفاتورة.', "error");
       return;
     }
 
@@ -1411,7 +1403,7 @@ if (cart.length && cleanName !== 'زبون') {
     setAmountModalOpen(false);
     setQuantityModalOpen(false);
     setCustomerModalOpen(false);
-    notify('جاري إلغاء الفاتورة...');
+    notify('جاري إلغاء الفاتورة...', "info");
 
     try {
       await api(`/sales/${sale.id}/cancel`, {
@@ -1431,7 +1423,7 @@ if (cart.length && cleanName !== 'زبون') {
       // جدد بيانات العميل في الخلفية فقط؛ لا تنتظر فواتير اليوم حتى لا تحبس الإدخال.
       loadCustomerDebts().catch(() => {});
       loadTodayInvoices().catch(() => {});
-      notify(`تم إلغاء ${sale.invoice_number || sale.invoice}`);
+      notify(`تم إلغاء ${sale.invoice_number || sale.invoice}`, "success");
 // إعادة تركيز حقيقية بعد اكتمال تحديث الحالة والـDOM.
       const restoreFocus = () => {
         try { window.desktopAPI?.focusWindow?.().catch?.(() => {}); } catch {}
@@ -1451,7 +1443,7 @@ if (cart.length && cleanName !== 'زبون') {
       setTimeout(restoreFocus, 40);
       setTimeout(restoreFocus, 120);
     } catch (e) {
-      notify(e?.message || 'تعذر إلغاء الفاتورة');
+      notify(e?.message || 'تعذر إلغاء الفاتورة', "error");
 try { window.desktopAPI?.focusWindow?.().catch?.(() => {}); } catch {}
       setTimeout(() => barcodeInputRef.current?.focus(), 0);
     } finally {
@@ -1470,7 +1462,7 @@ const confirmClearCart = () => {
   setQuery("");
   setClearCartConfirmOpen(false);
 
-  notify("تم مسح السلة");
+  notify("تم مسح السلة", "success");
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -1684,7 +1676,7 @@ const confirmClearCart = () => {
             className="posAction clear"
             onClick={() => {
               if (!cart.length) {
-                notify("السلة فارغة");
+                notify("السلة فارغة", "error");
                 return;
               }
               setClearCartConfirmOpen(true);
@@ -1753,6 +1745,8 @@ const confirmClearCart = () => {
                   <XCircle size={25} />
                 ) : notification.type === "warning" ? (
                   <AlertTriangle size={25} />
+                ) : notification.type === "info" ? (
+                  <Bell size={25} />
                 ) : (
                   <CheckCircle2 size={25} />
                 )}
