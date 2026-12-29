@@ -4,3 +4,47 @@
 .usersPermissionsTabs button.active{background:rgba(255,255,255,.10);font-weight:700}
 .usersPermissionsContent{min-width:0}
 .usersPermissionsContent>.usersView,.usersPermissionsContent>.permissionsView{margin:0}
+
+@media screen {
+  html[data-appearance] .fullViewBody .usersPermissionsView {
+    gap:12px;
+    & .usersPermissionsTabs {padding:4px;gap:4px;max-width:100%}
+    & :is(.usersPermissionsTabs,.roleTabs,.usersToolbar) button {
+      height:38px;display:inline-flex;align-items:center;justify-content:center;
+      border-radius:9px;padding:0 16px;gap:7px;font-size:14px;font-weight:700;cursor:pointer;
+    }
+    & :is(.roleTabs,.usersToolbar) {
+      display:flex;align-items:center;flex-direction:row;flex-wrap:wrap;gap:9px;
+      background:transparent!important;margin:0 0 12px;
+    }
+    & .usersToolbar>div {flex:1 1 235px;width:auto;height:38px;background:var(--ui-paper)!important;color:var(--ui-link)!important}
+    & .usersToolbar input {background:transparent!important;height:100%;min-width:0;font-size:14px}
+    & .usersToolbar>div:focus-within {border-color:var(--ui-link)!important}
+    & :is(.usersToolbar,.permissionsCardHead)>span {
+      padding:7px 14px;background:var(--ui-soft);border-radius:9px;color:var(--ui-link)!important;font-size:14px;font-weight:700;
+    }
+    & button.accessPrimary {margin-inline-start:auto;border:none;background:linear-gradient(115deg,#542787,#7840b7)!important;color:white!important}
+    & .accessPrimary svg {color:#ffda91}
+    & .usersRow {min-height:51px;font-size:14px}
+    & :is(.usersHead,.permissionsCardHead) {background:var(--ui-soft)!important;min-height:40px;font-weight:700}
+    & .usersHead span {color:var(--ui-link)!important}
+    & .userName i {background:var(--ui-soft)!important;color:var(--ui-link)!important}
+    & .activeStatus,& .inactiveStatus {font-style:normal;font-weight:700;padding:4px 12px;border-radius:20px}
+    & .activeStatus {background:color-mix(in srgb,var(--ui-green) 12%,var(--ui-paper));color:var(--ui-green)}
+    & .inactiveStatus {background:color-mix(in srgb,var(--ui-red) 12%,var(--ui-paper));color:var(--ui-red)}
+    & .actions button[title="إيقاف"] {color:var(--ui-gold)!important}
+    & .actions button[title="تفعيل"] {color:var(--ui-green)!important}
+    & :is(.usersEmpty,.permissionRows>p) {text-align:center;padding:35px!important;font-size:15px}
+    & .permissionsCardHead {padding:12px 18px}
+    & .permissionsCardHead>span {background:var(--ui-paper)}
+    & .permissionRow {padding:10px 18px}
+    & .permissionRow small {font-size:13px}
+    & .permissionRow .switch {background:var(--ui-edge)!important}
+    & .permissionRow .switch.on {background:#7543b6!important}
+    & .permissionRow .switch i {color:#6334a3}
+    & .userModal {background:#100b20a8!important}
+    & .userModalCard {max-height:90vh;overflow:auto;border:1px solid var(--ui-edge);border-radius:15px}
+    & .userModalCard h2 {color:var(--ui-link)!important;font-size:18px}
+    & .userModalCard :is(input,select) {font-size:14px;border-radius:8px}
+  }
+}

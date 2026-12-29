@@ -88,6 +88,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
       })});
       const saved=await api('/settings');
       setForm(prev=>normalizeSettings(saved,prev));
+      window.dispatchEvent(new CustomEvent("store:updated",{detail:saved}));
       setFirstSetup(false);
       setMsg('تم حفظ الإعدادات بنجاح');
     }catch(err){setMsg(err?.message||'تعذر حفظ الإعدادات');}

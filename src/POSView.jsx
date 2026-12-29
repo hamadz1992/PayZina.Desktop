@@ -23,40 +23,7 @@ import { subscribeDataChanged, affectsDomains, DATA_DOMAINS } from "./data-event
 
 const favoriteCategoryName = product => product.category?.trim() || "بدون تصنيف";
 
-// This device preference is independent of store data. Storage may be unavailable.
-function accessTheme(value, onRead) {
-  try {
-    const request = indexedDB.open("payzina-pos-preferences", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("appearance");
-    request.onsuccess = () => {
-      const db = request.result;
-      const store = db.transaction("appearance", onRead ? "readonly" : "readwrite").objectStore("appearance");
-      if (onRead) {
-        const read = store.get("theme");
-        read.onsuccess = () => onRead(read.result);
-      } else {
-        store.put(value, "theme");
-      }
-      db.close();
-    };
-  } catch { /* Keep the selected mode in memory. */ }
-}
-
-export default function POSView() {
-  const [dayMode, setDayMode] = useState(false);
-  const themeChanged = useRef(false);
-  useEffect(() => {
-    let mounted = true;
-    accessTheme(undefined, value => {
-      if (mounted && !themeChanged.current) setDayMode(value === "day");
-    });
-    return () => { mounted = false; };
-  }, []);
-  function toggleTheme() {
-    themeChanged.current = true;
-    setDayMode(!dayMode);
-    accessTheme(dayMode ? "night" : "day");
-  }
+export default function POSView({dayMode,toggleTheme}) {
   const remote = apiEnabled();
   const [layoutEditMode, setLayoutEditMode] = useState(false);
   const [layoutRevision, setLayoutRevision] = useState(0);

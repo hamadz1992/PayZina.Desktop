@@ -1,3 +1,4 @@
+import DateField from "./DateField.jsx";
 import React,{useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Receipt,Plus,Trash2,Search,Filter,X,Users,Wallet,BookOpen,ArrowDownLeft,ArrowUpRight} from 'lucide-react';
 import './expenses.css';
@@ -155,8 +156,8 @@ export default function ExpensesView(){
       <section className="expenseCard">
         <div className="expenseListHead"><h2>سجل المصاريف</h2><label><Search size={16}/><input placeholder="بحث" value={search} onChange={e=>setSearch(e.target.value)}/></label></div>
         <div className="expenseFilters">
-          <div className="expenseDateField"><span>من</span><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></div>
-          <div className="expenseDateField"><span>إلى</span><input type="date" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></div>
+          <div className="expenseDateField"><span>من</span><DateField aria-label="من" value={from} onChange={e=>setFrom(e.target.value)}/></div>
+          <div className="expenseDateField"><span>إلى</span><DateField aria-label="إلى" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></div>
           <button className="expenseFilterBtn" onClick={()=>loadExpenses(from,to)} disabled={loading}><Filter size={16}/> تطبيق</button>
           <button className="expenseResetBtn" onClick={()=>{setFrom('');setTo('');loadExpenses('','')}} disabled={!from&&!to}><X size={16}/> إظهار الكل</button>
         </div>

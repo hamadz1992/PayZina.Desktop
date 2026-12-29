@@ -1,0 +1,83 @@
+/* Scope portal dialogs to the goods screen as well. */
+[data-goods],body:has([data-goods]) .modalBackdrop:has(.productModal) {
+  --g-bg:#f6f4fb;--g-panel:#fff;--g-tint:#f0eafb;--g-line:#e4def0;
+  --g-ink:#302445;--g-muted:#665c79;--g-accent:#6633a6;--g-gold:#986000;
+  --g-ok:#087354;--g-good:#ddf7ee;--g-bad:#b32948;--g-alert:#ffedf1;
+  --g-fill:linear-gradient(115deg,#542787,#7840b7);
+}
+[data-goods=night],body:has([data-goods=night]) .modalBackdrop:has(.productModal) {
+  color-scheme:dark;
+  --g-bg:#181522;--g-panel:#242031;--g-tint:#362e49;--g-line:#433b56;
+  --g-ink:#faf6ff;--g-muted:#c6bdd9;--g-accent:#d6b6ff;--g-gold:#ffda91;
+  --g-ok:#67e9bc;--g-good:#183c37;--g-bad:#ff98a8;--g-alert:#492838;
+}
+.fullViewStage[data-goods] .fullViewBody {background:var(--g-bg)!important;padding:12px 16px!important}
+[data-goods] .productsView {padding:0!important;color:var(--g-ink)}
+[data-goods] .productsControlsRow {margin-bottom:10px;flex-wrap:wrap!important;overflow:visible!important}
+[data-goods] .productsView :is(button,.searchBox),body:has([data-goods]) .productModal :is(button,input,select,.barcodeEntryWrap) {
+  background:var(--g-panel)!important;border:1px solid var(--g-line)!important;
+  color:var(--g-ink)!important;border-radius:9px!important;box-shadow:none!important;
+}
+[data-goods] .productsControlsRow :is(button,.searchBox) {
+  height:40px!important;min-height:40px!important;font-size:14px;font-weight:650;box-sizing:border-box;
+}
+[data-goods] .productsControlsRow svg,[data-goods] .rowActions button[title="تعديل"] svg {color:var(--g-accent)}
+[data-goods] .searchBox input {background:transparent!important;color:var(--g-ink)!important;font-size:14px}
+[data-goods] input::placeholder,body:has([data-goods]) .productModal input::placeholder {color:var(--g-muted)}
+[data-goods] .productsView :is(button:enabled:hover,.searchBox:focus-within),body:has([data-goods]) .productModal :is(input,select):focus {
+  border-color:var(--g-accent)!important;background:var(--g-tint)!important;
+}
+[data-goods] .productsView button:disabled {opacity:.62;cursor:default}
+[data-goods] .productsView :is(.productsControlsRow,.paginationBar) button:is(.primaryAction,.paginationPage.active),
+body:has([data-goods]) .productModal .modalActions button.primaryAction {
+  background:var(--g-fill)!important;color:white!important;border-color:transparent!important;
+}
+[data-goods] .primaryAction svg {color:#ffda91}
+[data-goods] .productsView :is(.primaryAction,.paginationPage.active):hover {filter:brightness(1.1)}
+[data-goods] .productsView :is(.favoritesFilter.active,.favoriteRow.active) svg {color:#f5af16!important;fill:currentColor}
+[data-goods] .productsView .favoritesFilter.active {background:var(--g-tint)!important;border-color:var(--g-gold)!important}
+[data-goods] .productsView :is(.bulkDeleteBtnActive,.bulkDeleteBtnActive svg,.rowActions button:last-child svg) {color:var(--g-bad)!important}
+[data-goods] .productsView .bulkDeleteBtnActive {background:var(--g-alert)!important}
+[data-goods] .productsPanel {
+  background:var(--g-panel)!important;border:1px solid var(--g-line)!important;border-radius:14px!important;
+  box-shadow:0 4px 16px #20133908!important;
+}
+[data-goods] .productsPanel :is(.productsTableWrap,.productsTable,tbody,tr,.paginationBar) {background:var(--g-panel)!important}
+[data-goods] .productsPanel .productsTable :is(th,td) {
+  border-color:var(--g-line)!important;color:var(--g-ink)!important;
+  font-size:13px!important;padding:5px 12px!important;background:transparent!important;
+  height:44px!important;box-sizing:border-box;font-variant-numeric:tabular-nums;
+}
+[data-goods] .productsPanel .productsTable th {color:var(--g-accent)!important;background:var(--g-tint)!important;font-weight:800}
+[data-goods] .productsPanel tbody tr:is(:hover,:has(input:checked)) td {background:var(--g-tint)!important}
+[data-goods] .productsTable input, html[data-appearance] .fullViewBody .inventoryTable input[type=checkbox] {accent-color:#793bb6;width:15px;height:15px;cursor:pointer}
+[data-goods] .productsTable .productIcon {background:var(--g-tint)!important;color:var(--g-accent)!important;width:32px;height:32px;border-radius:9px}
+[data-goods] .productsTable .productName {color:var(--g-ink)!important;font-weight:750}
+[data-goods] .productsPanel .productsTable .salePrice {color:var(--g-accent)!important;font-weight:800}
+[data-goods] .productsTable :is(.stockOk,.stockLow) {border-radius:7px;min-width:38px;text-align:center;font-size:13px;font-weight:700}
+[data-goods] .productsTable .stockOk {background:var(--g-good)!important;color:var(--g-ok)!important}
+[data-goods] .productsTable .stockLow {background:var(--g-alert)!important;color:var(--g-bad)!important}
+[data-goods] .productsTable .rowActions button {width:30px;height:30px;color:var(--g-muted)!important}
+[data-goods] .productsPanel :is(.paginationBar,.paginationMeta,.emptyProducts) {color:var(--g-muted)!important;border-color:var(--g-line)!important}
+[data-goods] .productsPanel .paginationBar {padding:10px!important;margin:0!important}
+body:has([data-goods]) .productModal {
+  background:var(--g-panel)!important;color:var(--g-ink)!important;border:1px solid var(--g-line)!important;
+  border-radius:16px!important;max-height:94vh;overflow:auto;
+}
+body:has([data-goods]) .productModal :is(.modalHead,.modalActions,.barcodeSection,.productDataSection,.barcodeListCard,.barcodeListRow) {
+  background:var(--g-panel)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;
+}
+body:has([data-goods]) .productModal :is(label,p,.barcodeEmpty,.barcodeListRow span) {color:var(--g-ink)!important}
+body:has([data-goods]) .productModal :is(h2,h3) {color:var(--g-accent)!important}
+body:has([data-goods]) .productModal .barcodeEntryWrap input {border:0!important}
+body:has([data-goods]) .deleteConfirmModal .modalActions button.primaryAction {background:#ab2347!important}
+/* Override the legacy per-field colors in the split editor. */
+body:has([data-goods]) .modalBackdrop .productModalSplit .productDataGrid label :is(input,select),
+body:has([data-goods]) .modalBackdrop .productModalSplit .barcodeSection :is(.barcodeEmpty,.barcodeListCard,.barcodeListRow,.barcodeEntryWrap,input) {
+  background:var(--g-bg)!important;color:var(--g-ink)!important;border-color:var(--g-line)!important;
+}
+body:has([data-goods]) .modalBackdrop .productModalSplit .productDataGrid label :is(input,select):focus {
+  border-color:var(--g-accent)!important;outline:none;
+}
+body:has([data-goods]) .modalBackdrop .productModalSplit .barcodeSection .barcodeListRow {border:0!important}
+body:has([data-goods]) .modalBackdrop .productModalSplit .barcodeSection .barcodeEntryWrap svg {color:var(--g-accent)!important}

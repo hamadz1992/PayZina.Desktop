@@ -57,8 +57,7 @@ const u = await api('/users', {
  const pageRows=filtered.slice((page-1)*pageSize,page*pageSize);
 
  return <div className="usersView">
-  <div className="usersHeader"><div><h1><Users/> المستخدمون</h1><p>إدارة المستخدمين من PostgreSQL.</p></div><button onClick={()=>open()}><Plus size={18}/> إضافة مستخدم</button></div>
-  <div className="usersToolbar"><div><Search size={18}/><input value={q} onChange={e=>{setQ(e.target.value);setPage(1)}} placeholder="ابحث عن مستخدم..."/></div><span>{users.length} مستخدم</span></div>
+  <div className="usersToolbar"><div><Search size={18}/><input value={q} onChange={e=>{setQ(e.target.value);setPage(1)}} placeholder="ابحث عن مستخدم..."/></div><span>{filtered.length} مستخدم</span><button className="accessPrimary" onClick={()=>open()}><Plus size={18}/> إضافة مستخدم</button></div>
   {error&&<div className="usersError">{error}<button onClick={refresh}>إعادة المحاولة</button></div>}
   <div className="usersTable">
    <div className="usersRow usersHead"><span>المستخدم</span><span>اسم المستخدم</span><span>الدور</span><span>الحالة</span><span>إجراءات</span></div>

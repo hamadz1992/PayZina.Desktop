@@ -1,9 +1,10 @@
+import DateField, {displayDate} from "./DateField.jsx";
 import { dzd as money } from "./pos/pos-utils.js";
 import React,{useCallback,useEffect,useMemo,useState} from 'react';
 import {Scale,RefreshCw,CalendarClock,Wallet,Package,Users,Truck,Calculator,Settings,AlertCircle,CheckCircle2,Clock3,FileSpreadsheet,FileText} from 'lucide-react';
 import {api} from './api-client.js';
 
-const dateLabel=value=>value?new Date(`${value}T12:00:00`).toLocaleDateString('ar-DZ',{year:'numeric',month:'long',day:'numeric'}):'غير محدد';
+const dateLabel=value=>value?displayDate(value):'غير محدد';
 
 export default function ZakatView(){
   const [data,setData]=useState(null);
@@ -219,9 +220,9 @@ export default function ZakatView(){
         }
       }
       .zakatDetailsGrid > .zakatPanel {
-        height: 230px !important;
-        min-height: 230px !important;
-        max-height: 230px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
         align-self: stretch !important;
         box-sizing: border-box !important;
         overflow-y: auto !important;
@@ -350,8 +351,8 @@ export default function ZakatView(){
           <div className="zakatPanelHead"><h2>طريقة احتساب الوعاء</h2><span>تقييم حالي</span></div>
           <div className="zakatFormula">
             <div><span>قيمة المخزون بسعر البيع</span><b>{money(valuation.stockValue)}</b></div>
-            <div><span>+</span><b>{money(valuation.customerReceivables)}</b></div>
-            <div><span>−</span><b>{money(valuation.supplierPayables)}</b></div>
+            <div><span>+ ديون العملاء القابلة للتحصيل</span><b>{money(valuation.customerReceivables)}</b></div>
+            <div><span>− ديون الموردين المستحقة</span><b>{money(valuation.supplierPayables)}</b></div>
             <div className="zakatFormulaResult"><span>صافي الوعاء</span><b>{money(valuation.netBase)}</b></div>
           </div>
           <p className="zakatHint">يُعرض هنا رصيد المخزون الحالي والديون المسجلة في النظام. راجع قابلية تحصيل ديون العملاء واستحقاق ديون الموردين قبل اعتماد الحساب الشرعي النهائي.</p>
@@ -416,7 +417,7 @@ export default function ZakatView(){
             <small style={{color:'#64748b'}}>المدة الافتراضية المعتمدة في النظام: 354 يوماً.</small>
           </label>
           <label style={{display:'grid',gap:6,fontSize:14}}>تاريخ بداية الحول
-            <input type="date" value={zakatForm.startDate||''} onChange={e=>setZakatForm(v=>({...v,startDate:e.target.value}))} style={{width:'100%',boxSizing:'border-box',padding:10,border:'1px solid #cbd5e1',borderRadius:8}}/>
+            <DateField aria-label="تاريخ البداية" value={zakatForm.startDate||''} onChange={e=>setZakatForm(v=>({...v,startDate:e.target.value}))} style={{width:'100%',boxSizing:'border-box',padding:10,border:'1px solid #cbd5e1',borderRadius:8}}/>
             <small style={{color:'#64748b'}}>يُحسب موعد المراجعة بإضافة مدة الحول إلى هذا التاريخ.</small>
           </label>
         </div>

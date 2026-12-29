@@ -1,6 +1,6 @@
 import { dzd } from "./pos/pos-utils.js";
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Boxes, ClipboardList, History, Search, Warehouse } from "lucide-react";
+import { AlertTriangle, CircleCheck, CircleX, Wallet, Boxes, ClipboardList, History, Search, Warehouse } from "lucide-react";
 import { api, apiEnabled } from "./api-client.js";
 import Pagination from "./Pagination.jsx";
 import { matchesBarcodeOrText } from "./barcode-utils.js";
@@ -86,6 +86,22 @@ export default function InventoryView() {
     return matches && (filter === "all" || filter === status);
   }), [products, query, filter]);
 
+  const [selected, setSelected] = useState(() => new Set());
+  useEffect(() => {
+    const ids = new Set(products.map(p => p.id));
+    setSelected(prev => new Set([...prev].filter(id => ids.has(id))));
+  }, [products]);
+  function selectRows(rows, checked) {
+    setSelected(prev => {
+      const next = new Set(prev);
+      for (const {id} of rows) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
   useEffect(() => { setPage(1); }, [query, filter]);
@@ -102,11 +118,11 @@ export default function InventoryView() {
     </div>
 
     <section className="inventoryStats">
-      <article className="inventoryStat total"><div className="inventoryStatIcon"><Boxes/></div><span>قيمة المخزون</span><strong>{dzd(totalValue)}</strong><small>بسعر الشراء</small></article>
+      <article className="inventoryStat total"><div className="inventoryStatIcon"><Wallet/></div><span>قيمة المخزون <em>بسعر الشراء</em></span><strong>{dzd(totalValue)}</strong></article>
       <article className="inventoryStat"><div className="inventoryStatIcon"><Boxes/></div><span>إجمالي السلع</span><strong>{products.length}</strong><small>سلعة</small></article>
-      <article className="inventoryStat good"><div className="inventoryStatIcon">✓</div><span>سلع متوفرة</span><strong>{available}</strong><small>سلعة</small></article>
-      <article className="inventoryStat warning"><div className="inventoryStatIcon"><AlertTriangle/></div><span>منخفضة المخزون</span><strong>{low}</strong><small>سلعة</small></article>
-      <article className="inventoryStat danger"><div className="inventoryStatIcon">!</div><span>نافدة</span><strong>{out}</strong><small>سلعة</small></article>
+      <article className="inventoryStat good"><div className="inventoryStatIcon"><CircleCheck/></div><span>سلع متوفرة</span><strong>{available}</strong><small>سلعة</small></article>
+      <article className="inventoryStat warning" data-alert={low > 0}><div className="inventoryStatIcon"><AlertTriangle/></div><span>منخفضة المخزون</span><strong>{low}</strong><small>سلعة</small></article>
+      <article className="inventoryStat danger" data-alert={out > 0}><div className="inventoryStatIcon"><CircleX/></div><span>نافدة</span><strong>{out}</strong><small>سلعة</small></article>
     </section>
 
     <div className="inventoryMovementsBar">
@@ -121,7 +137,14 @@ export default function InventoryView() {
     <section className="inventoryPanel">
       {loadError && <div className="inventoryLoadError" role="alert">{loadError}<button onClick={refreshProducts}>إعادة المحاولة</button></div>}
       <div className="inventoryToolbar"><div className="inventorySearch"><Search size={18}/><input value={query} onChange={e => setQuery(handleBarcodeInput(e.target.value))} placeholder="ابحث باسم السلعة أو الباركود..."/></div><div className="inventoryFilters"><button className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>الكل</button><button className={filter === "ok" ? "active" : ""} onClick={() => setFilter("ok")}>متوفر</button><button className={filter === "low" ? "active" : ""} onClick={() => setFilter("low")}>منخفض</button><button className={filter === "out" ? "active" : ""} onClick={() => setFilter("out")}>نافد</button></div></div>
-      <div className="inventoryTableWrap"><table className="inventoryTable"><thead><tr><th>السلعة</th><th>الباركود</th><th>التصنيف</th><th>الكمية الحالية</th><th>الحد الأدنى</th><th>سعر الشراء</th><th>قيمة المخزون</th><th>الحالة</th></tr></thead><tbody>{!ready ? <tr><td colSpan="8" style={{textAlign:"center",padding:"36px"}}>جاري تحميل المخزون...</td></tr> : pageRows.map(p => { const status = p.stock === 0 ? "out" : p.stock <= p.min ? "low" : "ok"; return <tr key={p.id}><td><div className="inventoryProduct"><span><Boxes size={17}/></span><strong>{p.name}</strong></div></td><td>{p.barcode}</td><td>{p.category || "—"}</td><td><b className={status === "out" ? "qtyDanger" : status === "low" ? "qtyWarning" : "qtyGood"}>{p.stock} {p.unit}</b></td><td>{p.min}</td><td>{dzd(p.purchase)}</td><td className="inventoryValue">{dzd(p.stock * p.purchase)}</td><td><span className={`inventoryStatus ${status}`}>{status === "ok" ? "متوفر" : status === "low" ? "منخفض" : "نافد"}</span></td></tr>})}</tbody></table>{!filtered.length && <div className="inventoryEmpty">لا توجد سلع مطابقة للبحث أو الفلتر.</div>}{filtered.length>0&&<Pagination page={page} totalPages={totalPages} totalItems={filtered.length} onChange={setPage} pageSize={pageSize}/>}</div>
+      <div className="inventoryTableWrap"><table className="inventoryTable"><thead><tr>
+        <th><input type="checkbox" aria-label="تحديد سلع الصفحة"
+          checked={pageRows.length > 0 && pageRows.every(p=>selected.has(p.id))}
+          onChange={e=>selectRows(pageRows,e.target.checked)}/></th>
+        <th>السلعة</th><th>الباركود</th><th>التصنيف</th><th>الكمية الحالية</th><th>الحد الأدنى</th><th>سعر الشراء</th><th>قيمة المخزون</th><th>الحالة</th></tr></thead><tbody>{!ready ? <tr><td colSpan="9" style={{textAlign:"center",padding:"36px"}}>جاري تحميل المخزون...</td></tr> : pageRows.map(p => { const status = p.stock === 0 ? "out" : p.stock <= p.min ? "low" : "ok"; return <tr key={p.id} data-stock={status}>
+        <td><input type="checkbox" aria-label={`تحديد ${p.name}`}
+          checked={selected.has(p.id)} onChange={e=>selectRows([p],e.target.checked)}/></td>
+        <td><div className="inventoryProduct"><span><Boxes size={17}/></span><strong>{p.name}</strong></div></td><td>{p.barcode}</td><td>{p.category || "—"}</td><td><b className={status === "out" ? "qtyDanger" : status === "low" ? "qtyWarning" : "qtyGood"}>{p.stock} {p.unit}</b></td><td>{p.min}</td><td>{dzd(p.purchase)}</td><td className="inventoryValue">{dzd(p.stock * p.purchase)}</td><td><span className={`inventoryStatus ${status}`}>{status === "ok" ? "متوفر" : status === "low" ? "منخفض" : "نافد"}</span></td></tr>})}</tbody></table>{!filtered.length && <div className="inventoryEmpty">لا توجد سلع مطابقة للبحث أو الفلتر.</div>}{filtered.length>0&&<Pagination page={page} totalPages={totalPages} totalItems={filtered.length} onChange={setPage} pageSize={pageSize}/>}</div>
     </section>
   </div>;
 }

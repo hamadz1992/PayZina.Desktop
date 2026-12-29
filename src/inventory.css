@@ -338,7 +338,7 @@ body:has(.inventoryView) .fullViewBody{scrollbar-width:none}
 @media (min-width:1101px){
   .inventoryView{
     grid-template-columns:repeat(5,minmax(0,1fr)) minmax(230px,260px) !important;
-    column-gap:6px !important;
+    column-gap:10px !important;
   }
   .inventoryMovementsBar{
     grid-column:6 !important;
@@ -382,54 +382,59 @@ body:has(.inventoryView) .fullViewBody{scrollbar-width:none}
 
 @media (min-width:1101px){
   .inventoryView .inventoryStat{
-    min-height:78px !important;
-    height:78px !important;
-    padding:10px 12px !important;
+    min-height:58px !important;
+    height:58px !important;
+    padding:4px 10px !important;
     border-radius:12px !important;
-    display:flex !important;
-    flex-direction:column !important;
-    justify-content:center !important;
+    display:grid !important;
+    grid-template-columns:max-content 1fr 30px;
+    grid-template-rows:17px 20px;
+    gap:3px 6px;
+    align-content:center;
+    align-items:center;
+    text-align:right;
   }
-
   .inventoryView .inventoryStatIcon{
-    width:32px !important;
-    height:32px !important;
-    left:10px !important;
-    top:10px !important;
+    grid-area:1/3/3/4;
+    position:static !important;
+    width:30px !important;
+    height:30px !important;
     border-radius:9px !important;
   }
-
-  .inventoryView .inventoryStatIcon svg{
-    width:17px !important;
-    height:17px !important;
-  }
-
+  .inventoryView .inventoryStatIcon svg{width:17px !important;height:17px !important}
   .inventoryView .inventoryStat span{
+    grid-area:1/1/2/3;
     font-size:12px !important;
-    margin:0 0 4px !important;
-    line-height:1.2 !important;
+    margin:0 !important;
+    line-height:1.3 !important;
   }
-
   .inventoryView .inventoryStat strong{
-    font-size:18px !important;
-    line-height:1.1 !important;
+    grid-area:2/1/3/2;
+    font-size:16px !important;
+    line-height:1.2 !important;
+    font-variant-numeric:tabular-nums;
   }
-
   .inventoryView .inventoryStat small{
-    font-size:10px !important;
-    margin-top:3px !important;
+    grid-area:2/2/3/3;
+    font-size:11px !important;
+    margin:0 !important;
+    line-height:1.3 !important;
   }
-
+  .inventoryView .inventoryStat.total {grid-template-columns:1fr 30px}
+  .inventoryView .inventoryStat.total .inventoryStatIcon {grid-column:2}
+  .inventoryView .inventoryStat.total span {grid-column:1}
+  .inventoryView .inventoryStat.total strong {font-size:clamp(13px,1.15vw,17px) !important}
+  .inventoryView .inventoryStat.total span em {font-style:normal;font-size:10px;opacity:.8}
   /* The two navigation cards use the same height and spacing */
   .inventoryView .inventoryMovementsBar{
-    height:78px !important;
-    min-height:78px !important;
-    gap:8px !important;
+    height:58px !important;
+    min-height:58px !important;
+    gap:10px !important;
   }
 
   .inventoryView .inventoryMovementsBar .inventoryMovementsAction{
-    height:78px !important;
-    min-height:78px !important;
+    height:58px !important;
+    min-height:58px !important;
     padding:0 10px !important;
     border-radius:12px !important;
     justify-content:center !important;
@@ -485,7 +490,7 @@ body:has(.inventoryView) .fullViewBody{scrollbar-width:none}
 
 .inventoryView .inventoryProduct{
   align-items:center !important;
-  gap:8px !important;
+  gap:10px !important;
 }
 
 .inventoryView .inventoryProduct span{

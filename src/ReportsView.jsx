@@ -1,3 +1,4 @@
+import DateField from "./DateField.jsx";
 import { dzd } from "./pos/pos-utils.js";
 import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {BarChart3,Package,TrendingUp,ShoppingCart,WalletCards,UsersRound,ReceiptText,CalendarDays} from "lucide-react";
@@ -251,7 +252,7 @@ export default function ReportsView(){
       <div><h1><BarChart3/> التقرير</h1><p>{remote?"بيانات مباشرة من PostgreSQL":"ملخص المبيعات والمخزون والأداء"}</p></div>
       <div className="periodControls">
         <div className="periods">{[["today","اليوم"],["7","7 أيام"],["30","30 يوم"],["all","الكل"]].map(([v,t])=><button className={period===v?"active":""} onClick={()=>setPeriod(v)} key={v}>{t}</button>)}</div>
-        <div className="customRange"><CalendarDays size={16}/><input type="date" value={fromDate} onChange={e=>{setFromDate(e.target.value);setPeriod('custom')}}/><span>إلى</span><input type="date" value={toDate} onChange={e=>{setToDate(e.target.value);setPeriod('custom')}}/></div>
+        <div className="customRange"><span>من</span><DateField aria-label="من" value={fromDate} onChange={e=>{setFromDate(e.target.value);setPeriod('custom')}}/><span>إلى</span><DateField aria-label="إلى" value={toDate} onChange={e=>{setToDate(e.target.value);setPeriod('custom')}}/></div>
       </div>
     </div>
 

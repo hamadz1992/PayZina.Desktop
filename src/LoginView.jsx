@@ -4,7 +4,7 @@ import { LogIn, Store, ShieldCheck } from "lucide-react";
 import { login } from "./api-client.js";
 import "./login.css";
 
-export default function LoginView({ onSuccess }) {
+export default function LoginView({ onSuccess, storeName }) {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -26,7 +26,7 @@ export default function LoginView({ onSuccess }) {
         <div className="loginLogo"><Store size={28}/></div>
         <span className="loginBrandCaption">نظام إدارة المتجر</span>
       </div>
-      <h1>PayZina</h1>
+      <h1 dir="auto">{storeName}</h1>
 
       <p className="loginSubtitle">مرحبًا بك، سجّل الدخول للمتابعة</p>
       <div className="loginFields">

@@ -220,9 +220,26 @@ html,body,#root{width:100%;height:100%;margin:0}
 .homeCard:nth-child(10) .homeCardIcon{background:#edf5ff;color:#1677ff}
 .homeCard:nth-child(11) .homeCardIcon{background:#edf5ff;color:#1677ff}
 .fullViewStage{width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
-.fullViewHeader{height:56px;min-height:56px;background:#102a52;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;box-sizing:border-box}
-.backHome{border:0;background:#fff;color:#102a52;border-radius:10px;height:36px;padding:0 13px;display:inline-flex;align-items:center;gap:5px;font:800 13px/1 inherit;cursor:pointer}
-.fullViewTitle{display:flex;align-items:center;gap:12px;min-width:0}.fullViewTitle strong{font-size:16px;white-space:nowrap}.fullViewTitle span{font-size:11px;color:#b9c8dc}
+.fullViewHeader {
+  display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;
+  direction:rtl;height:42px;min-height:42px;box-sizing:border-box;padding:0 14px;
+  background:linear-gradient(105deg,#251941,#58338e 50%,#392164);
+  border-bottom:1px solid #e5bc76;color:#ffda91;
+}
+.fullViewHeader .backHome {
+  justify-self:start;display:inline-flex;align-items:center;gap:5px;
+  border:1px solid #ffda9170;border-radius:8px;padding:0 10px;height:30px;
+  background:#ffffff10;color:#ffda91;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;
+}
+.fullViewHeader .backHome:hover {background:#ffda91;color:#392164}
+.fullViewHeader .backHome:focus-visible {outline:2px solid #ffda91;outline-offset:3px}
+.fullViewTitle {text-align:center;min-width:0}
+.fullViewTitle strong {font-size:17px;font-weight:800;color:#ffda91}
+@media(max-width:540px){
+  .fullViewHeader {padding:0 6px;grid-template-columns:70px 1fr 70px}
+  .fullViewHeader .backHome {padding:0 5px;gap:1px}
+  .fullViewTitle strong {font-size:15px}
+}
 .fullViewBody{flex:1;min-height:0;overflow:auto;background:#fff;padding:16px 18px 20px;box-sizing:border-box}
 .fullViewBody>.title:first-child{margin-top:0}
 @media(max-width:1250px){

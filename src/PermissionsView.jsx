@@ -46,17 +46,13 @@ export default function PermissionsView(){
   };
 
   return <div className="permissionsView">
-    <div className="permissionsHeader">
-      <div><h1><ShieldCheck/> الصلاحيات</h1><p>تُقرأ قائمة الصلاحيات مباشرة من PostgreSQL حتى تتطابق الواجهة مع الـAPI.</p></div>
-      <button onClick={save} disabled={loading}><Save size={18}/> حفظ الصلاحيات</button>
-    </div>
-    <div className="roleTabs">{roles.map(r=><button key={r} className={role===r?'active':''} onClick={()=>setRole(r)}>{r}</button>)}</div>
+    <div className="roleTabs">{roles.map(r=><button key={r} className={role===r?'active':''} onClick={()=>setRole(r)}>{r}</button>)}<button className="accessPrimary" onClick={save} disabled={loading}><Save size={18}/> حفظ الصلاحيات</button></div>
     <section className="permissionsCard">
       <div className="permissionsCardHead"><div><h2>صلاحيات دور: {role}</h2><p>فعّل أو عطّل كل عملية متاحة في النظام.</p></div><span>{enabledCount} / {permissions.length} صلاحية</span></div>
       {loading?<div className="permissionRows"><p style={{padding:20}}>جاري تحميل الصلاحيات…</p></div>:<div className="permissionRows">
         {permissions.map(p=><label className="permissionRow" key={p.code}>
           <div><strong>{p.description||p.code}</strong><small>{p.code} · {current[p.code]?'مسموح':'ممنوع'}</small></div>
-          <button type="button" aria-label={`تبديل ${p.code}`} className={current[p.code]?'switch on':'switch'} onClick={()=>toggle(p.code)}><i>{current[p.code]&&<Check size={13}/>}</i></button>
+          <button type="button" aria-pressed={!!current[p.code]} aria-label={`تبديل ${p.code}`} className={current[p.code]?'switch on':'switch'} onClick={()=>toggle(p.code)}><i>{current[p.code]&&<Check size={13}/>}</i></button>
         </label>)}
         {!permissions.length&&<p style={{padding:20}}>لا توجد صلاحيات مسجلة في قاعدة البيانات.</p>}
       </div>}
