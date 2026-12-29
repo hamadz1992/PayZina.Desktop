@@ -62,7 +62,6 @@ export default function POSView({dayMode,toggleTheme}) {
   const [quantityModalOpen, setQuantityModalOpen] = useState(false);
   const [directQuantityValue, setDirectQuantityValue] = useState("");
   const discountValue = activeCartMeta.discountValue;
-  const paidValue = activeCartMeta.paidValue;
   const paidEdited = activeCartMeta.paidEdited;
   const editingInvoice = activeCartMeta.editingInvoice;
   const setDiscountValue = value => updateActiveCartMeta({ discountValue: value });
@@ -450,17 +449,12 @@ const submitProductReturn = async () => {
   }, [products, query]);
   const total = cart.reduce((s, i) => s + Number(i.price) * i.quantity, 0);
   const discount = Math.max(0, Math.min(Number(discountValue) || 0, total));
-  const netTotal = Math.max(0, total - discount);
+  const netTotal = Number(money(Math.max(0, total - discount)));
+  const paidValue = paidEdited ? activeCartMeta.paidValue : money(netTotal);
   const paid = Math.max(0, Number(paidValue) || 0);
   const changeAmount = Math.max(0, paid - netTotal);
   const debtAmount = Math.max(0, netTotal - paid);
 
-  // النقدي الافتراضي: عند بدء فاتورة جديدة يكون المدفوع مساويًا للصافي،
-  // مع السماح للمستخدم بتغييره يدويًا إلى دفع جزئي أو صفر.
-  useEffect(() => {
-    if (!cart.length || paidEdited) return;
-    setPaidValue(netTotal);
-  }, [activeCart, cart.length, netTotal, paidEdited]);
   const isFavorite = p => favorites.includes(String(p.id));
   const toggleFavorite = async p => {
     if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لإدارة المفضلة.', "error"); return; }
@@ -1692,8 +1686,13 @@ const confirmClearCart = () => {
         </section>
         <section className="posSaleDetails" data-pos-layout="posSaleDetails">
           <div className="posPanelTitle"><span>تفاصيل البيع</span><Banknote size={19} /></div>
-          <div className="posPayLine"><span>المجموع الكلي</span><strong>{dzd(total)}</strong></div>
-          <div className="posPayLine"><label>المدفوع</label><input type="number" min="0" value={paidValue} onChange={e => { setPaidEdited(true); setPaidValue(e.target.value); }} /></div>
+          <div className="posPayLine"><span>المجموع الكلي</span><strong>{dzd(netTotal)}</strong></div>
+          <div className="posPayLine posPaidLine">
+            <label htmlFor="posPaidAmount">المدفوع</label>
+            <input id="posPaidAmount" type="number" dir="ltr" min="0" step="0.01" inputMode="decimal"
+              value={paidValue} onFocus={e => e.target.select()}
+              onChange={e => updateActiveCartMeta({ paidEdited: true, paidValue: e.target.value })} />
+          </div>
           <div className="posPayLine"><span>{changeAmount > 0 ? "الباقي" : "المتبقي"}</span><strong>{dzd(changeAmount > 0 ? changeAmount : debtAmount)}</strong></div>
           <button className="posCompleteSale" onClick={() => complete()} disabled={!cart.length || completingSale}><CheckCircle2 size={22} />{completingSale ? "جاري الإتمام..." : "إتمام البيع"}</button>
         </section>

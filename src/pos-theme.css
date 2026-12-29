@@ -351,7 +351,8 @@ body:has(.posView[data-theme]) .cancelConfirmOverlay[aria-labelledby="clearCartC
  & .posPayLine strong{font-size:17px!important;font-weight:700!important;font-variant-numeric:tabular-nums;margin-inline-start:auto!important}
  & .posPanelTitle + .posPayLine{flex-direction:column!important;justify-content:center!important;gap:2px!important;background:var(--header)!important;border-radius:10px!important;padding:10px 2px!important}
  & .posPanelTitle + .posPayLine strong{font-size:21px!important;margin:0!important;text-align:center!important;max-width:100%!important;overflow-x:auto!important}
- & .posPayLine input{width:58%!important;min-width:0!important;height:38px!important;font-size:17px!important;border-radius:8px!important;text-align:center!important;padding:0 4px!important;appearance:textfield}
+ & .posPaidLine{flex-direction:column!important;align-items:center!important;gap:4px!important}
+ & .posPayLine input{width:100%!important;box-sizing:border-box!important;font-variant-numeric:tabular-nums;min-width:0!important;height:38px!important;font-size:17px!important;border-radius:8px!important;text-align:center!important;padding:0 4px!important;appearance:textfield}
  & .posPayLine input::-webkit-inner-spin-button{appearance:none}
  & .posPayLine input:focus{outline:1px solid var(--gold)!important;box-shadow:none!important}
  & .posPayLine:last-of-type{padding:10px 8px!important;border-radius:9px!important}
