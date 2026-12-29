@@ -1,5 +1,6 @@
 import { latestPhoneSeenAt } from './watchdog-core.mjs';
-import { createBackup } from './backup.mjs';
+import { processBackupQueue } from './mobile-backup-queue.mjs';
+import { createBackup, getBackupDir } from './backup.mjs';
 import { pairingUserProblem } from './pairing-guard.mjs';
 import crypto from 'node:crypto';
 import os from 'node:os';
@@ -163,7 +164,7 @@ async function signedCloudRequest(action, extra = {}) {
     if (response.status !== 401 || index === signingKeys.length - 1) break;
   }
   const responseText = await response.text();
-  if (!response.ok) throw new Error('Cloud ' + action + ' failed (' + response.status + '): ' + responseText.slice(0, 300));
+  if (!response.ok) throw Object.assign(new Error('Cloud ' + action + ' failed (' + response.status + '): ' + responseText.slice(0, 300)), { httpStatus: response.status });
   const envelope = JSON.parse(responseText || '{}');
   if (!envelope?.ok) throw new Error('Cloud ' + action + ' returned an unsuccessful response.');
   return envelope.data || {};
@@ -384,36 +385,15 @@ export async function processCloudPasswordResetRequests() {
   return { processed:completed+failed, completed, failed };
 }
 
+let backupPoll;
 export async function processMobileBackupRequests() {
   if (!cloudConfig()) return { skipped: true, reason: 'Cloud sync environment is not configured' };
-  const pulled = await signedCloudRequest('pull_mobile_backup_requests', { limit: 3 });
-  const requests = Array.isArray(pulled) ? pulled : Array.isArray(pulled.requests) ? pulled.requests : [];
-  let completed = 0, failed = 0;
-  for (const request of requests) {
-    const requestId = String(request?.id || '');
-    if (!/^[0-9a-f-]{36}$/i.test(requestId)) continue;
-    try {
-      const backup = await createBackup();
-      await signedCloudRequest('complete_mobile_backup_request', {
-        requestId,
-        status: 'completed',
-        result: { fileName: backup.name, size: Number(backup.size), createdAt: backup.createdAt }
-      });
-      completed++;
-    } catch (error) {
-      console.error('[cloud-backup] local backup creation failed:', error?.message || error);
-      const message = 'تعذر إنشاء النسخة الاحتياطية على الكمبيوتر.';
-      try {
-        await signedCloudRequest('complete_mobile_backup_request', {
-          requestId, status: 'failed', errorMessage: message
-        });
-      } catch (reportError) {
-        console.error('[cloud-backup] unable to report request failure:', reportError?.message || reportError);
-      }
-      failed++;
-    }
+  if (!backupPoll) {
+    backupPoll = readLocalStoreIdentity().then(({ installationId }) =>
+      processBackupQueue(getBackupDir(), installationId, signedCloudRequest, createBackup)
+    ).finally(() => { backupPoll = null; });
   }
-  return { processed: completed + failed, completed, failed };
+  return backupPoll;
 }
 
 export async function syncCloudEventsFromRelay({ throughSequence = null } = {}) {

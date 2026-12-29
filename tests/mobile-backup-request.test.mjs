@@ -37,23 +37,32 @@ test('Windows backup request processing requires its installation signature and 
   const relay = await read('supabase/functions/payzina-sync-relay/index.ts');
   const desktop = await read('server/cloud-account-sync.mjs');
   const server = await read('server/index.mjs');
-  const pull = relay.slice(relay.indexOf('async function pullMobileBackupRequests('), relay.indexOf('async function ackWindowsEvents('));
+  const pull = relayFunction(relay, 'pullMobileBackupRequests');
+  const queue = await read('server/mobile-backup-queue.mjs');
   assert.match(pull, /verifyWindowsSignature\(req, rawBody\)/);
   assert.match(pull, /claim_cloud_mobile_backup_requests/);
   assert.match(pull, /resolveWindowsStore\(body\)/);
   assert.match(relay, /complete_cloud_mobile_backup_request/);
   assert.match(desktop, /export async function processMobileBackupRequests/);
-  assert.match(desktop, /await createBackup\(\)/);
-  assert.match(desktop, /complete_mobile_backup_request/);
-  assert.match(desktop, /fileName: backup\.name, size: Number\(backup\.size\), createdAt: backup\.createdAt/);
+  assert.match(desktop, /processBackupQueue\(getBackupDir\(\), installationId, signedCloudRequest, createBackup\)/);
+  assert.match(queue, /await createBackup\(requestId\)/);
+  assert.match(queue, /complete_mobile_backup_request/);
+  assert.match(queue, /fileName: backup\.name, size: Number\(backup\.size\), createdAt: backup\.createdAt/);
   assert.match(server, /processMobileBackupRequests\(\)/);
   assert.doesNotMatch(desktop.slice(desktop.indexOf('export async function processMobileBackupRequests'), desktop.indexOf('export async function syncCloudEventsFromRelay')), /restoreBackup/);
 });
 
 test('mobile completion response never exposes the local backup directory or database credentials', async () => {
   const relay = await read('supabase/functions/payzina-sync-relay/index.ts');
-  const complete = relay.slice(relay.indexOf('async function completeMobileBackupRequest('), relay.indexOf('async function ackWindowsEvents('));
+  const complete = relayFunction(relay, 'completeMobileBackupRequest');
   assert.match(complete, /fileName, size, createdAt/);
   assert.doesNotMatch(complete, /directory|DATABASE_URL|password|connectionString/);
   assert.match(complete, /errorMessage/);
 });
+
+function relayFunction(source, name) {
+  const start = source.indexOf('async function ' + name + '(');
+  const end = source.indexOf('\n}', start);
+  assert.ok(start >= 0 && end > start);
+  return source.slice(start, end + 2);
+}

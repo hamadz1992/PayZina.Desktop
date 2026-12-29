@@ -7,7 +7,7 @@ import pg from 'pg';
 import { query } from './db.mjs';
 import { fileURLToPath } from 'node:url';
 
-function getBackupDir() {
+export function getBackupDir() {
   const base = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   return path.join(base, 'BazaarKolchiBelMa3qoul', 'Backups');
 }
@@ -112,13 +112,20 @@ async function validateBackupFile(file, cfg) {
   return stat;
 }
 
-export async function createBackup() {
+export async function createBackup(requestId = null) {
+  if (requestId !== null && !/^[a-f0-9-]{36}$/i.test(requestId)) throw new Error('Invalid backup request ID');
   const directory = await ensureBackupDir();
   const cfg = databaseConfig();
-  const name = `Backup_${timestamp()}_${process.pid}.dump`;
+  const name = requestId ? `Backup_mobile_${requestId}.dump` : `Backup_${timestamp()}_${process.pid}.dump`;
   const file = path.join(directory, name);
   const tempFile = path.join(directory, `.${name}.tmp`);
+  // A crash can occur between publishing the dump and journaling the response.
+  if (requestId && fsSync.existsSync(file)) {
+    const stat = await validateBackupFile(file, cfg);
+    return { name, path: file, size: stat.size, createdAt: stat.mtime.toISOString(), directory };
+  }
   const binary = findBinary('pg_dump');
+  let published;
   try {
     await runBinary(binary, [
       '--format=custom',
@@ -132,6 +139,7 @@ export async function createBackup() {
 
     const stat = await validateBackupFile(tempFile, cfg);
     await fs.rename(tempFile, file);
+    published = { name, path: file, size: stat.size, createdAt: stat.mtime.toISOString(), directory };
 
     // Keep the seven newest verified backups; never prune before the new dump is valid.
     const completed = (await fs.readdir(directory))
@@ -144,10 +152,14 @@ export async function createBackup() {
     const backups = (await Promise.all(completed)).filter(Boolean).sort((a, b) => b.mtime - a.mtime);
     await Promise.all(backups.slice(7).map(item => fs.rm(item.fullPath, { force: true }).catch(() => {})));
 
-    return { name, path: file, size: stat.size, createdAt: new Date().toISOString(), directory };
+    return published;
   } catch (error) {
+    if (published) {
+      console.warn('[backup] retention cleanup failed:', error.message);
+      return published;
+    }
     await fs.rm(tempFile, { force: true }).catch(() => {});
-    await fs.rm(file, { force: true }).catch(() => {});
+    if (!requestId) await fs.rm(file, { force: true }).catch(() => {});
     throw error;
   }
 }
