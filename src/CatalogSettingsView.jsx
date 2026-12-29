@@ -131,7 +131,6 @@ export function UnitsView() {
 
 export function CatalogView() {
   return <div className="catalogCombinedView" dir="rtl">
-    <div className="catalogCombinedHeading"><h1>التصنيفات والوحدات</h1><p>إدارة تصنيفات السلع ووحدات القياس من مكان واحد</p></div>
     <div className="catalogCombinedGrid"><Manager type="categories" embedded /><Manager type="units" embedded /></div>
   </div>;
 }
