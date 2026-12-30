@@ -89,7 +89,7 @@ function openLicenseIssuer() {
   const dialog = document.createElement("dialog");
   dialog.className = "licenseIssuer";
   dialog.innerHTML = `<form>
-    <h2>إصدار سيريال لجهاز واحد</h2>
+    <h2>${icon("key")} إصدار سيريال لجهاز واحد</h2>
     <label>الترخيص<select name="product">
       <option value="desktop">تشغيل البرنامج</option>
       <option value="phone">ربط الهاتف</option>
@@ -148,10 +148,19 @@ async function showStorage(panel){
     const gb=data.total/1e9;
     const used=gb>=1?gb.toFixed(2)+' GB':(data.total/1e6).toFixed(2)+' MB';
     panel.dataset.level=gb>=8?'danger':gb>=7?'warning':'normal';
-    panel.innerHTML=icon('cloud')+'<strong>النسخ السحابية · R2</strong><span>'+data.count+' نسخة</span>'+
-      '<progress aria-label="المساحة المستخدمة من حد الرفع" max="9000000000" value="'+data.total+'"></progress>'+
-      '<bdi dir="ltr">'+used+' / 9 GB</bdi><span></span>';
-    panel.lastElementChild.textContent=gb>=9?'توقف الرفع عند حد الأمان':gb>=8?'اقترب التخزين من حد الإيقاف':gb>=7?'راجع المساحة المتبقية':'حد الرفع للحاوية';
+    panel.innerHTML=`
+      <strong>${icon('cloud')} النسخ السحابية <bdi dir="ltr">R2</bdi></strong>
+      <span class="pz-total">عدد النسخ <b>${fmt(data.count)}</b></span>
+      <div class="pz-capacity">
+        <span>المستخدم <bdi dir="ltr">${used}</bdi></span>
+        <span>حدّ الرفع <bdi dir="ltr">9 GB</bdi></span>
+        <progress aria-label="المساحة المستخدمة من حد الرفع" max="9000000000" value="${data.total}"></progress>
+      </div>`;
+    if(gb>=7){
+      const warning=document.createElement('strong');
+      warning.textContent=gb>=9?'توقف الرفع عند حد الأمان':gb>=8?'اقترب التخزين من حد الإيقاف':'راجع المساحة المتبقية';
+      panel.append(warning);
+    }
   }catch{panel.textContent='تعذّر قراءة مساحة R2 حاليًا';}
 }
 
@@ -278,8 +287,8 @@ async function renderDetail(id) {
   app.innerHTML='<div class="loading-screen">جارٍ تحميل ملف المتجر...</div>';
   try {
     const d=await api("/api/stores/"+encodeURIComponent(id)); const s=d.store,m=d.metrics;
-    const rows=(items,heads,render)=>`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${items.map(render).join("")}</tbody></table></div>`;
-    app.innerHTML=`<main class="detail-page"><button id="back" class="back">← العودة إلى المتاجر</button><div class="page-heading"><div><p class="eyebrow">ملف المتجر</p><h1>${esc(s.display_name||s.store_key)}</h1><code>${esc(s.store_id)}</code></div><span class="status ${esc(s.status)}">${esc(statusText(s.status))}</span></div><section class="metric-grid">${metric("المستخدمون",d.users.length)}${metric("الأجهزة",d.devices.length)}${metric("المنتجات النشطة",m.activeProducts,"من اللقطة السحابية")}${metric("المنتجات غير النشطة",m.inactiveProducts,"من اللقطة السحابية")}${metric("إجمالي المنتجات",m.products,"من اللقطة السحابية")}${metric("العملاء",m.customers,"من اللقطة السحابية")}${metric("المبيعات",m.sales,"سجلات في اللقطة")}${metric("الديون",m.debtors)}${metric("المصاريف",m.expenses)}${metric("المرتجعات",m.returns)}</section><section class="panel"><h2>هوية المتجر والاتصال</h2><div class="facts"><div><span>معرّف المتجر</span><b>${esc(s.store_id)}</b></div><div><span>معرّف التثبيت</span><b>${esc(s.installation_id)}</b></div><div><span>تاريخ التسجيل</span><b>${dt(s.registered_at)}</b></div><div><span>آخر تحديث للسجل</span><b>${dt(s.updated_at)}</b></div><div><span>آخر تحديث للّقطة</span><b>${dt(m.snapshotUpdatedAt)}</b></div><div><span>آخر تسلسل مطبق</span><b>${fmt(d.syncState?.last_applied_sequence)}</b></div></div><p class="notice">الأعداد تعكس آخر لقطة سحابية معروفة، ولا تمثل بالضرورة العدد الحالي في PostgreSQL المحلي لدى العميل.</p></section><section class="panel"><h2>الأجهزة وآخر اتصال للهاتف</h2>${rows(d.devices,["الجهاز","النظام","الإصدار","الحالة","آخر اتصال"],x=>`<tr><td>${esc((x.deviceId||"").slice(0,12))}…</td><td>${esc(x.platform)}</td><td>${esc(x.appVersion)}</td><td>${esc(statusText(x.status))}</td><td>${dt(x.lastSeenAt)}</td></tr>`)}</section><section class="panel"><h2>استعادة كلمة مرور مؤقتة</h2><p class="muted">يُنشئ النظام كلمة مؤقتة للحساب المحدد. لا يعمل الطلب إلا عندما يكون كمبيوتر المتجر متصلاً ويستقبل المزامنة.</p><form id="password-reset-form" class="filters"><select name="sourceUserId" required><option value="">اختر حساب المستخدم</option>${d.users.filter(x=>x.active&&x.id).map(x=>`<option value="${esc(x.id)}">${esc(x.username)} — ${esc(x.displayName)}</option>`).join("")}</select><button class="primary" type="submit">إنشاء كلمة مؤقتة</button></form><div id="password-reset-result" class="notice" hidden></div></section><section class="panel"><h2>حسابات المستخدمين</h2>${rows(d.users,["اسم المستخدم","الاسم الظاهر","الحالة","آخر مزامنة"],x=>`<tr><td>${esc(x.username)}</td><td>${esc(x.displayName)}</td><td>${x.active?"نشط":"موقوف"}</td><td>${dt(x.syncedAt)}</td></tr>`)}</section><section class="panel"><h2>آخر أحداث المزامنة</h2>${rows(d.recentSyncEvents,["الحدث","الكيان","معرّف الكيان","استُقبل","طُبّق"],x=>`<tr><td>${esc(x.eventType)}</td><td>${esc(x.entityType)}</td><td>${esc(x.entityId)}</td><td>${dt(x.receivedAt)}</td><td>${dt(x.appliedAt)}</td></tr>`)}</section></main>`;
+    const rows=(items,heads,render)=>`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${items.length?items.map(render).join(""):`<tr><td class="pz-empty" colspan="${heads.length}">لا توجد سجلات لعرضها</td></tr>`}</tbody></table></div>`;
+    app.innerHTML=`<main class="detail-page"><button id="back" class="back">${icon("grid")} العودة إلى المتاجر</button><div class="page-heading"><div><p class="eyebrow">${icon("shop")} ملف المتجر</p><h1>${esc(s.display_name||s.store_key)}</h1><code dir="ltr">${esc(s.store_id)}</code></div><span class="status ${esc(s.status)}">${esc(statusText(s.status))}</span></div><section class="metric-grid">${metric("المستخدمون",d.users.length)}${metric("الأجهزة",d.devices.length)}${metric("المنتجات النشطة",m.activeProducts,"من اللقطة السحابية")}${metric("المنتجات غير النشطة",m.inactiveProducts,"من اللقطة السحابية")}${metric("إجمالي المنتجات",m.products,"من اللقطة السحابية")}${metric("العملاء",m.customers,"من اللقطة السحابية")}${metric("المبيعات",m.sales,"سجلات في اللقطة")}${metric("الديون",m.debtors)}${metric("المصاريف",m.expenses)}${metric("المرتجعات",m.returns)}</section><section class="panel"><h2>${icon("shop")} هوية المتجر والاتصال</h2><div class="facts"><div><span>معرّف المتجر</span><b>${esc(s.store_id)}</b></div><div><span>معرّف التثبيت</span><b>${esc(s.installation_id)}</b></div><div><span>تاريخ التسجيل</span><b>${dt(s.registered_at)}</b></div><div><span>آخر تحديث للسجل</span><b>${dt(s.updated_at)}</b></div><div><span>آخر تحديث للّقطة</span><b>${dt(m.snapshotUpdatedAt)}</b></div><div><span>آخر تسلسل مطبق</span><b>${fmt(d.syncState?.last_applied_sequence)}</b></div></div><p class="notice">الأعداد تعكس آخر لقطة سحابية معروفة، ولا تمثل بالضرورة العدد الحالي في PostgreSQL المحلي لدى العميل.</p></section><section class="panel"><h2>${icon("devices")} الأجهزة وآخر اتصال للهاتف</h2>${rows(d.devices,["الجهاز","النظام","الإصدار","الحالة","آخر اتصال"],x=>`<tr><td>${esc((x.deviceId||"").slice(0,12))}…</td><td>${esc(x.platform)}</td><td>${esc(x.appVersion)}</td><td>${esc(statusText(x.status))}</td><td>${dt(x.lastSeenAt)}</td></tr>`)}</section><section class="panel"><h2>${icon("key")} استعادة كلمة مرور مؤقتة</h2><p class="muted">يُنشئ النظام كلمة مؤقتة للحساب المحدد. لا يعمل الطلب إلا عندما يكون كمبيوتر المتجر متصلاً ويستقبل المزامنة.</p><form id="password-reset-form" class="filters"><select name="sourceUserId" required><option value="">اختر حساب المستخدم</option>${d.users.filter(x=>x.active&&x.id).map(x=>`<option value="${esc(x.id)}">${esc(x.username)} — ${esc(x.displayName)}</option>`).join("")}</select><button class="primary" type="submit">إنشاء كلمة مؤقتة</button></form><div id="password-reset-result" class="notice" hidden></div></section><section class="panel"><h2>${icon("grid")} حسابات المستخدمين</h2>${rows(d.users,["اسم المستخدم","الاسم الظاهر","الحالة","آخر مزامنة"],x=>`<tr><td>${esc(x.username)}</td><td>${esc(x.displayName)}</td><td>${x.active?"نشط":"موقوف"}</td><td>${dt(x.syncedAt)}</td></tr>`)}</section><section class="panel"><h2>${icon("refresh")} آخر أحداث المزامنة</h2>${rows(d.recentSyncEvents,["الحدث","الكيان","معرّف الكيان","استُقبل","طُبّق"],x=>`<tr><td>${esc(x.eventType)}</td><td>${esc(x.entityType)}</td><td>${esc(x.entityId)}</td><td>${dt(x.receivedAt)}</td><td>${dt(x.appliedAt)}</td></tr>`)}</section></main>`;
     document.getElementById("back").addEventListener("click",renderDashboard);
     document.getElementById("password-reset-form").addEventListener("submit",async event=>{
       event.preventDefault();
@@ -303,9 +312,9 @@ function openDirectory(){
   const dlg=document.createElement('dialog');
   dlg.className='licenseIssuer directory';
   dlg.setAttribute('aria-label','إدارة التراخيص والعملاء');
-  dlg.innerHTML=`<header><h2>إدارة التراخيص والعملاء</h2><button class="soft" id="exit">إغلاق</button></header>
+  dlg.innerHTML=`<header><h2>${icon("key")} إدارة التراخيص والعملاء</h2><button class="soft" id="exit">إغلاق</button></header>
     <form id="lookup"><input type="search" maxlength="120" aria-label="بحث" placeholder="معرّف الجهاز، العميل، المحل أو الهاتف">
-    <label><input type="checkbox"> طلبات النقل المفتوحة</label><button>بحث</button></form>
+    <label><input type="checkbox"> طلبات النقل المفتوحة</label><button>${icon("search")} بحث</button></form>
     <div role="status"></div><div id="records"></div>`;
   document.body.append(dlg);
   dlg.onclose=()=>dlg.remove();
@@ -344,10 +353,10 @@ function openDirectory(){
     page=index;
     $('#lookup').hidden=false;
     box.innerHTML=devices.map(d=>`<button class="device">
-      <strong>${esc(d.reported_shop||d.shop||d.customer||d.computer_name||'بانتظار مزامنة اسم المحل')}</strong>
+      <strong>${icon("devices")} ${esc(d.reported_shop||d.shop||d.customer||d.computer_name||'بانتظار مزامنة اسم المحل')}</strong>
       <span>${esc(d.shop?d.customer:'')} <bdi>${esc(d.phone)}</bdi></span>
       <code dir="ltr">${esc(d.device_code)}</code>
-      <small>${d.computer_name?esc(d.computer_name)+" · ":""}${Object.keys(d.licenses).map(k=>labels[k]).join(' · ')}${d.pending?' · طلب نقل مفتوح':''}</small>
+      <small>${d.computer_name?esc(d.computer_name)+" · ":""}${Object.keys(d.licenses).map(k=>`<b class="pz-entitlement">${esc(labels[k])}</b>`).join(' ')}${d.pending?' · طلب نقل مفتوح':''}</small>
       </button>`).join('')||'<p>لا توجد أجهزة مطابقة. تظهر التراخيص بعد ارتباطها بجهاز.</p>';
     box.querySelectorAll('.device').forEach((btn,i)=>btn.onclick=()=>run(async()=>{
       device=devices[i].device_code;
@@ -361,6 +370,7 @@ function openDirectory(){
     const products=Object.keys(c.licenses);
     box.innerHTML=`<header><button id="backList" class="soft">الرجوع للأجهزة</button><code dir="ltr">${esc(device)}</code></header>
       <section class="installationInfo">
+        ${icon("devices")}
         ${c.installation_id?`<strong>${esc(c.reported_shop||'اسم المحل غير محدد')}</strong>
         <div>الكمبيوتر · <bdi>${esc(c.computer_name)}</bdi> · PayZina ${esc(c.app_version)}</div>
         <div>معرّف التثبيت · <bdi>${esc(c.installation_id)}</bdi></div>
@@ -377,7 +387,7 @@ function openDirectory(){
       <h3>تراخيص الجهاز</h3>
       ${Object.entries(labels).map(([k,label])=>{
         const l=c.licenses[k];
-        return `<div class="feature"><b>${label}</b>${l?`<span>الإصدار · ${esc(dt(l.issued))}<br>${l.kind==='online'?'التفعيل':'الربط دون إنترنت'} · ${esc(dt(l.activated))}</span>
+        return `<div class="feature"><b>${icon({desktop:'devices',phone:'link',backup:'cloud'}[k])} ${label}</b>${l?`<span>الإصدار · ${esc(dt(l.issued))}<br>${l.kind==='online'?'التفعيل':'الربط دون إنترنت'} · ${esc(dt(l.activated))}</span>
         <button data-product="${k}">إعادة إصدار</button>`:'<span>غير مسجّل</span>'}</div>`;
       }).join('')}
       <div id="certificate" hidden><label>سيريال الجهاز المحدد<textarea readonly dir="ltr"></textarea></label><button id="copy">نسخ السيريال</button> <button class="soft" id="hide">إخفاء</button></div>

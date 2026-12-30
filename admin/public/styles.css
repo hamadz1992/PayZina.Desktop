@@ -684,3 +684,84 @@ nav .pz-state{margin-right:auto}
  .pz-tools label{order:0}
  .pz-board select{flex:1}
 }
+
+/* Cloud storage */
+.pz-board #r2-usage{gap:16px 26px}
+#r2-usage strong,.pz-total,.pz-capacity span{display:flex;align-items:center;gap:9px}
+#r2-usage strong bdi,.pz-total b,.pz-entitlement{padding:2px 10px;color:#5c3bc6;background:#f0ecff;border-radius:8px;font-weight:800}
+.pz-total{border-inline-start:1px solid #dedfec;padding-inline-start:24px}
+.pz-capacity{display:flex;align-items:center;flex:1 1 430px;gap:12px;flex-wrap:wrap}
+.pz-capacity bdi{font-weight:800}
+.pz-board #r2-usage .pz-capacity progress{order:0;flex:1 1 100px;margin:0}
+.pz-capacity span+span{order:1}
+.pz-board #r2-usage:not([data-level=normal]) progress{color:inherit}
+@media(max-width:740px){
+ .pz-board #r2-usage{gap:12px;justify-content:space-between;font-size:12px}
+ .pz-total{padding:0;border:0}
+ .pz-capacity{justify-content:space-between;gap:8px}
+ .pz-board #r2-usage .pz-capacity progress{order:2;flex-basis:100%}
+}
+
+/* Store profiles, authentication and device licenses */
+:root{--pz-primary:#623ed9}
+body:has(.detail-page){background:#f6f7fc}
+body :is(.detail-page,.login-shell,.licenseIssuer,.connections-page,.loading-screen){font-family:Cairo,Arial,sans-serif;line-height:1.65}
+body .detail-page{max-width:1380px}
+.detail-page>.page-heading,.login-shell .login-story{
+ background:radial-gradient(circle at 12% 80%,#ffffff0d 18%,transparent 18.2% 22%,#ffffff0d 22.2% 27%,transparent 27.2%),linear-gradient(115deg,#7954eb,#4723ac);
+ border:0;border-radius:19px;padding:20px 26px;color:white;margin:12px 0 18px
+}
+.detail-page>.page-heading :is(h1,.eyebrow,code){color:white;letter-spacing:0}
+.detail-page>.page-heading code{display:block;overflow-wrap:anywhere;white-space:normal;background:none;padding:0;text-align:right;font-size:13px}
+.detail-page>.page-heading div{min-width:0;max-width:100%}
+.detail-page>.page-heading .eyebrow{font-size:13px;color:#efeaff}
+.detail-page>.metric-grid .metric{border:1px solid #e5e6ef;border-radius:15px;background:white;padding:14px 16px}
+.detail-page>.metric-grid .metric span,.detail-page .facts span{font-size:13px;color:#505974}
+.detail-page>.metric-grid .metric strong{color:#5936c6;font-size:25px}
+.detail-page>.metric-grid .metric small{font-size:11px;color:#677089}
+.detail-page>.panel{border:1px solid #e5e6ef;border-radius:17px;padding:19px}
+.detail-page .facts b,.detail-page :is(td,th,.notice,.muted){font-size:13px}
+.detail-page .pz-empty{text-align:center;padding:22px;color:#68738f}
+.detail-page .notice{background:#f7f5ff;border-right-color:#9476f0}
+.detail-page>.panel h2,.licenseIssuer h2{color:#242541;font-weight:800;line-height:1.6}
+.detail-page>.panel h2{font-size:17px}
+:is(.detail-page,.licenseIssuer) svg{vertical-align:middle;margin-inline-end:5px;flex-shrink:0}
+.detail-page h2 svg,.directory .feature svg,.licenseIssuer h2 svg,.directory .device svg{color:#6841db}
+.login-shell .login-story{margin:0;padding:clamp(22px,4vw,50px)}
+.login-shell .brand-mark,.login-shell button.primary,.detail-page button.primary,.licenseIssuer button:not(.soft,.device,#closeIssuer){
+ background:linear-gradient(110deg,#7852e8,#5632cd);color:white;font-weight:700;border-radius:10px
+}
+.login-shell .story-brand .brand-mark{background:#ffffff23;color:white}
+:is(.login-shell,.licenseIssuer,.detail-page) :is(input,select,textarea,button):focus-visible{outline:3px solid #9878fa;outline-offset:2px}
+dialog.licenseIssuer{color:#262842;font-size:14px;border-radius:21px;box-shadow:0 20px 80px #16133538;padding:24px}
+dialog.licenseIssuer::backdrop{background:#19143389;backdrop-filter:blur(4px)}
+.licenseIssuer:not(.directory) h2,.directory>header{margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid #e6e5f0}
+.licenseIssuer h2{font-size:20px}
+.licenseIssuer h2 svg{width:36px;height:36px;padding:8px;border-radius:11px;background:#eee9ff}
+.licenseIssuer label{font-weight:700}
+dialog.licenseIssuer :is(input,select,textarea){font:inherit;font-weight:500;padding:10px 12px;margin:5px 0 12px;background:#fafaff;border:1px solid #dfe0ed;border-radius:10px}
+dialog.licenseIssuer button{font-family:inherit;font-size:14px}
+.licenseIssuer:not(.directory) p:not(:empty),.directory #lookup,.directory .installationInfo{background:#f5f3ff;padding:14px;border-radius:13px;color:#4d4280}
+.directory #lookup{gap:12px;margin-bottom:15px}
+.directory #lookup input{margin:0;background:white}
+.directory #lookup input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
+.directory button.device{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;border-radius:14px;padding:17px;margin:12px 0;transition:background .2s}
+.directory button.device strong{font-size:16px}
+.directory .device small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.directory .device code,.directory #records header code{color:#545d79;font-size:13px;white-space:normal}
+.directory .device .pz-entitlement{background:#e4f8f1;color:#076d51;font-size:12px}
+.directory .feature{padding:13px;border:1px solid #e6e6f0;border-radius:13px;margin-top:8px;background:#fcfcff}
+.directory .feature b{min-width:175px}
+.directory .installationInfo strong{font-size:17px}
+.directory #profile label{min-width:0}
+@media(min-width:1050px){.detail-page>.metric-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:720px){
+ dialog.licenseIssuer{padding:15px}
+ .directory button.device,.directory #profile{grid-template-columns:1fr}
+ .directory #lookup input[type=search]{flex-basis:100%}
+ .licenseIssuer h2{font-size:16px}
+ .licenseIssuer h2 svg{width:26px;height:26px;padding:5px}
+ .directory #records header code{max-width:100%}
+ .detail-page>.page-heading,.detail-page>.panel{padding:14px}
+ .detail-page .facts{grid-template-columns:1fr}
+}
