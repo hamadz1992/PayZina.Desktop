@@ -16,7 +16,7 @@ const { fileURLToPath } = require('url');
 const fs = require('fs');
 const os = require('os');
 const { net } = require('electron');
-const ERROR_REPORT_URL = 'https://bazaar-error-relay-production.up.railway.app/api/report';
+const ERROR_REPORT_URL = 'https://sfkexloenuyjkofkrktl.supabase.co/functions/v1/bazaar-error-relay/api/report';
 function getDesktopDeviceInfo() {
   return {
     os: process.platform,

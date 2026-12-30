@@ -1,3 +1,4 @@
+import endpoint from './desktop-cloud-endpoint.cjs';
 import fs from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
@@ -22,7 +23,7 @@ export async function cloudBackup({action,password}){
       if(file.size+48>48*1024*1024)fail('تتجاوز النسخة حد الرفع 48 ميغابايت. حُفظت محليًا فقط.');
       body=await encryptBackup(await fs.readFile(file.path),password);
     }
-    const response=await fetch('https://payzina-admin-production.up.railway.app/api/desktop-license/backup',{
+    const response=await fetch(endpoint+'/backup',{
       method:upload?'PUT':'GET',redirect:'error',signal:AbortSignal.timeout(120000),body,
       headers:{'x-pz-device':credentials.device,authorization:'Bearer '+credentials.serial,'content-type':'application/octet-stream'}
     });

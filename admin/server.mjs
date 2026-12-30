@@ -539,13 +539,17 @@ function licenseService() {
 }
 
 export function createAppServer() {
+  return createServer(createApiHandler());
+}
+
+export function createApiHandler() {
   const username = required("PAYZINA_ADMIN_USERNAME");
   const passwordHash = required("PAYZINA_ADMIN_PASSWORD_HASH");
   const sessionSecret = required("PAYZINA_ADMIN_SESSION_SECRET");
   if (sessionSecret.length < 64) throw new Error("PAYZINA_ADMIN_SESSION_SECRET must contain at least 64 characters");
   if (!/^scrypt:[a-f0-9]{32,128}:[a-f0-9]{128}$/i.test(passwordHash)) throw new Error("PAYZINA_ADMIN_PASSWORD_HASH format is invalid");
 
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     try {
       const path = new URL(req.url, "http://localhost").pathname;
       const cookies = parseCookies(req.headers.cookie);
@@ -890,7 +894,7 @@ export function createAppServer() {
       console.error("[payzina-admin]", error.message);
       return sendJson(res, status, { error: status === 500 ? "تعذر جلب البيانات حالياً." : "تم رفض الطلب." });
     }
-  });
+  };
 }
 
 const DISABLED_OFFICE_PATHS = new Set([

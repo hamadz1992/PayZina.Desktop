@@ -1,6 +1,6 @@
 'use strict';
 const {windowsLicenses,products}=require('../server/device-license.cjs');
-const endpoint='https://payzina-admin-production.up.railway.app/api/desktop-license';
+const endpoint=require('../server/desktop-cloud-endpoint.cjs');
 
 function createLicensing(directory,required,{open=windowsLicenses,request=fetch}={}) {
   let local, busy=false;
