@@ -40,7 +40,7 @@ function normalizeSettings(x,current=defaults){
   };
 }
 
-export default function SettingsView({mustChangePassword=false,onPasswordChanged}){
+export default function SettingsView({mustChangePassword=false,onPasswordChanged,windowBar}){
   const remote=apiEnabled();
   const[form,setForm]=useState({...defaults,stagnant:copyStagnant(defaults.stagnant)});
   const[msg,setMsg]=useState('');
@@ -203,7 +203,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
     finally{setPasswordBusy(false);}
   };
 
-  if(mustChangePassword)return <main className="temporaryPasswordScreen" dir="rtl">
+  if(mustChangePassword)return <>{windowBar}<main className="temporaryPasswordScreen" dir="rtl">
     <section className="temporaryPasswordCard" aria-labelledby="temporary-password-title">
       <header className="temporaryPasswordHeader">
         <h1 id="temporary-password-title">تغيير كلمة المرور المؤقتة</h1>
@@ -217,7 +217,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
         {passwordMsg&&<p className="temporaryPasswordMessage" role="status" aria-live="polite">{passwordMsg}</p>}
       </form>
     </section>
-  </main>;
+  </main></>;
 
   return <div className="settingsView" dir="rtl">
     <div className="settingsHeader"><h1><Settings/> {firstSetup?'إعداد المحل لأول مرة':'الإعدادات العامة'}</h1><p>{firstSetup?'أدخل اسم المحل وبياناته الأساسية. سيُحفظ الإعداد محلياً، ويمكن ربط الهاتف بعد ذلك.':'إدارة معلومات المحل والإعدادات الأساسية للبرنامج.'}</p></div>

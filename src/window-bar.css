@@ -1,83 +1,52 @@
 @media screen {
-  html.nativeTitleBar {
-    --caption-space: max(150px, calc(100vw - env(titlebar-area-width, 100vw)));
+  html.customCaption { --caption-width:126px; }
+  .customCaption :is(.fullViewHeader,.hubHero,.desktopWindowBar) {
+    position:relative;
+    -webkit-app-region:drag;
   }
-  .nativeTitleBar :is(.fullViewHeader, .hubHero) {
-    -webkit-app-region: drag;
+  .customCaption :is(.fullViewHeader,.hubHero,.desktopWindowBar) :is(button,a,input,select,.hubStatusCard,.captionControls) {
+    -webkit-app-region:no-drag;
   }
-  .nativeTitleBar :is(.fullViewHeader, .hubHero) :is(button, a, input, select, .hubStatusCard) {
-    -webkit-app-region: no-drag;
+  .customCaption .fullViewHeader .backHome {margin-right:var(--caption-width)}
+  .customCaption .hubHero {
+    padding-top:0;
+    grid-template-rows:minmax(42px,auto) auto;
   }
-  /* Reserve the actual physical caption edge, independent of RTL direction. */
-  html.nativeTitleBar {
-    --caption-left: env(titlebar-area-x, 150px);
-    --caption-right: max(0px, calc(100vw - env(titlebar-area-x, 150px) - env(titlebar-area-width, calc(100vw - 150px))));
+  .customCaption .hubHero .hubBrand {
+    margin-right:calc(var(--caption-width) + 14px);
+    max-width:calc(100% - var(--caption-width) - 14px);
   }
-  .nativeTitleBar .hubHero .hubBrand {
-    margin-inline-start: 0;
-    max-width: 100%;
+  .customCaption .desktopWindowBar {
+    position:fixed;inset:0 0 auto;height:42px;z-index:100;
+    box-sizing:border-box;text-align:center;
+    font-size:16px;font-weight:800;line-height:42px;color:#ffda91;
+    background:linear-gradient(105deg,#251941,#58338e 50%,#392164);
+    border-bottom:1px solid #e5bc76;
   }
-  .nativeTitleBar .hubHero .hubToggle {
-    margin-left: max(0px, calc(var(--caption-left) - var(--margin) + 8px));
+  html.customCaption body #root > :is(.posView,.loginView,.temporaryPasswordScreen) {
+    margin-top:42px !important;
+    height:calc(100vh - 42px) !important;
+    min-height:0 !important;
+    box-sizing:border-box;
   }
-  .nativeTitleBar .hubHero .hubBrand {
-    margin-right: max(0px, calc(var(--caption-right) - var(--margin) + 8px));
-  }
-  .nativeTitleBar .fullViewHeader {
-    padding-left: max(14px, calc(var(--caption-left) + 8px));
-    padding-right: max(14px, calc(var(--caption-right) + 8px));
-  }
-  .nativeTitleBar .hubHero {
-    padding-top: 0;
-    grid-template-rows: minmax(42px, auto) auto;
-  }
-
-  /* These standalone screens have no shared module header. */
-  html.nativeTitleBar body #root > :is(.posView, .loginView, .temporaryPasswordScreen) {
-    margin-top: 42px !important;
-    height: calc(100vh - 42px) !important;
-    min-height: 0 !important;
-    box-sizing: border-box;
-  }
-  .nativeTitleBar #root > :is(.posView, .loginView, .temporaryPasswordScreen)::before {
-    content: "تسجيل الدخول";
-    position: fixed;
-    inset: 0 0 auto;
-    height: 42px;
-    box-sizing: border-box;
-    text-align: center;
-    font-size: 16px;
-    font-weight: 800;
-    line-height: 42px;
-    color: #ffda91;
-    background: linear-gradient(105deg,#251941,#58338e 50%,#392164);
-    border-bottom: 1px solid #e5bc76;
-    -webkit-app-region: drag;
-    z-index: 100;
-  }
-  .nativeTitleBar #root > .posView::before { content: "نقطة البيع"; }
-  .nativeTitleBar #root > .temporaryPasswordScreen::before { content: "تغيير كلمة المرور"; }
-}
-
-@media screen {
-  html.customCaption { --caption-left: 144px; --caption-right: 0px; }
   .customCaption .captionControls {
-    position: fixed; top: 0; left: 0; height: 42px;
-    display: flex; align-items: stretch; gap: 0; z-index: 101;
-    background: transparent; border: 0; box-shadow: none;
-    -webkit-app-region: no-drag;
+    position:absolute;top:0;right:0;
+    width:var(--caption-width);height:41px;
+    display:grid;grid-template-columns:repeat(3,1fr);
+    align-items:stretch;color:#ffda91;
+    box-shadow:inset 1px 0 #ffda9138;
   }
   .customCaption .captionControls button {
-    appearance: none; width: 48px; height: 42px; padding: 0;
-    display: grid; place-items: center; border: 0; border-radius: 0;
-    background: transparent; color: #ffda91; box-shadow: none;
-    cursor: pointer; -webkit-app-region: no-drag;
+    appearance:none;display:grid;place-items:center;
+    width:100%;height:100%;padding:0;margin:0;
+    border:0;border-radius:0;box-shadow:none;
+    background:transparent;color:inherit;cursor:pointer;
   }
   .customCaption .captionControls svg {
-    width: 17px; height: 17px; fill: none; stroke: currentColor;
-    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    width:19px;height:19px;fill:none;stroke:currentColor;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
   }
-  .customCaption .captionControls button:hover { background: #ffffff20; }
-  .customCaption .captionControls .captionClose:hover { background: #c42b38; color: white; }
-  .customCaption .captionControls button:focus-visible { outline: 2px solid #ffda91; outline-offset: -3px; }
+  .customCaption .captionControls button:hover {background:#ffffff21;color:white}
+  .customCaption .captionControls .captionClose:hover {background:#be2846}
+  .customCaption .captionControls button:focus-visible {outline:2px solid #ffda91;outline-offset:-3px}
 }

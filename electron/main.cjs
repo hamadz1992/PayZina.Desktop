@@ -144,10 +144,9 @@ process.on('uncaughtExceptionMonitor', (error, origin) => {
 });
 const isDev = !app.isPackaged;
 let appCloseApproved = false;
-// Keep native minimize, maximize/restore and close behavior over the app header.
+// Main and POS windows use the same in-header caption controls.
 const desktopTitleBar = process.platform === 'darwin' ? {} : {
-  titleBarStyle: 'hidden',
-  titleBarOverlay: { color: '#392164', symbolColor: '#ffda91', height: 42 }
+  frame: false, titleBarStyle: 'hidden', titleBarOverlay: false
 };
 let mainWindow = null;
 let authToken = '';
@@ -723,8 +722,6 @@ function installWindowSecurityPolicy(contents) {
 function createWindow() {
   const win = new BrowserWindow({
     ...desktopTitleBar,
-    // Blend native caption buttons into the renderer header; POS keeps its own overlay.
-    ...(process.platform !== 'darwin' ? { frame: false, titleBarOverlay: false } : {}),
     width: 1440,
     height: 900,
     minWidth: 1100,
@@ -878,9 +875,9 @@ ipcMain.on('desktop:confirm-app-close', (event) => {
   app.quit();
 });
 ipcMain.handle('desktop:caption-action', (event, action) => {
-  if (!isTrustedRendererIpc(event)) return false;
+  if (!isTrustedAuthIpc(event)) return false;
   const win = BrowserWindow.fromWebContents(event.sender);
-  if (!win || win.isDestroyed() || win !== mainWindow) return false;
+  if (!win || win.isDestroyed()) return false;
   if (action === 'minimize') win.minimize();
   else if (action === 'toggle-maximize') {
     if (win.isMaximized()) win.unmaximize(); else win.maximize();

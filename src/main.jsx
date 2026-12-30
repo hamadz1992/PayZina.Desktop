@@ -96,7 +96,7 @@ function App(){
   const [auth,setAuth]=useState(false);
   const isPos=new URLSearchParams(window.location.search).get("pos")==="1";
   const storeName=useStoreName(auth || isPos);
-  if(isPos)return <POSView dayMode={!homeDark} toggleTheme={toggleHomeTheme}/>;
+  if(isPos)return <><WindowBar title="نقطة البيع"/><POSView dayMode={!homeDark} toggleTheme={toggleHomeTheme}/></>;
 const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=useState(false),[showDiagnostics,setShowDiagnostics]=useState(false);useEffect(()=>observeAppLayout(),[]);  useEffect(()=>{if(view!=="reports")return; hideAccidentalDashboardPink(); const id=setInterval(hideAccidentalDashboardPink,250); const observer=new MutationObserver(hideAccidentalDashboardPink); observer.observe(document.body,{subtree:true,childList:true,attributes:true}); return()=>{clearInterval(id);observer.disconnect()};},[view]);
   useEffect(()=>{
     const handler=e=>{const key=e?.detail?.key;if(key==="diagnostics"){setShowDiagnostics(true);return}if(key)setView(key)};
@@ -111,8 +111,8 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
       window.removeEventListener("auth:expired",authExpired);
     };
   },[]);
-  const handleLoginSuccess=async user=>{setAuth(true);if(user?.mustChangePassword){setMustChangePassword(true);setView('settings');return;}try{const setup=await api('/setup/status');if(setup?.needsSetup)setView('settings');}catch{}};if(apiEnabled()&&!auth)return <LoginView dark={homeDark} toggleTheme={toggleHomeTheme} storeName={storeName} onSuccess={handleLoginSuccess}/>;if(mustChangePassword)return <SettingsView mustChangePassword onPasswordChanged={()=>{setMustChangePassword(false);setView(null);}}/>;const go=key=>setView(key);const homeCards=[{label:"نقطة البيع",key:"pos",Icon:ShoppingCart,description:"إتمام عمليات البيع"},{label:"السلع",key:"products",Icon:Package,description:"المنتجات والتصنيفات"},{label:"المخزون",key:"inventory",Icon:Warehouse,description:"المخزون والحركات"},{label:"المبيعات",key:"sales",Icon:BarChart3,description:"الفواتير والمبيعات"},{label:"العملاء",key:"customers",Icon:UserRound,description:"العملاء والديون"},{label:"المصاريف",key:"expenses",Icon:ReceiptText,description:"المصاريف"},{label:"الجرد",key:"stocktake",Icon:ClipboardCheck,description:"جرد المخزون ومطابقته",className:"hubCardStocktake"},{label:"التقارير",key:"reports",Icon:ReportsIcon,description:"الإحصائيات والتحليل والتقارير"},{label:"الطباعة",key:"print",Icon:Printer,description:"الطابعات والإعدادات"},{label:"المستخدم والصلاحيات",key:"users-permissions",Icon:Users,description:"إدارة المستخدمين والصلاحيات"},{label:"تفعيل هواتف",key:"cloud-devices",Icon:Smartphone,description:"مراجعة طلبات الهواتف"},{label:"الإعدادات العامة",key:"settings",Icon:Settings,description:"إعدادات النظام"}];return <div className="homeShell">{view===null?<main className="hubStage" data-theme={homeDark?"night":"day"}>
-      <div className="hubHero">
+  const handleLoginSuccess=async user=>{setAuth(true);if(user?.mustChangePassword){setMustChangePassword(true);setView('settings');return;}try{const setup=await api('/setup/status');if(setup?.needsSetup)setView('settings');}catch{}};if(apiEnabled()&&!auth)return <><WindowBar title="تسجيل الدخول"/><LoginView dark={homeDark} toggleTheme={toggleHomeTheme} storeName={storeName} onSuccess={handleLoginSuccess}/></>;if(mustChangePassword)return <SettingsView mustChangePassword windowBar={<WindowBar title="تغيير كلمة المرور"/>} onPasswordChanged={()=>{setMustChangePassword(false);setView(null);}}/>;const go=key=>setView(key);const homeCards=[{label:"نقطة البيع",key:"pos",Icon:ShoppingCart,description:"إتمام عمليات البيع"},{label:"السلع",key:"products",Icon:Package,description:"المنتجات والتصنيفات"},{label:"المخزون",key:"inventory",Icon:Warehouse,description:"المخزون والحركات"},{label:"المبيعات",key:"sales",Icon:BarChart3,description:"الفواتير والمبيعات"},{label:"العملاء",key:"customers",Icon:UserRound,description:"العملاء والديون"},{label:"المصاريف",key:"expenses",Icon:ReceiptText,description:"المصاريف"},{label:"الجرد",key:"stocktake",Icon:ClipboardCheck,description:"جرد المخزون ومطابقته",className:"hubCardStocktake"},{label:"التقارير",key:"reports",Icon:ReportsIcon,description:"الإحصائيات والتحليل والتقارير"},{label:"الطباعة",key:"print",Icon:Printer,description:"الطابعات والإعدادات"},{label:"المستخدم والصلاحيات",key:"users-permissions",Icon:Users,description:"إدارة المستخدمين والصلاحيات"},{label:"تفعيل هواتف",key:"cloud-devices",Icon:Smartphone,description:"مراجعة طلبات الهواتف"},{label:"الإعدادات العامة",key:"settings",Icon:Settings,description:"إعدادات النظام"}];return <div className="homeShell">{view===null?<main className="hubStage" data-theme={homeDark?"night":"day"}>
+      <div className="hubHero"><CaptionControls/>
         <div className="hubBrand"><BrandBag size={29}/><b dir="auto" title={storeName}>{storeName}</b></div><div className="hubGreeting">بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله</div>
         <button className="hubToggle" type="button" onClick={toggleHomeTheme}>
           {homeDark?<><HomeSun size={18}/>نهاري</>:<><HomeMoon size={18}/>ليلي</>}
@@ -133,8 +133,12 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
           </section>
         ))}
       </div>
-</main>:<main className="fullViewStage" data-goods={view==="products" ? (homeDark?"night":"day") : undefined}><div className="fullViewHeader"><button type="button" className="backHome" onClick={()=>setView(view==="inventory-movements"||view==="inventory-history"?"inventory":null)}><ReturnArrow size={19}/> رجوع</button><div className="fullViewTitle"><strong>{(view==="zakat"?"الزكاة":view==="categories"||view==="units"?"التصنيفات والوحدات":homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label)||(view==="inventory-movements"?"حركات المخزون":view==="inventory-history"?"سجل حركات المخزون":"القسم")}</strong></div></div><div className="fullViewBody">{renderView(view)}</div></main>}{showDiagnostics&&<DiagnosticsView onClose={()=>setShowDiagnostics(false)}/>}</div>}
+</main>:<main className="fullViewStage" data-goods={view==="products" ? (homeDark?"night":"day") : undefined}><div className="fullViewHeader"><CaptionControls/><button type="button" className="backHome" onClick={()=>setView(view==="inventory-movements"||view==="inventory-history"?"inventory":null)}><ReturnArrow size={19}/> رجوع</button><div className="fullViewTitle"><strong>{(view==="zakat"?"الزكاة":view==="categories"||view==="units"?"التصنيفات والوحدات":homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label)||(view==="inventory-movements"?"حركات المخزون":view==="inventory-history"?"سجل حركات المخزون":"القسم")}</strong></div></div><div className="fullViewBody">{renderView(view)}</div></main>}{showDiagnostics&&<DiagnosticsView onClose={()=>setShowDiagnostics(false)}/>}</div>}
 import "./window-bar.css";
+const customCaption = Boolean(window.desktopAPI?.nativeTitleBar && window.desktopAPI?.captionAction);
+function WindowBar({title}){
+  return customCaption ? <div className="desktopWindowBar"><CaptionControls/>{title}</div> : null;
+}
 function CaptionControls(){
   const [maximized,setMaximized]=useState(false);
   const api=window.desktopAPI;
@@ -144,15 +148,14 @@ function CaptionControls(){
     sync();window.addEventListener("resize",sync);
     return()=>window.removeEventListener("resize",sync);
   },[]);
-  if(!api?.nativeTitleBar||!api?.captionAction||new URLSearchParams(location.search).get("pos")==="1")return null;
+  if(!customCaption)return null;
   const act=action=>api.captionAction(action).then(setMaximized).catch(()=>{});
-  return <div className="captionControls" dir="ltr">
+  return <div className="captionControls" role="group" aria-label="التحكم بالنافذة" dir="rtl">
     <button className="captionClose" title="إغلاق" aria-label="إغلاق" onClick={()=>act("close")}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button title={maximized?"استعادة":"تكبير"} aria-label={maximized?"استعادة":"تكبير"} onClick={()=>act("toggle-maximize")}><svg viewBox="0 0 24 24">{maximized?<path d="M8 5h11v11h-3M5 8h11v11H5z"/>:<rect x="5" y="5" width="14" height="14" rx="1"/>}</svg></button>
     <button title="تصغير" aria-label="تصغير" onClick={()=>act("minimize")}><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   </div>;
 }
-if(window.desktopAPI?.nativeTitleBar && window.desktopAPI?.captionAction && new URLSearchParams(location.search).get("pos")!=="1") document.documentElement.classList.add("customCaption");
-if (window.desktopAPI?.nativeTitleBar) document.documentElement.classList.add("nativeTitleBar");
-createRoot(document.getElementById("root")).render(<><App/><CaptionControls/><StockShortageAlert/></>);
+if (customCaption) document.documentElement.classList.add("customCaption");
+createRoot(document.getElementById("root")).render(<><App/><StockShortageAlert/></>);
 import("./barcode-input-fix.js");
