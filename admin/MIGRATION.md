@@ -10,5 +10,5 @@ The error relay uses MONITORING_INGEST_SECRET and optional TELEGRAM_BOT_TOKEN an
 
 Run node scripts/build-pages.mjs and serve only admin/dist through Cloudflare Pages.
 Verify login, MFA, cookie expiry, /api/desktop-license/info public key, test activation
-and encrypted backup round-trip before switching a test workstation with
-PZ_USE_SUPABASE_ADMIN=1. Unset it to restore the previous endpoint.
+and encrypted backup round-trip on a test workstation with
+PZ_USE_SUPABASE_ADMIN=1. Set it to 0 to select the previous endpoint.
