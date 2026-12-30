@@ -10,26 +10,6 @@ export default {
       if(request.headers.has('origin'))return new Response(null,{status:403});
       try{return await backups(request,env.BACKUPS,url);}catch{return json({},502);}
     }
-    // Ephemeral storage probe. Accept exactly one precomputed synthetic ciphertext.
-    if(url.pathname==='/api/r2-roundtrip' && request.method==='POST'){
-      if(Date.now()>1798650780331 || request.headers.get('content-length')!=='1072')return json({},403);
-      const bytes=await request.arrayBuffer();
-      const digest=await crypto.subtle.digest('SHA-256',bytes);
-      const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-      if(hex!=='5544166f16c355a6c112ae768ae20d2ccf27653b4e10203a67debfbba9852aab')return json({},403);
-      const bucket=env.BACKUPS;
-      if(!bucket)return json({},503);
-      const name='diagnostics/'+crypto.randomUUID()+'.pzb';
-      let copy;
-      try {
-        await bucket.put(name,bytes,{sha256:hex});
-        copy=await (await bucket.get(name)).arrayBuffer();
-      } finally {
-        await bucket.delete(name);
-      }
-      if(await bucket.head(name))return json({},502);
-      return new Response(copy,{headers:{'content-type':'application/octet-stream','cache-control':'no-store'}});
-    }
     const origin = request.headers.get('origin');
     if (origin && origin !== url.origin) return new Response(null,{status:403});
     const headers = new Headers(request.headers);
