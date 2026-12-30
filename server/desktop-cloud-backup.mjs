@@ -12,8 +12,8 @@ export async function cloudBackup({action,password,version}){
   const credentials=backupCredentials();
   if(!credentials)fail('يلزم تفعيل النسخ الاحتياطي السحابي.',403);
   if(!['upload','download','list'].includes(action))fail('طلب غير صالح.');
-  if(action!=='list' && (typeof password!=='string'||password.length<12||password.length>128))
-    fail('اختر كلمة مرور من 12 إلى 128 حرفًا.');
+  if(action!=='list' && (typeof password!=='string'||password.length<6||password.length>128))
+    fail('اختر كلمة مرور من 6 إلى 128 حرفًا.');
   if(running)fail('عملية النسخ السحابي قيد التنفيذ.',409);
   running=true;
   try{

@@ -45,8 +45,8 @@ export default function CloudBackup({refresh}){
         {versions.map(v=><option key={v.id} value={v.id}>{new Date(v.date).toLocaleString('ar-DZ')} · {size(v.size)}</option>)}
       </select>
     </label>}
-    <label>كلمة تشفير مستقلة (12 حرفًا على الأقل)
-      <input name="passphrase" autoComplete="new-password" required type="password" minLength={12} maxLength={128}/>
+    <label>كلمة تشفير مستقلة (6 أحرف على الأقل)
+      <input name="passphrase" autoComplete="new-password" required type="password" minLength={6} maxLength={128}/>
     </label>
     <label>تأكيد كلمة التشفير للرفع فقط
       <input name="repeat" autoComplete="new-password" type="password" maxLength={128}/>
