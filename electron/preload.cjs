@@ -60,6 +60,9 @@ function withTimeout(promise, ms, message) {
 }
 
 contextBridge.exposeInMainWorld('desktopAPI', {
+  licenseStatus: () => ipcRenderer.invoke('license:status'),
+  licenseContact: () => ipcRenderer.invoke('license:contact'),
+  activateLicense: (product,serial) => ipcRenderer.invoke('license:activate',product,serial),
   nativeTitleBar: process.platform !== 'darwin',
   captionAction: (action) => ipcRenderer.invoke('desktop:caption-action', action),
   focusWindow: () => withTimeout(

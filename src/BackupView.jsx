@@ -1,3 +1,4 @@
+import CloudBackup from "./CloudBackup.jsx";
 import React,{useEffect,useState} from 'react';
 import {Download,Upload,Database,Clock,RefreshCw,Save,Plus,Trash2,FolderOpen,RotateCcw} from 'lucide-react';
 import {api} from './api-client.js';
@@ -6,6 +7,8 @@ import './backup.css';
 const DEFAULT_SCHEDULE={enabled:false,frequency:'daily',times:['02:00']};
 
 export default function BackupView(){
+  const [cloud,setCloud]=useState(false);
+  useEffect(()=>{window.desktopAPI?.licenseStatus?.().then(s=>setCloud(Boolean(s?.device&&s?.active?.backup))).catch(()=>{});},[]);
   const [info,setInfo]=useState({directory:'',files:[]});
   const [schedule,setSchedule]=useState(DEFAULT_SCHEDULE);
   const [msg,setMsg]=useState('');
@@ -81,6 +84,7 @@ export default function BackupView(){
         <div className="backupActions"><button className="saveBackup" onClick={saveSchedule} disabled={busy}><Save size={17}/> حفظ الجدولة</button><button className="saveBackup createBackupNow" onClick={createNow} disabled={busy}><Download size={17}/> حفظ نسخة الآن</button></div>
       </section>
     </div>
+    {cloud&&<CloudBackup refresh={refresh}/>}
     {msg&&<div className="backupMessage">{msg}</div>}
   </div>
 }

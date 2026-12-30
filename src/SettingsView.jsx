@@ -1,3 +1,4 @@
+import {LicenseSettings} from "./Activation.jsx";
 import React,{useEffect,useState} from 'react';
 import {Settings,Store,ReceiptText,Save,RefreshCw,History,RotateCcw,Warehouse,Monitor,MapPin} from 'lucide-react';
 import './settings.css';
@@ -250,7 +251,9 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
       <button type="button" className={activeSection==='updates'?'active':''} aria-current={activeSection==='updates'?'page':undefined} onClick={()=>setActiveSection('updates')}>تحديث البرنامج</button>
       <button type="button" className={activeSection==='stagnant'?'active':''} aria-current={activeSection==='stagnant'?'page':undefined} onClick={()=>setActiveSection('stagnant')}>المخزون الراكد</button>
       <button type="button" className={activeSection==='backup'?'active':''} aria-current={activeSection==='backup'?'page':undefined} onClick={()=>setActiveSection('backup')}>النسخ الاحتياطي</button>
+      {window.desktopAPI?.licenseStatus&&<button type="button" className={activeSection==='licenses'?'active':''} onClick={()=>setActiveSection('licenses')}>التراخيص</button>}
     </nav>
+    {activeSection==='licenses'&&<LicenseSettings/>}
 
     <div className="settingsGrid">
       <section className={"settingsCard settingsSectionCard " + (activeSection==="shop" ? "isActive" : "")}>
@@ -338,6 +341,6 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
         </section>
     </div>
 
-    <div className={"settingsBackupSection " + (activeSection==="backup" ? "isActive" : "")}><BackupView/></div>
+    <div className={"settingsBackupSection " + (activeSection==="backup" ? "isActive" : "")}>{activeSection==='backup'&&<BackupView/>}</div>
   </div>;
 }

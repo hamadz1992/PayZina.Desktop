@@ -1,3 +1,5 @@
+import {cloudBackup} from './desktop-cloud-backup.mjs';
+import {licensed} from "./licensed-features.mjs";
 import http from 'node:http';import https from 'node:https';import fs from 'node:fs';import path from 'node:path';import dgram from 'node:dgram';import {URL} from 'node:url';import 'dotenv/config';import {query,withTransaction,pool} from './db.mjs';import {sendJson,sendError,publicError,readJson,routeMatch,ensureRequestId,runWithRequestContext} from './http.mjs';import {listProducts,getProduct,createProduct,updateProduct,deleteProduct,applySuggestedPrice} from './products.mjs';import {listCustomers,createCustomer,updateCustomer,setCustomerActive,listDebtors,customerDetails,addCustomerPayment,updateCustomerPayment,deleteCustomerPayment} from './customers.mjs';import {createSale,cancelSale,listSales,updateSale} from './sales.mjs';import {createReturn, listReturnableProducts, createProductReturn} from './returns.mjs';import {listMovements,adjustStock,listStocktake} from './inventory.mjs';import {listExpenses,createExpense,deleteExpense} from './expenses.mjs';
 import { discoveryInfo } from './discovery.mjs';
 import {listSuppliers,createSupplier,addSupplierDebt,addSupplierPayment,supplierLedger,supplierDebtSummary} from './suppliers.mjs';import {dashboard,topProducts,dailySales,expenseSummary,debtorSummary,stagnantProducts} from './reports.mjs';import {ensureAdmin,login,requireAuth,requirePermission,logout,getUserPermissions,changePassword} from './auth.mjs';import {listUsers,upsertUser,setUserRoles,setRolePermissions} from './users.mjs';import {importXlsx, previewXlsx} from './excel.mjs';import {getSettings,saveStoreSettings,saveZakatSettings} from './settings.mjs';import {getZakatOverview} from './zakat.mjs';import {getBackupInfo,createBackup,restoreBackup,verifyBackupRestore,getBackupSchedule,saveBackupSchedule,startBackupScheduler,stopBackupScheduler} from './backup.mjs';import {listCategories,createCategory,updateCategory,deleteCategory,listUnits,createUnit,updateUnit,deleteUnit} from './catalog.mjs';import {listFavorites,toggleFavorite} from './favorites.mjs';import {applySyncOperation,SYNC_PERMISSIONS,SUPPORTED_SYNC_TYPES} from './sync.mjs';
@@ -42,6 +44,7 @@ function applyCors(req,res){
 
 const json=async req=>await readJson(req);
 async function handler(req,res){ensureRequestId(req);return runWithRequestContext({requestId:req.requestId},async()=>{applyCors(req,res);if(req.method==='OPTIONS')return sendJson(res,204,{});const url=new URL(req.url,`http://${req.headers.host||'localhost'}`),path=url.pathname;try{
+if((path.startsWith('/api/cloud/')||path.startsWith('/api/mobile/')||path==='/api/sync')&&!licensed('phone'))return sendError(res,403,'يلزم تفعيل ربط الهاتف.');
 if(req.method==='POST'&&path==='/api/sync'){
   const u=await requireAuth(req);
   const b=await json(req);
@@ -180,7 +183,7 @@ if(req.method==='GET'&&path==='/api/returns/eligible-products'){
   });
 }
 if(req.method==='GET'&&path==='/api/sales'){await requirePermission(req,'sales.view');return sendJson(res,200,{ok:true,data:await listSales({limit:url.searchParams.get('limit')||100,from:url.searchParams.get('from'),to:url.searchParams.get('to'),search:url.searchParams.get('search')||''})});}
-if(req.method==='POST'&&path==='/api/sales'){const u=await requirePermission(req,'sales.create');const body=await json(req);body.userId=u.id;const sale=await createSale(body);void sendSalePush({saleId:sale.id,invoiceNumber:sale.invoice_number||sale.invoiceNumber,total:sale.total}).then(result=>console.log('[FCM] Sale push result:',result)).catch(error=>console.error('[FCM] Sale push dispatch failed:',error?.message||error));return sendJson(res,201,{ok:true,data:sale});}
+if(req.method==='POST'&&path==='/api/sales'){const u=await requirePermission(req,'sales.create');const body=await json(req);body.userId=u.id;const sale=await createSale(body);if(licensed('phone'))void sendSalePush({saleId:sale.id,invoiceNumber:sale.invoice_number||sale.invoiceNumber,total:sale.total}).then(result=>console.log('[FCM] Sale push result:',result)).catch(error=>console.error('[FCM] Sale push dispatch failed:',error?.message||error));return sendJson(res,201,{ok:true,data:sale});}
 m=routeMatch(path,'/api/sales/:id');if(req.method==='PATCH'&&m){const u=await requirePermission(req,'sales.update');const body=await json(req);body.userId=u.id;return sendJson(res,200,{ok:true,data:await updateSale(m.id,body)});}
 m=routeMatch(path,'/api/sales/:id/cancel');if(req.method==='POST'&&m){const u=await requirePermission(req,'sales.cancel');return sendJson(res,200,{ok:true,data:await cancelSale(m.id,{...(await json(req)),userId:u.id})});}
 m=routeMatch(path,'/api/sales/:id/return');
@@ -249,6 +252,10 @@ if(req.method==='GET'&&path==='/api/reports/expense-summary'){await requirePermi
 if(req.method==='GET'&&path==='/api/reports/debtors'){await requirePermission(req,'reports.view');return sendJson(res,200,{ok:true,data:await debtorSummary(Number(url.searchParams.get('limit')||10))});}
 if(req.method==='GET'&&path==='/api/reports/stagnant-products'){await requirePermission(req,'reports.view');return sendJson(res,200,{ok:true,data:await stagnantProducts({days:url.searchParams.get('days')||undefined,limit:url.searchParams.get('limit')||50})});}
 if(req.method==='GET'&&path==='/api/backup'){await requirePermission(req,'backup.manage');return sendJson(res,200,{ok:true,data:await getBackupInfo()});}
+if(req.method==='POST'&&path==='/api/backup/cloud'){
+  await requirePermission(req,'backup.manage');
+  return sendJson(res,200,{ok:true,data:await cloudBackup(await json(req))});
+}
 if(req.method==='POST'&&path==='/api/backup/create'){await requirePermission(req,'backup.manage');return sendJson(res,201,{ok:true,data:await createBackup()});}
 if(req.method==='POST'&&path==='/api/backup/restore'){await requirePermission(req,'backup.manage');const b=await json(req);return sendJson(res,200,{ok:true,data:await restoreBackup(b.filename)});}
 if(req.method==='POST'&&path==='/api/backup/verify'){await requirePermission(req,'backup.manage');const b=await json(req);return sendJson(res,200,{ok:true,data:await verifyBackupRestore(b.filename)});}
@@ -412,7 +419,7 @@ if(req.method==='POST'&&path==='/api/users'){await requirePermission(req,'users.
 m=routeMatch(path,'/api/users/:id/roles');if(req.method==='POST'&&m){await requirePermission(req,'permissions.manage');const result=await setUserRoles(m.id,(await json(req)).roles||[]);void syncCloudAccounts().catch(error=>console.error('[cloud-auth] account sync failed:',error.message));return sendJson(res,200,{ok:true,data:result});}
 return sendError(res,404,'المسار غير موجود.');}catch(e){console.error(`[api][${req.requestId}] ${e?.stack||e}`);const pub=publicError(e);return sendError(res,pub.status,pub.message);}});}
 await ensureAdmin();
-void syncCloudAccounts().then(result=>{if(result?.synced!==undefined)console.log('[cloud-auth] synchronized '+result.synced+' accounts');return syncCloudEventsFromRelay();}).then(result=>{if(result?.applied)console.log('[cloud-sync] applied '+result.applied+' mobile events');return syncCloudStoreSnapshot();}).then(result=>{if(result?.synced)console.log('[cloud-sync] initial snapshot synchronized',result.counts);}).catch(error=>console.error('[cloud-auth] startup cloud sync failed:',error.message));
+if(licensed('phone'))void syncCloudAccounts().then(result=>{if(result?.synced!==undefined)console.log('[cloud-auth] synchronized '+result.synced+' accounts');return syncCloudEventsFromRelay();}).then(result=>{if(result?.applied)console.log('[cloud-sync] applied '+result.applied+' mobile events');return syncCloudStoreSnapshot();}).then(result=>{if(result?.synced)console.log('[cloud-sync] initial snapshot synchronized',result.counts);}).catch(error=>console.error('[cloud-auth] startup cloud sync failed:',error.message));
 const server=tlsEnabled
   ? https.createServer({key:fs.readFileSync(tlsKeyFile),cert:fs.readFileSync(tlsCertFile)},handler)
   : http.createServer(handler);
@@ -447,6 +454,7 @@ function recordSyncMonitor(entry){
 let cloudSyncBusy=false;
 let lastAccountSyncAt=0;
 async function runCloudSync(){
+  if(!licensed('phone'))return;
   if(cloudSyncBusy)return;
   cloudSyncBusy=true;
   const startedAt=Date.now();

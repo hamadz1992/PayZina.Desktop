@@ -1,3 +1,4 @@
+import {desktopBackup} from "./desktop-backup.mjs";
 import { desktopLicenses } from "./desktop-licenses.mjs";
 import { createServer } from "node:http";
 import { createCipheriv, createDecipheriv, createHash, createHmac, publicEncrypt, randomBytes, randomInt, scryptSync, timingSafeEqual, constants } from "node:crypto";
@@ -551,6 +552,10 @@ export function createAppServer() {
       const session = validSession(cookies[COOKIE], sessionSecret, username);
 
       if (req.method === "GET" && path === "/api/health") return sendJson(res, 200, { ok: true });
+      if (["PUT","GET"].includes(req.method) && path === "/api/desktop-license/backup") {
+        if(!rateLimit("backup:"+clientIp(req),20))return sendJson(res,429,{error:"حاول لاحقًا."});
+        return await desktopBackup(req,res,licenseService().publicKey,sendJson);
+      }
       if (req.method === "GET" && path === "/api/desktop-license/info") {
         return sendJson(res,200,{contact:process.env.PZ_DESKTOP_CONTACT || "", publicKey:licenseService().publicKey});
       }

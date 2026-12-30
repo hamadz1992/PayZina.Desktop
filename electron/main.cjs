@@ -143,6 +143,10 @@ process.on('uncaughtExceptionMonitor', (error, origin) => {
   reportDesktopError('uncaught_exception_' + String(origin || 'unknown'), error);
 });
 const isDev = !app.isPackaged;
+const licenseRequired = app.isPackaged && process.platform === 'win32';
+const licenseDirectory = app.getPath('userData');
+const licensing = require('./licensing.cjs').createLicensing(licenseDirectory,licenseRequired);
+let desktopActive = !licenseRequired;
 let appCloseApproved = false;
 // Main and POS windows use the same in-header caption controls.
 const desktopTitleBar = process.platform === 'darwin' ? {} : {
@@ -234,6 +238,7 @@ function isTrustedRendererIpc(event) {
 }
 
 function isTrustedAuthIpc(event) {
+  if (!desktopActive) return false;
   try {
     const sender = event?.sender;
     if (!sender || sender.isDestroyed()) return false;
@@ -478,7 +483,7 @@ function getCloudInstallationSecret() {
 }
 
 async function startApiServer() {
-  if (apiStarting || apiProcess) return;
+  if (!desktopActive || apiStarting || apiProcess) return;
   apiStarting = true;
   try {
     const script = apiScriptPath();
@@ -486,6 +491,7 @@ async function startApiServer() {
     const apiRoot = path.dirname(path.dirname(script));
    const env = {
   ...process.env,
+  PZ_LICENSE_DIRECTORY: licenseRequired ? licenseDirectory : '',
   HOST: '127.0.0.1',
   PORT: String(process.env.PORT || 8787),
   BAZAAR_CLOUD_INSTALLATION_SECRET: getCloudInstallationSecret(),
@@ -661,7 +667,7 @@ function openExternalUrl(rawUrl) {
 
 function installWindowSecurityPolicy(contents) {
   contents.on('did-create-window', (childWindow, details = {}) => {
-    if (!isTrustedIpcSource(details.url, true)) {
+    if (!desktopActive || !isTrustedIpcSource(details.url, true)) {
       childWindow.close();
       return;
     }
@@ -688,6 +694,7 @@ function installWindowSecurityPolicy(contents) {
     let parsed;
     try { parsed = new URL(url); } catch { return { action: 'deny' }; }
     const isPosWindow = isTrustedBazaarUrl(url) && parsed.searchParams.get('pos') === '1';
+    if (isPosWindow && !desktopActive) return { action: 'deny' };
     if (isPosWindow) {
       return {
         action: 'allow',
@@ -754,7 +761,7 @@ function createWindow() {
   };
 
   win.on('close', (event) => {
-    if (win !== mainWindow || appCloseApproved) {
+    if (!desktopActive || win !== mainWindow || appCloseApproved) {
       if (win === mainWindow || !mainWindow) appCloseApproved = true;
       return;
     }
@@ -823,7 +830,7 @@ ipcMain.handle('desktop:set-auth-token', async (event, token) => {
   }
 });
 ipcMain.handle('desktop:update-check', async (event) => {
-  if (!isTrustedMainIpc(event)) return { ok: false, error: 'Untrusted renderer' };
+  if (!desktopActive || !isTrustedMainIpc(event)) return { ok: false, error: 'Untrusted renderer' };
   return checkForUpdates({ silent: false, token: authToken });
 });
 ipcMain.handle('desktop:update-versions', async (event) => {
@@ -831,7 +838,7 @@ ipcMain.handle('desktop:update-versions', async (event) => {
   return listPreviousVersions();
 });
 ipcMain.handle('desktop:rollback-version', async (event, version) => {
-  if (!isTrustedMainIpc(event)) return { ok: false, error: 'Untrusted renderer' };
+  if (!desktopActive || !isTrustedMainIpc(event)) return { ok: false, error: 'Untrusted renderer' };
   if (typeof version !== 'string' || version.length > 100 || !/^[A-Za-z0-9._-]+$/.test(version)) {
     return { ok: false, error: 'Invalid version identifier' };
   }
@@ -1090,7 +1097,7 @@ const height = Math.max(
 });
 
 ipcMain.handle('desktop:save-pdf', async (event, payload = {}) => {
-  if (!isTrustedMainIpc(event)) return { ok: false, error: 'Untrusted renderer' };
+  if (!desktopActive || !isTrustedMainIpc(event)) return { ok: false, error: 'Untrusted renderer' };
   if (!payload || typeof payload !== 'object' || typeof payload.html !== 'string' || !payload.html.trim() || payload.html.length > 10_000_000) {
     return { ok: false, error: 'محتوى ملف PDF غير صالح.' };
   }
@@ -1164,16 +1171,33 @@ app.on('web-contents-created', (_event, contents) => {
   installWindowSecurityPolicy(contents);
 });
 
-app.whenReady().then(async () => {
-  authToken = loadEncryptedAuthToken();
+function startLicensedServices(){
   ensureProductionEnv();
+  authToken = loadEncryptedAuthToken();
   configureWindowsStartup();
-  installProductionCSP();
-  createWindow();
+  desktopActive = true;
   void flushDesktopErrorQueue();
-  // Do not block the first window on the local API startup/health check.
-  // The API starts in the background while the UI becomes interactive.
   setImmediate(() => startApiServer().catch(logApiStartupError));
+}
+
+ipcMain.handle('license:status', event => {
+  if(!isTrustedMainIpc(event) && !isTrustedAuthIpc(event)) return null;
+  const state=licensing.status();
+  if(state.active.desktop && !desktopActive) startLicensedServices();
+  return state;
+});
+ipcMain.handle('license:contact', event => isTrustedMainIpc(event) ? licensing.contact() : '');
+ipcMain.handle('license:activate', async (event,product,serial) => {
+  if(!isTrustedMainIpc(event)) return null;
+  const state=await licensing.activate(product,serial);
+  if(state.active?.desktop && !desktopActive) startLicensedServices();
+  return state;
+});
+
+app.whenReady().then(async () => {
+  installProductionCSP();
+  if(licensing.status().active.desktop) startLicensedServices();
+  createWindow();
 });
 
 app.on('before-quit', () => { disposeThermalRenderer(); });

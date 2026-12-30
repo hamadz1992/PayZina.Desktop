@@ -288,3 +288,9 @@
 @media(max-width:480px){
   .backupActions .saveBackup{flex:1;justify-content:center;}
 }
+
+.encryptedBackup {margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.encryptedBackup > :not(label) {grid-column:1/-1;margin:0}
+.encryptedBackup label {display:grid;gap:5px}
+.encryptedBackup input {min-width:0;padding:8px;border-radius:8px;border:1px solid var(--ui-edge)}
+@media(max-width:700px){.encryptedBackup {grid-template-columns:1fr}}

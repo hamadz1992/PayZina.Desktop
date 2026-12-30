@@ -45,7 +45,7 @@ test('production Electron CSP is strict and does not allow eval', () => {
 
 test('HomeCard does not receive key through props spread', () => {
   const ui = fs.readFileSync(path.join(root, 'src/main.jsx'), 'utf8');
-  assert.match(ui, /homeCards\.map\(\(\{key:cardKey,\.\.\.card\}\)=>/);
+  assert.match(ui, /homeCards(?:\.slice\([^)]*\))?\.map\(\(\{key:cardKey,\.\.\.card\}\)=>/);
   assert.doesNotMatch(ui, /HomeCard key=\{card\.key\} \{\.\.\.card\}/);
 });
 

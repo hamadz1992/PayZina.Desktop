@@ -1,0 +1,19 @@
+.activationStage {display:grid;place-items:center;box-sizing:border-box;min-height:100%;padding:16px;background:radial-gradient(ellipse at bottom left,#8b51ce24,transparent 62%),var(--ui-canvas);color:var(--ui-text)}
+#root>.activationStage {height:100vh;overflow:auto}
+.customCaption #root>.activationStage {margin-top:42px;height:calc(100vh - 42px)}
+.activationForm {display:grid;gap:10px;width:min(100%,520px);margin:auto;min-width:0;padding:24px 30px;border-radius:20px;background:var(--ui-paper);border:1px solid var(--ui-edge);box-shadow:0 15px 50px #26104e18;box-sizing:border-box;color:var(--ui-text)}
+.activationForm>svg {color:var(--ui-link);justify-self:center}
+.activationForm :is(h2,p) {margin:0;text-align:center}
+.activationForm :is(p,small) {font-size:14px;line-height:1.6;color:var(--ui-muted)}
+.activationForm bdi {display:block;user-select:text;color:var(--ui-link);font-weight:700}
+.activationForm label {font-weight:700;font-size:14px}
+.activationForm :is(input,textarea) {box-sizing:border-box;min-width:0;width:100%;font:14px/1.6 monospace;padding:10px;border-radius:9px;border:1px solid var(--ui-edge);background:var(--ui-field);color:var(--ui-text)}
+.deviceCodeLine,.licenseRow,.licenseRow span,.activationForm button {display:flex;align-items:center;gap:10px}
+.activationForm button,.licenseRow button {border:0;border-radius:9px;justify-content:center;padding:10px 14px;cursor:pointer;font:inherit;font-weight:700;background:var(--ui-soft);color:var(--ui-link)}
+.activationForm button[type=submit]{color:white;background:linear-gradient(115deg,#542787,#7840b7)}
+.activationForm button:disabled{opacity:.65;cursor:default}
+.activationForm strong {color:var(--ui-link);font-size:14px}
+.licenseSettings {display:grid;gap:10px}
+.licenseRow {padding:14px;border:1px solid var(--ui-edge);border-radius:12px;flex-wrap:wrap}
+.licenseRow b {margin-inline-end:auto}
+.licenseRow span {color:var(--ui-green)!important}

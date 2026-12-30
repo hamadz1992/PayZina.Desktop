@@ -1,3 +1,4 @@
+import {LicenseGate} from "./Activation.jsx";
 import "./goods-theme.css";
 import { Moon as HomeMoon, Sun as HomeSun, ChevronRight as ReturnArrow, ShoppingBag as BrandBag, FileBarChart as ReportsIcon } from "lucide-react";
 import "./hub.css";
@@ -41,7 +42,7 @@ function openPOS(){const url=new URL(window.location.href);url.searchParams.set(
 import { useAppearance, useDisplayPreference } from "./useAppearance.js";
 import "./appearance.css";
 function HomeCard({label,Icon,onClick,accent=false,description,className=""}){return <button type="button" className={`hubCard${accent?' hubCardAccent':''} ${className}`.trim()} onClick={onClick}><span className="hubCardIcon"><Icon size={28}/></span><span className="hubCardText"><strong>{label}</strong>{description&&<small>{description}</small>}</span><span className="hubCardArrow"><ChevronLeft size={18}/></span></button>}
-function renderView(view){switch(view){case"dashboard":return <Dashboard/>;case"products":return <ProductsView/>;case"add-product":return <ProductsView autoOpen/>;case"categories":case"units":return <CatalogView/>;case"barcode":return <BarcodeView/>;case"excel-import":return <ExcelImportView/>;case"inventory":return <InventoryView/>;case"inventory-movements":return <InventoryMovementsView/>;case"inventory-history":return <InventoryHistoryView/>;case"stocktake":return <InventoryCountView/>;case"sales":return <SalesView/>;case"customers":return <CustomersView/>;case"reports":return <ReportsView/>;case"zakat":return <ZakatView/>;case"print":return <PrinterManager/>;case"backup":return <BackupView/>;case"diagnostics":return <DiagnosticsView/>;case"users-permissions":return <UsersPermissionsView/>;case"cloud-devices":return <CloudDevicesView/>;case"expenses":return <ExpensesView/>;default:return <Placeholder title={homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label||"القسم"}/>}}
+function renderView(view){switch(view){case"dashboard":return <Dashboard/>;case"products":return <ProductsView/>;case"add-product":return <ProductsView autoOpen/>;case"categories":case"units":return <CatalogView/>;case"barcode":return <BarcodeView/>;case"excel-import":return <ExcelImportView/>;case"inventory":return <InventoryView/>;case"inventory-movements":return <InventoryMovementsView/>;case"inventory-history":return <InventoryHistoryView/>;case"stocktake":return <InventoryCountView/>;case"sales":return <SalesView/>;case"customers":return <CustomersView/>;case"reports":return <ReportsView/>;case"zakat":return <ZakatView/>;case"print":return <PrinterManager/>;case"backup":return <BackupView/>;case"diagnostics":return <DiagnosticsView/>;case"users-permissions":return <UsersPermissionsView/>;case"cloud-devices":return <LicenseGate product="phone"><CloudDevicesView/></LicenseGate>;case"expenses":return <ExpensesView/>;default:return <Placeholder title={homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label||"القسم"}/>}}
 const storeKey = "payzina.storeName:" + (import.meta.env.VITE_API_URL || "desktop");
 function useStoreName(canLoad){
   const [name,setName]=useDisplayPreference(storeKey,"");
@@ -180,5 +181,5 @@ function CaptionControls(){
   </div>;
 }
 if (customCaption) document.documentElement.classList.add("customCaption");
-createRoot(document.getElementById("root")).render(<><App/><StockShortageAlert/></>);
+createRoot(document.getElementById("root")).render(<LicenseGate product="desktop" bar={<WindowBar title="تفعيل البرنامج"/>}><App/><StockShortageAlert/></LicenseGate>);
 import("./barcode-input-fix.js");

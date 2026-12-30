@@ -1,3 +1,4 @@
+import {licensed} from "./licensed-features.mjs";
 import { latestPhoneSeenAt } from './watchdog-core.mjs';
 import { processBackupQueue } from './mobile-backup-queue.mjs';
 import { createBackup, getBackupDir } from './backup.mjs';
@@ -48,6 +49,7 @@ async function persistCloudCopy(copy) {
   await cloudCopyCache.save(copy);
 }
 function cloudConfig() {
+  if (!licensed('phone')) return null;
   const baseUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const legacySecret = String(process.env.PAYZINA_CLOUD_SYNC_SECRET || process.env.BAZAAR_CLOUD_SYNC_SECRET || '');
   const installationSecret = String(process.env.BAZAAR_CLOUD_INSTALLATION_SECRET || '');
