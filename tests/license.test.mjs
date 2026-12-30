@@ -55,6 +55,8 @@ test('online activation stores a signed license and restarts offline',async t=>{
   assert.ok((await app.activate('phone',phone)).error);
   const online=await serviceInstance.issue({kind:'online',product:'desktop'});
   assert.ok((await app.activate('desktop',online)).active.desktop);
+  assert.ok((await app.activate("desktop",phone)).error);
+  assert.ok(app.status().active.desktop);
   const restarted=createLicensing(dir,true,{open,request:()=>{throw Error('offline')}});
   assert.deepEqual(restarted.status().active,{desktop:true,backup:false,phone:false});
   assert.ok((await restarted.activate('phone',phone)).active.phone);

@@ -1,6 +1,6 @@
 import {LicenseSettings} from "./Activation.jsx";
 import React,{useEffect,useState} from 'react';
-import {Settings,Store,ReceiptText,Save,RefreshCw,History,RotateCcw,Warehouse,Monitor,MapPin} from 'lucide-react';
+import {Settings,Store,ReceiptText,Save,RefreshCw,History,RotateCcw,Warehouse,Monitor,MapPin,KeyRound} from 'lucide-react';
 import './settings.css';
 import BackupView from './BackupView.jsx';
 import {api,apiEnabled} from './api-client.js';
@@ -251,7 +251,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
       <button type="button" className={activeSection==='updates'?'active':''} aria-current={activeSection==='updates'?'page':undefined} onClick={()=>setActiveSection('updates')}>تحديث البرنامج</button>
       <button type="button" className={activeSection==='stagnant'?'active':''} aria-current={activeSection==='stagnant'?'page':undefined} onClick={()=>setActiveSection('stagnant')}>المخزون الراكد</button>
       <button type="button" className={activeSection==='backup'?'active':''} aria-current={activeSection==='backup'?'page':undefined} onClick={()=>setActiveSection('backup')}>النسخ الاحتياطي</button>
-      {window.desktopAPI?.licenseStatus&&<button type="button" className={activeSection==='licenses'?'active':''} onClick={()=>setActiveSection('licenses')}>التراخيص</button>}
+      {window.desktopAPI&&<button type="button" className={activeSection==='licenses'?'active':''} aria-current={activeSection==='licenses'?'page':undefined} onClick={()=>setActiveSection('licenses')}><KeyRound size={17}/> التفعيلات</button>}
     </nav>
     {activeSection==='licenses'&&<LicenseSettings/>}
 

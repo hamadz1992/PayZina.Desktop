@@ -23,7 +23,6 @@ function createLicensing(directory,required,{open=windowsLicenses,request=fetch}
     const current=status();
     if(current.error)return current;
     if(product!=='desktop'&&!current.active.desktop)return {error:'فعّل البرنامج أولًا.'};
-    if(current.active[product])return current;
     busy=true;
     try {
       let serial=input.trim();
