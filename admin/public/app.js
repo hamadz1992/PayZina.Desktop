@@ -148,21 +148,86 @@ async function showStorage(panel){
     const gb=data.total/1e9;
     const used=gb>=1?gb.toFixed(2)+' GB':(data.total/1e6).toFixed(2)+' MB';
     panel.dataset.level=gb>=8?'danger':gb>=7?'warning':'normal';
-    panel.innerHTML='<strong>النسخ السحابية · R2</strong><span>'+data.count+' نسخة</span>'+
+    panel.innerHTML=icon('cloud')+'<strong>النسخ السحابية · R2</strong><span>'+data.count+' نسخة</span>'+
       '<progress aria-label="المساحة المستخدمة من حد الرفع" max="9000000000" value="'+data.total+'"></progress>'+
       '<bdi dir="ltr">'+used+' / 9 GB</bdi><span></span>';
     panel.lastElementChild.textContent=gb>=9?'توقف الرفع عند حد الأمان':gb>=8?'اقترب التخزين من حد الإيقاف':gb>=7?'راجع المساحة المتبقية':'حد الرفع للحاوية';
   }catch{panel.textContent='تعذّر قراءة مساحة R2 حاليًا';}
 }
 
+const symbols = {
+  shop:"M3 10v11h18V10 M2 10l2-7h16l2 7q-2 5-5 0-2 5-5 0-2 5-5 0-3 5-5 0 M9 21v-6h6v6",
+  active:"M21 11a9 9 0 1 1-6-7.5 M8 11l4 4L22 4",
+  devices:"M12 16H3V4h17v3M9 16v4m-4 0h7 M15 10h7v11h-7z M18 18h1",
+  link:"M10 14l4-4 M9 8l3-3a5 5 0 0 1 7 7l-3 3 M15 16l-3 3a5 5 0 0 1-7-7l3-3",
+  grid:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  key:"M10 14a6 6 0 1 1 4 1L8 21H3v-4l2-2h3v-2z M16 8h.1",
+  exit:"M10 4H3v16h7m-1-8h12m-5-5 5 5-5 5",
+  refresh:"M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 4 8m-1 6a9 9 0 0 0 17 2",
+  cloud:"M8 19H6a5 5 0 0 1-1-10 7 7 0 0 1 14 1 4.5 4.5 0 0 1-1 9h-2 M12 21V11m-4 4 4-4 4 4",
+  search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
+  arrow:"M15 6l-6 6 6 6"
+};
+const icon = name => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="${symbols[name]}"/></svg>`;
+function boardDate(value) {
+  if (!value) return 'لم يُسجّل';
+  const d=new Date(value);
+  return `<bdi dir="ltr">${d.toLocaleDateString('en-GB').replaceAll('/','-')}</bdi> <small>${d.toLocaleTimeString('ar-DZ',{hour:'2-digit',minute:'2-digit'})}</small>`;
+}
+function boardCard(symbol,label,value) {
+  return `<article class="pz-${symbol}"><div>${label}<strong>${fmt(value)}</strong></div><i>${icon(symbol)}</i></article>`;
+}
+function boardRow(s) {
+  return `<tr class="clickable" data-id="${esc(s.store_id)}">
+    <td><button class="pz-name"><i>${icon('shop')}</i><span>${esc(s.display_name||s.store_key||"متجر بلا اسم")}
+      <small dir="ltr" title="${esc(s.store_id)}">${esc(s.store_id.slice(0,13))}…</small></span></button></td>
+    <td><span class="pz-state ${esc(s.status)}">${esc(statusText(s.status))}</span></td>
+    <td>${fmt(s.usersCount)}</td><td>${fmt(s.devicesCount)}</td>
+    <td>${fmt(s.metrics.products)}</td><td>${fmt(s.metrics.customers)}</td>
+    <td>${boardDate(s.lastPhoneSeenAt)}</td><td>${boardDate(s.updated_at)}</td><td>${icon('arrow')}</td>
+  </tr>`;
+}
+
 async function renderDashboard() {
+  const filters = ['search','status','sort'].map(id=>document.querySelector('.pz-board #'+id)?.value);
   if (refreshTimer) clearInterval(refreshTimer);
   app.innerHTML='<div class="loading-screen">جارٍ جلب بيانات المتاجر...</div>';
   try {
     const data=await api("/api/stores"); const stores=data.stores||[];
     const devices=stores.reduce((n,s)=>n+s.devicesCount,0);
     const active=stores.filter(s=>s.status==="active").length;
-    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="licenses" class="ghost">سيريالات الكمبيوتر</button><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><button class="ghost" id="directoryBtn">إدارة التراخيص والعملاء</button><section id="r2-usage" role="status">جارٍ قراءة مساحة R2…</section><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
+    app.innerHTML=`<div class="pz-board">
+      <header><nav>
+        <a href="/" class="pz-brand"><b>PZ</b>PayZina</a>
+        <a href="/" aria-current="page">${icon('grid')} لوحة التحكم</a>
+        <button id="directoryBtn">${icon('key')} إدارة التراخيص والعملاء</button>
+        <span class="pz-state active">متصل</span>
+        <button id="logout">${icon('exit')} خروج</button>
+      </nav></header>
+      <main>
+        <div class="pz-head">
+          <div><h1>المتاجر المسجلة</h1>آخر تحديث &nbsp; ${boardDate(data.generatedAt)}</div>
+          <button id="refresh">${icon('refresh')} تحديث البيانات</button>
+          <button id="licenses">${icon('key')} سيريالات الكمبيوتر</button>
+        </div>
+        <section class="pz-stats">
+          ${boardCard('shop','إجمالي المتاجر',stores.length)}
+          ${boardCard('active','المتاجر النشطة',active)}
+          ${boardCard('devices','الأجهزة المسجلة',devices)}
+          ${boardCard('link','متاجر مرتبطة بأجهزة',stores.filter(s=>s.devicesCount>0).length)}
+        </section>
+        <section id="r2-usage" role="status">جارٍ قراءة مساحة R2…</section>
+        <section class="pz-list">
+          <div class="pz-tools">
+            <h2>دليل المتاجر</h2><span id="result-count"></span>
+            <label>${icon('search')}<input type="search" id="search" aria-label="بحث عن متجر" placeholder="ابحث باسم المتجر أو معرّفه"></label>
+            <select id="status" aria-label="الحالة"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select>
+            <select id="sort" aria-label="ترتيب المتاجر"><option value="updated">الأحدث تحديثًا</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select>
+          </div>
+          <div class="pz-scroll"><table><thead><tr><th>المتجر ومعرّفه</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>المنتجات*</th><th>العملاء*</th><th>آخر اتصال للهاتف</th><th>آخر تحديث</th><th></th></tr></thead><tbody id="stores-body"></tbody></table></div>
+          <footer>* أعداد المنتجات والعملاء من آخر نسخة سحابية وقد تختلف عن البيانات المحلية.</footer>
+        </section>
+      </main></div>`;
     showStorage(document.getElementById("r2-usage"));
     bindShell(()=>renderDashboard());
     document.getElementById("licenses").onclick = openLicenseIssuer;
@@ -172,13 +237,14 @@ async function renderDashboard() {
       const q=document.getElementById("search").value.toLowerCase(), st=document.getElementById("status").value, sort=document.getElementById("sort").value;
       const list=stores.filter(s=>(`${s.display_name||""} ${s.store_key||""} ${s.store_id}`).toLowerCase().includes(q)&&(st==="all"||s.status===st));
       list.sort((a,b)=>sort==="name"?(a.display_name||"").localeCompare(b.display_name||"","ar"):sort==="products"?(b.metrics.products||0)-(a.metrics.products||0):new Date(b.updated_at||0)-new Date(a.updated_at||0));
-      document.getElementById("result-count").textContent=`${fmt(list.length)} متجر`;
-      body.innerHTML=list.map(s=>`<tr class="clickable" data-id="${esc(s.store_id)}"><td><b>${esc(s.display_name||s.store_key||"متجر بلا اسم")}</b></td><td><code>${esc(s.store_id.slice(0,13))}…</code></td><td><span class="status ${esc(s.status)}">${esc(statusText(s.status))}</span></td><td>${fmt(s.usersCount)}</td><td>${fmt(s.devicesCount)}</td><td>${fmt(s.metrics.products)}</td><td>${fmt(s.metrics.customers)}</td><td>${dt(s.lastPhoneSeenAt)}</td><td>${dt(s.updated_at)}</td></tr>`).join("");
+      document.getElementById("result-count").textContent=fmt(list.length);
+      body.innerHTML=list.map(boardRow).join("") || '<tr><td colspan="9">لا توجد متاجر مطابقة.</td></tr>';
       body.querySelectorAll("tr[data-id]").forEach(row=>row.addEventListener("click",()=>renderDetail(row.dataset.id)));
     };
+    ["search","status","sort"].forEach((id,i)=>{if(filters[i]!=null)document.getElementById(id).value=filters[i];});
     ["search","status","sort"].forEach(id=>document.getElementById(id).addEventListener(id==="search"?"input":"change",draw));
     draw();
-    refreshTimer=setInterval(()=>{if(document.querySelector(".app-shell") && !document.querySelector(".connections-page, .licenseIssuer"))renderDashboard();},60000);
+    refreshTimer=setInterval(()=>{if(document.querySelector(".pz-board") && !document.querySelector(".pz-board input:focus, .pz-board select:focus, dialog[open]") && !document.querySelector(".connections-page, .licenseIssuer"))renderDashboard();},60000);
   } catch(error) {
     if(error.code === "MFA_SETUP_REQUIRED") return renderMfaSetup();
     renderLogin(error.message);

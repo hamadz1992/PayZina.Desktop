@@ -595,3 +595,92 @@ dialog.directory{width:min(920px,96vw);max-height:90vh;padding:22px;line-height:
 .directory [hidden]{display:none!important}
 @media(max-width:720px){.directory #profile,.directory button.device{grid-template-columns:1fr}.directory h2{font-size:16px}dialog.directory{padding:12px}}
 .directory .installationInfo{padding:14px 16px;margin:12px 0;background:#edf9f6;border-radius:12px;color:#15574c;overflow-wrap:anywhere}.installationInfo button{margin-inline-start:12px}
+
+/* Store overview */
+@font-face{font-family:Cairo;src:url(/cairo-arabic-wght-normal.woff2);font-weight:200 1000;font-display:swap}
+@font-face{font-family:Cairo;src:url(/cairo-latin-wght-normal.woff2);font-weight:200 1000;font-display:swap;unicode-range:U+0000-00FF}
+.pz-board{--ink:#20233e;--violet:#6441dc;--line:#e5e6ef;background:#f6f7fc;color:var(--ink);font:600 14px/1.6 Cairo,Arial,sans-serif;min-height:100vh;padding-bottom:30px}
+.pz-board header{background:white;border-bottom:1px solid var(--line)}
+.pz-board :is(nav,main){width:min(1320px,93%);margin:auto}
+.pz-board :is(nav,a,button,i),.pz-head,.pz-tools,.pz-tools label,.pz-state{display:flex;align-items:center;gap:9px}
+.pz-board nav{min-height:74px;gap:18px}
+.pz-board :is(button,a,input,select){font:inherit;color:inherit;border:0;background:none;padding:9px 14px;border-radius:10px;text-decoration:none;width:auto;margin:0}
+.pz-board :is(button,a):hover,.pz-board [aria-current]{background:#f1efff;color:var(--violet)}
+.pz-board a.pz-brand{font-size:23px;font-weight:900;padding:0;margin-left:22px;letter-spacing:-.6px}
+.pz-brand b,.pz-board #licenses{background:linear-gradient(120deg,#7954ef,#5330c7);color:white;box-shadow:0 4px 10px #552ed522}
+.pz-brand b{border-radius:13px 13px 4px;font:900 italic 19px/40px Arial;letter-spacing:-2px;width:40px;text-align:center}
+.pz-board #licenses:hover{filter:brightness(1.1)}
+.pz-state{display:inline-flex;background:#f0f1f6;color:#626983;padding:4px 12px;font-size:12px;gap:7px;border-radius:30px;font-weight:700}
+.pz-state:before{content:"";width:7px;height:7px;border-radius:100%;background:currentColor}
+.pz-state.active{color:#087a59;background:#e0f8ee}
+.pz-state.pending{color:#955401;background:#fff4db}
+nav .pz-state{margin-right:auto}
+.pz-board #logout{color:#a44459}
+.pz-head{margin:26px 0 19px}
+.pz-head>div{margin-left:auto;font-size:12px;color:#646c86}
+.pz-board :is(h1,h2){color:var(--ink);font-weight:800;font-size:27px;margin:0}
+.pz-board h2{font-size:19px}
+.pz-board small{font-size:12px}
+.pz-board #refresh,.pz-board :is(select,input){border:1px solid #dedfec;background:white}
+.pz-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pz-stats article,.pz-list,.pz-board #r2-usage{border:1px solid var(--line);background:white;border-radius:18px;box-shadow:0 5px 14px #28215005}
+.pz-stats article{display:flex;align-items:center;justify-content:space-between;padding:20px 23px;color:#555d78;font-weight:700}
+.pz-stats strong{display:block;font-size:34px;font-weight:800;color:var(--ink);line-height:1.3;margin-top:6px}
+.pz-board i{width:52px;height:52px;border-radius:16px;justify-content:center;color:#6645d9;background:#f0ebff}
+.pz-stats svg{width:27px;height:27px}
+.pz-active i{background:#def9ef;color:#04996b}
+.pz-devices i{background:#e7f1ff;color:#3272e2}
+.pz-link i{background:#fff0da;color:#d77c09}
+.pz-stats .pz-shop{background:radial-gradient(circle at 12% 80%,#ffffff10 31%,transparent 31.5% 39%,#ffffff10 39.5% 48%,transparent 48.5%),linear-gradient(110deg,#805bf1,#5834d1);border:none;color:white}
+.pz-shop strong,.pz-shop i{color:white}
+.pz-shop i{background:#ffffff26;border:1px solid #ffffff44}
+.pz-board #r2-usage{margin:16px 0 22px;padding:16px 22px;font-size:13px}
+.pz-board #r2-usage svg{color:var(--violet);width:24px;height:24px}
+.pz-board #r2-usage progress{height:8px;border:0;border-radius:8px;overflow:hidden;margin:0 10px;appearance:none;background:#eeecfa}
+#r2-usage progress::-webkit-progress-bar{background:#eeecfa}
+#r2-usage progress::-webkit-progress-value{background:currentColor}
+#r2-usage[data-level=normal] progress{color:var(--violet)}
+.pz-list{overflow:hidden}
+.pz-tools{padding:18px 22px}
+.pz-tools label{margin-right:auto;position:relative;width:min(28vw,340px)}
+.pz-tools svg{position:absolute;right:12px;color:#78819e}
+.pz-board :is(select,input){font-size:13px;height:40px;padding:5px 10px}
+.pz-board input{width:100%;padding-right:38px;background:#f9faff}
+.pz-board #result-count{background:#eeeaff;color:var(--violet);padding:1px 10px;border-radius:18px}
+.pz-scroll{overflow:auto}
+.pz-board table{width:100%;border-collapse:collapse;min-width:940px}
+.pz-board :is(th,td){font-size:14px;text-align:center;padding:11px 10px;border:0;border-block:1px solid #eeeff6;white-space:nowrap;font-weight:600}
+.pz-board th{font-size:13px;color:#646b85;background:#f7f8fc;font-weight:700}
+.pz-board :is(td,th):first-child{text-align:right;padding-right:22px}
+.pz-board td:last-child{color:#888fa9;padding-left:16px}
+.pz-board .pz-name{padding:0;text-align:right;font-weight:800;white-space:normal;max-width:290px;overflow-wrap:anywhere}
+.pz-name i{width:38px;height:38px;border-radius:11px;flex-shrink:0}
+.pz-board td small{display:block;color:#6b738b;font-weight:500}
+.pz-board tr:hover td{background:#faf9ff}
+.pz-board footer{padding:13px 22px;font-size:12px;color:#646c86}
+@media(max-width:960px){
+ .pz-stats{grid-template-columns:1fr 1fr}
+ .pz-board nav,.pz-tools,.pz-head{flex-wrap:wrap;gap:7px;padding-block:12px}
+ .pz-board nav :is(button,a:not(.pz-brand)){font-size:13px;padding:8px}
+ .pz-tools label{width:100%;order:3}
+ .pz-tools #status{margin-right:auto}
+}
+@media(max-width:740px){
+ .pz-board nav :is([aria-current],#directoryBtn){order:2}
+ .pz-board nav [aria-current]{margin-left:auto}
+ .pz-head>div{width:100%;margin-bottom:6px}
+ .pz-head{margin:6px 0}
+ .pz-board .pz-head button{font-size:12px;padding:9px;justify-content:center;flex:1 auto}
+ .pz-stats{gap:9px}
+ .pz-stats article{padding:12px;font-size:12px;position:relative}
+ .pz-stats strong{font-size:25px}
+ .pz-stats i{position:absolute;bottom:12px;left:12px;width:30px;height:30px;border-radius:10px}
+ .pz-stats svg{width:17px;height:17px}
+ .pz-board #r2-usage{padding:12px;gap:7px}
+ .pz-board #r2-usage progress{flex-basis:100%;margin:5px 0}
+ .pz-tools{padding:14px}
+ .pz-tools #result-count{margin-left:auto}
+ .pz-tools #status{flex-basis:45%}
+ .pz-tools label{order:0}
+ .pz-board select{flex:1}
+}
