@@ -562,3 +562,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .licenseIssuer textarea {height:94px;overflow-wrap:anywhere}
 .licenseIssuer button {padding:10px 16px;background:#6530a4;color:white;border-radius:8px;border:0;cursor:pointer}
 .licenseIssuer #closeIssuer {background:#eee8fa;color:#44216b}
+
+#r2-usage{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 16px;padding:14px 18px;border:1px solid #dce4ef;border-radius:14px;background:white;color:#334766;font-size:14px}
+#r2-usage progress{flex:1 1 140px;max-width:100%;height:12px;accent-color:#087969}
+#r2-usage[data-level=warning]{color:#884600;background:#fff6de}
+#r2-usage[data-level=danger]{color:#991b1b;background:#fff1f2}
+#r2-usage[data-level=warning] progress,#r2-usage[data-level=danger] progress{accent-color:currentColor}

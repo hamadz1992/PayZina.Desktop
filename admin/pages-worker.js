@@ -11,6 +11,17 @@ export default {
     if (origin && origin !== url.origin) return new Response(null,{status:403});
     const headers = new Headers(request.headers);
     headers.set('x-pz-host',url.host);
+    if(url.pathname==='/api/r2-usage'){
+      if(request.method!=='GET')return json({},405);
+      try{
+        const auth=await fetch(base+'/api/me',{headers,redirect:'error'});
+        if(!auth.ok)return json({},403);
+        const session=await auth.json();
+        if(!session.authenticated || !session.mfaEnabled || session.setupRequired)return json({},403);
+        if(!env.BACKUPS)return json({connected:false});
+        return json({connected:true,...await usage(env.BACKUPS)});
+      }catch{return json({},502);}
+    }
     return fetch(base + url.pathname + url.search, {
       method:request.method, headers, body:request.body, redirect:'manual'
     });
@@ -53,13 +64,7 @@ async function backups(request,bucket,url){
   const checksum=request.headers.get('x-pz-sha256');
   if(!/^[0-9a-f]{64}$/.test(checksum))return json({},400);
   // Reserve headroom for concurrent requests. This checks this bucket only.
-  let total=length,cursor;
-  do {
-    const page=await bucket.list({limit:1000,cursor});
-    total=page.objects.reduce((n,o)=>n+o.size,total);
-    if(total>9000000000)return json({},507);
-    cursor=page.truncated?page.cursor:undefined;
-  } while(cursor);
+  if((await usage(bucket)).total+length>9000000000)return json({},507);
   const bytes=await request.arrayBuffer();
   if(bytes.byteLength!==length || new DataView(bytes).getUint32(0)!==0x505a4231)return json({},400);
   const name=prefix+crypto.randomUUID()+'.pzb';
@@ -68,4 +73,17 @@ async function backups(request,bucket,url){
   const expired=(await versions()).slice(3);
   if(expired.length)await bucket.delete(expired.map(o=>o.key));
   return json({ok:true});
+}
+
+async function usage(bucket){
+  let total=0,count=0,cursor;
+  do {
+    const page=await bucket.list({limit:1000,cursor});
+    for(const o of page.objects){
+      total+=o.size;
+      if(o.key.startsWith('v1/') && o.key.endsWith('.pzb'))count++;
+    }
+    cursor=page.truncated?page.cursor:undefined;
+  } while(cursor);
+  return {total,count};
 }

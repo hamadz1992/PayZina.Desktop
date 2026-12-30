@@ -135,6 +135,26 @@ function openLicenseIssuer() {
   dialog.showModal();
 }
 
+async function showStorage(panel){
+  try{
+    const response=await fetch('/api/r2-usage',{cache:'no-store'});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(data.connected===false){
+      panel.textContent='النسخ السحابية · لم تُربط حاوية R2 بعد';
+      return;
+    }
+    if(!Number.isSafeInteger(data.total)||!Number.isSafeInteger(data.count))throw Error();
+    const gb=data.total/1e9;
+    const used=gb>=1?gb.toFixed(2)+' GB':(data.total/1e6).toFixed(2)+' MB';
+    panel.dataset.level=gb>=8?'danger':gb>=7?'warning':'normal';
+    panel.innerHTML='<strong>النسخ السحابية · R2</strong><span>'+data.count+' نسخة</span>'+
+      '<progress aria-label="المساحة المستخدمة من حد الرفع" max="9000000000" value="'+data.total+'"></progress>'+
+      '<bdi dir="ltr">'+used+' / 9 GB</bdi><span></span>';
+    panel.lastElementChild.textContent=gb>=9?'توقف الرفع عند حد الأمان':gb>=8?'اقترب التخزين من حد الإيقاف':gb>=7?'راجع المساحة المتبقية':'حد الرفع للحاوية';
+  }catch{panel.textContent='تعذّر قراءة مساحة R2 حاليًا';}
+}
+
 async function renderDashboard() {
   if (refreshTimer) clearInterval(refreshTimer);
   app.innerHTML='<div class="loading-screen">جارٍ جلب بيانات المتاجر...</div>';
@@ -142,7 +162,8 @@ async function renderDashboard() {
     const data=await api("/api/stores"); const stores=data.stores||[];
     const devices=stores.reduce((n,s)=>n+s.devicesCount,0);
     const active=stores.filter(s=>s.status==="active").length;
-    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="licenses" class="ghost">سيريالات الكمبيوتر</button><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
+    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="licenses" class="ghost">سيريالات الكمبيوتر</button><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><section id="r2-usage" role="status">جارٍ قراءة مساحة R2…</section><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
+    showStorage(document.getElementById("r2-usage"));
     bindShell(()=>renderDashboard());
     document.getElementById("licenses").onclick = openLicenseIssuer;
     const body=document.getElementById("stores-body");

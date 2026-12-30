@@ -51,6 +51,19 @@ test('private R2 retention and encrypted recovery',async()=>{
   const bytes=await encryptBackup(Buffer.from('PGDMP5'),password);
   const before=[...rows.keys()];
   assert.equal((await send({...bucket,put:async()=>{throw Error()}},'',bytes)).status,502);
-  assert.equal((await send({...bucket,list:async()=>({objects:[{size:9000000000}]})},'',bytes)).status,507);
+  assert.equal((await send({...bucket,list:async()=>({objects:[{key:'other',size:9000000000}]})},'',bytes)).status,507);
   assert.deepEqual([...rows.keys()],before);
+});
+
+test('usage requires MFA and totals all pages without disclosing keys',async t=>{
+  const req=new Request('https://test.invalid/api/r2-usage');
+  let verified=false;
+  t.mock.method(globalThis,'fetch',async()=>Response.json({authenticated:true,mfaEnabled:verified}));
+  const BACKUPS={list:async({cursor})=>cursor?
+    {objects:[{key:'other',size:25}]}:
+    {objects:[{key:'v1/private/file.pzb',size:75}],truncated:true,cursor:'next'}};
+  assert.equal((await worker.fetch(req,{BACKUPS})).status,403);
+  verified=true;
+  assert.deepEqual(await (await worker.fetch(req,{})).json(),{connected:false});
+  assert.deepEqual(await (await worker.fetch(req,{BACKUPS})).json(),{connected:true,count:1,total:100});
 });
