@@ -875,7 +875,7 @@ ipcMain.on('desktop:confirm-app-close', (event) => {
   app.quit();
 });
 ipcMain.handle('desktop:caption-action', (event, action) => {
-  if (!isTrustedAuthIpc(event)) return false;
+  if (!isTrustedMainIpc(event)) return false;
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win || win.isDestroyed()) return false;
   if (action === 'minimize') win.minimize();

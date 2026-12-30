@@ -96,7 +96,7 @@ function App(){
   const [auth,setAuth]=useState(false);
   const isPos=new URLSearchParams(window.location.search).get("pos")==="1";
   const storeName=useStoreName(auth || isPos);
-  if(isPos)return <><WindowBar title="نقطة البيع"/><POSView dayMode={!homeDark} toggleTheme={toggleHomeTheme}/></>;
+  if(isPos)return <POSView dayMode={!homeDark} toggleTheme={toggleHomeTheme}/>;
 const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=useState(false),[showDiagnostics,setShowDiagnostics]=useState(false);useEffect(()=>observeAppLayout(),[]);  useEffect(()=>{if(view!=="reports")return; hideAccidentalDashboardPink(); const id=setInterval(hideAccidentalDashboardPink,250); const observer=new MutationObserver(hideAccidentalDashboardPink); observer.observe(document.body,{subtree:true,childList:true,attributes:true}); return()=>{clearInterval(id);observer.disconnect()};},[view]);
   useEffect(()=>{
     const handler=e=>{const key=e?.detail?.key;if(key==="diagnostics"){setShowDiagnostics(true);return}if(key)setView(key)};

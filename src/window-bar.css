@@ -23,7 +23,7 @@
     background:linear-gradient(105deg,#251941,#58338e 50%,#392164);
     border-bottom:1px solid #e5bc76;
   }
-  html.customCaption body #root > :is(.posView,.loginView,.temporaryPasswordScreen) {
+  html.customCaption body #root > :is(.loginView,.temporaryPasswordScreen) {
     margin-top:42px !important;
     height:calc(100vh - 42px) !important;
     min-height:0 !important;
