@@ -2,6 +2,9 @@ const base = 'https://sfkexloenuyjkofkrktl.supabase.co/functions/v1/payzina-admi
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname === '/api/version') {
+      return json({revision:'__BUILD_REVISION__',backupBinding:typeof env.BACKUPS?.list === 'function'});
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     if(url.pathname==='/api/desktop-license/backup'){
       if(request.headers.has('origin'))return new Response(null,{status:403});
