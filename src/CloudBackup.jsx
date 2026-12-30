@@ -15,6 +15,8 @@ export default function CloudBackup({refresh}){
   }
   useEffect(()=>{load();},[]);
   const size=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(2)+' MiB';
+  const used=versions?.reduce((sum,v)=>sum+v.size,0)??0;
+  const capacity=3*48*1024*1024;
   async function submit(event){
     event.preventDefault();
     const form=event.currentTarget;
@@ -37,18 +39,22 @@ export default function CloudBackup({refresh}){
   }
   return <form className="backupCard encryptedBackup" onSubmit={submit}>
     <div className="backupCardHead"><Cloud/><h2>النسخة السحابية المشفّرة</h2></div>
-    <p>تُحفظ آخر 3 نسخ لهذا الجهاز، بحد أقصى 48 ميغابايت لكل نسخة. احتفظ بكلمة التشفير خارج الكمبيوتر، فلن يمكن استعادة النسخة بدونها.</p>
     {error&&<p role="alert">{error}</p>}
-    {versions&&<p>نسخ الجهاز {versions.length} من 3 · المساحة المستخدمة <bdi dir="ltr">{size(versions.reduce((n,v)=>n+v.size,0))}</bdi></p>}
-    {versions?.length>0&&<label className="cloudVersion">اختر النسخة للتنزيل
+    {versions&&<div className="cloudUsage">
+      <span>نسخ الجهاز <b>{versions.length} من 3</b></span>
+      <progress aria-label="مساحة النسخ المستخدمة لهذا الجهاز" value={used} max={capacity}/>
+      <bdi dir="ltr">{size(used)} / 144 MiB</bdi>
+    </div>}
+    <p>تُحفظ آخر 3 نسخ بحدّ 48 ميغابايت للنسخة. احتفظ بكلمة التشفير خارج الجهاز لاستعادة النسخة.</p>
+    {versions?.length>0&&<label className="cloudVersion">نسخة التنزيل
       <select name="version" disabled={busy} key={versions[0].id}>
         {versions.map(v=><option key={v.id} value={v.id}>{new Date(v.date).toLocaleString('ar-DZ')} · {size(v.size)}</option>)}
       </select>
     </label>}
-    <label>كلمة تشفير مستقلة (6 أحرف على الأقل)
+    <label>كلمة التشفير (6 أحرف على الأقل)
       <input name="passphrase" autoComplete="new-password" required type="password" minLength={6} maxLength={128}/>
     </label>
-    <label>تأكيد كلمة التشفير للرفع فقط
+    <label>التأكيد عند الرفع فقط
       <input name="repeat" autoComplete="new-password" type="password" maxLength={128}/>
     </label>
     <div className="backupActions">

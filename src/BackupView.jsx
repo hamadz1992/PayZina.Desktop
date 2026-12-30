@@ -70,6 +70,7 @@ export default function BackupView(){
       </section>
 
 
+      <div className="backupControls">
       <section className="backupCard autoBackup">
         <div className="backupCardHead"><RefreshCw/><div><h2>النسخ التلقائي</h2><strong>اختر التكرار والوقت أو عدة أوقات</strong></div></div>
         <div className="backupSettings">
@@ -83,8 +84,9 @@ export default function BackupView(){
         <small>يمكن اختيار أكثر من وقت في اليوم. يعمل الحفظ تلقائيًا من خدمة الـAPI أثناء تشغيل البرنامج.</small>
         <div className="backupActions"><button className="saveBackup" onClick={saveSchedule} disabled={busy}><Save size={17}/> حفظ الجدولة</button><button className="saveBackup createBackupNow" onClick={createNow} disabled={busy}><Download size={17}/> حفظ نسخة الآن</button></div>
       </section>
+      {cloud&&<CloudBackup refresh={refresh}/>}
+      </div>
     </div>
-    {cloud&&<CloudBackup refresh={refresh}/>}
     {msg&&<div className="backupMessage">{msg}</div>}
   </div>
 }

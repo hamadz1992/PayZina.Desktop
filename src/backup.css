@@ -296,3 +296,26 @@
 @media(max-width:700px){.encryptedBackup {grid-template-columns:1fr}}
 .encryptedBackup .cloudVersion {grid-column:1/-1;min-width:0}
 .cloudVersion select {min-width:0;width:100%;font:inherit;padding:8px;border:1px solid var(--ui-edge);border-radius:8px}
+
+.backupControls{display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.backupControls .backupCard{padding:12px 15px;margin:0}
+.backupControls .backupCardHead{margin:0 0 6px}
+.backupControls .backupCardHead h2{font-size:16px}
+.backupControls .backupActions{margin-top:5px;gap:6px;flex-wrap:wrap}
+.backupControls .backupActions button{padding:5px 10px;min-height:32px;font-size:13px;margin:0}
+.backupControls .encryptedBackup{gap:6px 10px;font-size:12px;line-height:1.55}
+.backupControls .encryptedBackup :is(p,.backupCardHead,.backupActions){margin:0;overflow-wrap:anywhere}
+.backupControls .encryptedBackup label{min-width:0;gap:3px}
+.backupControls .encryptedBackup :is(input,select){width:100%;min-width:0;height:33px;padding:4px 8px;font-size:13px;border:1px solid var(--ui-edge,#dcd8eb);background:var(--ui-input,#fafaff);color:inherit;border-radius:8px}
+.backupControls .cloudVersion{display:flex;align-items:center;gap:10px}
+.cloudVersion select{flex:1}
+.cloudUsage{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.cloudUsage progress{flex:1 1 70px;min-width:0;height:8px;border:0;border-radius:8px;overflow:hidden;appearance:none;background:#e9e3f6}
+.cloudUsage progress::-webkit-progress-bar{background:#e9e3f6}
+.cloudUsage progress::-webkit-progress-value{background:linear-gradient(90deg,#9060df,#6032ac)}
+.cloudUsage progress[value]:not([value="0"])::-webkit-progress-value{min-width:2px}
+@media(min-width:761px){
+ .backupGrid:has(.encryptedBackup) .backupHistoryList{max-height:clamp(270px,calc(100vh - 360px),380px)}
+ .backupControls .backupTimes{max-height:94px;overflow:auto;margin:6px 0}
+ .backupControls .backupSettings{margin:0}
+}
