@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { version as appVersion } from "../package.json";
-import { LogIn, Store, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ShoppingBag, ShieldCheck, Eye, EyeOff, UserRound, LockKeyhole, Sun, Moon } from "lucide-react";
 import { login } from "./api-client.js";
 import "./login.css";
 
-export default function LoginView({ onSuccess, storeName }) {
+export default function LoginView({ onSuccess, storeName, dark, toggleTheme }) {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,24 +19,40 @@ export default function LoginView({ onSuccess, storeName }) {
     catch (err) { setError(err?.message || "تعذر تسجيل الدخول."); }
     finally { setBusy(false); }
   };
+  const [visible, setVisible] = useState(false);
   return <div className="loginView" dir="rtl">
-    <div className="loginBackdropGlow" aria-hidden="true" />
-    <form className="loginCard" onSubmit={submit}>
-      <div className="loginBrand">
-        <div className="loginLogo"><Store size={28}/></div>
-        <span className="loginBrandCaption">نظام إدارة المتجر</span>
-      </div>
-      <h1 dir="auto">{storeName}</h1>
-
-      <p className="loginSubtitle">مرحبًا بك، سجّل الدخول للمتابعة</p>
-      <div className="loginFields">
-        <label>اسم المستخدم<input autoFocus value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" placeholder="أدخل اسم المستخدم"/></label>
-        <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(normalizePin(e.target.value))} inputMode="numeric" pattern="[0-9]{4,15}" maxLength={15} autoComplete="current-password" placeholder="أدخل كلمة المرور"/></label>
-      </div>
-      {error&&<div className="loginError">{error}</div>}
-      <button disabled={busy} type="submit"><LogIn size={18}/>{busy?"جاري الدخول...":"تسجيل الدخول"}</button>
-      <div className="loginSecureNote"><ShieldCheck size={15}/> دخول آمن إلى نظام المتجر</div>
-      <div className="loginVersion">الإصدار {appVersion}</div>
-    </form>
+    <div className="loginShell">
+      <form className="loginCard" onSubmit={submit}>
+        <div className="loginTools">
+          <span><ShoppingBag size={23}/> نظام إدارة المتجر</span>
+          <button type="button" onClick={toggleTheme} aria-label={dark?"الوضع النهاري":"الوضع الليلي"}>
+            {dark?<Sun size={19}/>:<Moon size={19}/>}
+          </button>
+        </div>
+        <h1>مرحبًا بعودتك</h1>
+        <p>سجّل الدخول لمتابعة إدارة متجرك</p>
+        <label htmlFor="loginUser">اسم المستخدم</label>
+        <div className="loginField">
+          <UserRound size={19}/>
+          <input id="loginUser" autoFocus required value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" placeholder="أدخل اسم المستخدم"/>
+        </div>
+        <label htmlFor="loginPin">كلمة المرور</label>
+        <div className="loginField">
+          <LockKeyhole size={19}/>
+          <input id="loginPin" required type={visible?"text":"password"} value={password} onChange={e=>setPassword(normalizePin(e.target.value))} inputMode="numeric" pattern="[0-9]{4,15}" maxLength={15} autoComplete="current-password" placeholder="أدخل كلمة المرور"/>
+          <button type="button" aria-label={visible?"إخفاء كلمة المرور":"إظهار كلمة المرور"} onClick={()=>setVisible(!visible)}>
+            {visible?<EyeOff size={19}/>:<Eye size={19}/>}
+          </button>
+        </div>
+        {error&&<div role="alert" className="loginError">{error}</div>}
+        <button className="loginSubmit" disabled={busy} type="submit">{busy?"جارٍ الدخول...":"تسجيل الدخول"}<ArrowLeft size={20}/></button>
+        <footer><span><ShieldCheck size={17}/> دخول آمن</span><span>الإصدار <bdi>{appVersion}</bdi></span></footer>
+      </form>
+      <aside className="loginScene">
+        <div>أهلًا بك في</div>
+        <h2 dir="auto">{storeName || "متجرك"}</h2>
+        <img src={new URL("./storefront.svg",import.meta.url).href} alt=""/>
+      </aside>
+    </div>
   </div>;
 }

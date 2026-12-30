@@ -1,30 +1,48 @@
-/* خلفية هادئة بهوية الأزرق الداكن للبرنامج */
-.loginView{min-height:100vh;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(145deg,#eef4fb 0%,#f8fafc 52%,#e8f0fb 100%);padding:24px;box-sizing:border-box}
-.loginBackdropGlow{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(31,111,206,.12),rgba(31,111,206,0) 68%);top:-190px;left:-140px;pointer-events:none}
-.loginCard{position:relative;width:min(420px,94vw);background:#fff;border:1px solid #d9e4f2;border-radius:22px;padding:34px 32px 24px;box-shadow:0 24px 70px rgba(13,38,76,.13),0 3px 10px rgba(13,38,76,.05);display:flex;flex-direction:column;gap:15px;box-sizing:border-box}
-.loginBrand{display:flex;flex-direction:column;align-items:center;gap:9px;margin-bottom:2px}
-.loginLogo{width:66px;height:66px;border-radius:20px;background:linear-gradient(145deg,#1d70d6,#0e3b78);color:#fff;display:grid;place-items:center;box-shadow:0 10px 22px rgba(21,93,204,.24);border:4px solid #edf5ff}
-.loginBrandCaption{font-size:11px;color:#47719f;font-weight:700;letter-spacing:.2px}
-.loginCard h1{text-align:center;margin:0;font-size:25px;color:#132d50;font-weight:900;letter-spacing:-.3px}
-.loginSubtitle{text-align:center;margin:0 0 5px;color:#7b8799;font-size:13px}
-.loginFields{display:flex;flex-direction:column;gap:13px}
-.loginCard label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:800;color:#344a66}
-.loginCard input{height:47px;border:1px solid #d3deeb;border-radius:11px;padding:0 13px;font:inherit;font-size:14px;box-sizing:border-box;outline:0;background:#fbfdff;color:#183452;transition:border-color .18s,box-shadow .18s,background .18s}
-.loginCard input:focus{border-color:#2874ce;box-shadow:0 0 0 4px rgba(40,116,206,.11);background:#fff}
-.loginCard input::placeholder{color:#a0adbd}
-.loginCard button{height:48px;margin-top:3px;border:0;border-radius:11px;background:linear-gradient(100deg,#155dcc,#2678d5);color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;box-shadow:0 8px 18px rgba(21,93,204,.18);transition:filter .15s,transform .15s}
-.loginCard button:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px)}.loginCard button:disabled{opacity:.65;cursor:wait;box-shadow:none}
-.loginError{background:#fff3f3;border:1px solid #f2caca;color:#b42318;border-radius:10px;padding:10px 12px;font-size:12px}
-.loginSecureNote{display:flex;align-items:center;justify-content:center;gap:6px;color:#8493a7;font-size:11px;padding-top:2px}
-@media(max-width:480px){.loginCard{padding:28px 22px 20px;border-radius:18px}.loginCard h1{font-size:22px}}
-
-/* رقم الإصدار: يظهر تلقائيًا من package.json */
-.loginVersion {
-  margin-top: -5px;
-  text-align: center;
-  font-size: 13px;
-  color: #b42318;
-  letter-spacing: .2px;
-  direction: ltr;
-  font-weight: 650;
+.loginView {
+  height:100vh;overflow:auto;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(ellipse at 5% 100%,#9265da2b,transparent 55%),radial-gradient(ellipse at 95% 0,#ffc76822,transparent 45%),var(--ui-canvas);
+  color:var(--ui-text);
+}
+.loginView,.loginView * {box-sizing:border-box}
+.loginShell {
+  width:min(974px,100%);display:grid;grid-template-columns:1.05fr 1fr;
+  border-radius:26px;background:var(--ui-paper);border:1px solid var(--ui-edge);
+  overflow:hidden;box-shadow:0 24px 72px #27134421;
+}
+.loginCard {padding:clamp(26px,4vw,56px);min-width:0}
+.loginCard :is(.loginTools,span,.loginField,button,footer) {display:flex;align-items:center;gap:10px}
+.loginTools,.loginCard footer {justify-content:space-between}
+.loginTools {color:var(--ui-link);font-weight:800}
+.loginCard button {justify-content:center;cursor:pointer;border:none;background:transparent;font:inherit;color:inherit;border-radius:10px;width:38px;height:38px}
+.loginTools button,.loginCard button:hover {background:var(--ui-soft);color:var(--ui-link)}
+.loginCard button:focus-visible {outline:2px solid var(--ui-link);outline-offset:2px}
+.loginCard h1 {font-size:30px;line-height:1.45;margin:28px 0 4px}
+.loginCard p,.loginCard footer {color:var(--ui-muted);font-size:15px;margin:0}
+.loginCard label {display:block;margin:18px 0 6px;font-weight:700;font-size:14px}
+.loginField {padding:0 13px 0 6px;background:var(--ui-field);border:1px solid var(--ui-edge);border-radius:12px;color:var(--ui-muted)}
+.loginField:focus-within {border-color:var(--ui-link);box-shadow:0 0 0 3px var(--ui-soft);color:var(--ui-link)}
+.loginField input {flex:1;min-width:0;height:48px;background:transparent;color:var(--ui-text);font:inherit;border:0;outline:0;text-align:right}
+.loginField input::placeholder {color:var(--ui-muted);opacity:.8;font-size:14px}
+.loginCard .loginSubmit {width:100%;height:50px;margin-top:26px;background:linear-gradient(115deg,#522485,#7940ba);color:white;font-weight:800;box-shadow:0 7px 16px #562d8d28}
+.loginCard .loginSubmit:hover {background:#582d91;color:white}
+.loginSubmit:disabled {opacity:.7}
+.loginCard footer {border-top:1px solid var(--ui-edge);padding-top:16px;margin-top:24px;font-size:13px}
+.loginCard footer svg {color:var(--ui-green)}
+.loginError {color:var(--ui-red);margin-top:12px;font-size:14px}
+.loginScene {
+  background:radial-gradient(ellipse at 50% 75%,#9151cd,transparent 71%),linear-gradient(145deg,#261440,#502387);
+  color:#ffe1a7;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  text-align:center;min-width:0;font-size:18px;font-weight:600;
+}
+.loginScene div {margin:auto 0 0;padding-top:36px}
+.loginScene h2 {font-size:32px;color:white;margin:4px 0 auto;padding:0 24px;max-width:100%;overflow-wrap:anywhere}
+.loginScene img {width:100%;display:block;margin-top:20px}
+@media(max-width:790px) {
+  .loginView {padding:12px}
+  .loginShell {grid-template-columns:100%;max-width:480px}
+  .loginScene {grid-row:1;padding:14px}
+  .loginScene img,.loginScene div {display:none}
+  .loginScene h2 {font-size:20px;margin:0}
+  .loginCard {padding:22px}
+  .loginCard h1 {margin-top:14px;font-size:24px}
 }

@@ -13,7 +13,7 @@ html[data-appearance=night] {
 html[data-appearance] body:not(:has(.posView)) {
   background:var(--ui-canvas)!important;
 }
-@scope (html[data-appearance] body) to (.hubStage, .posView, .fullViewHeader, [data-goods], .productModal, .customerReceiptBody, .salesInvoicePreview, .barcodePreviewLabel, .previewFrameWrap, .fullPreviewModal > .receiptPreview, .printOnly) {
+@scope (html[data-appearance] body) to (.loginView, .hubStage, .posView, .fullViewHeader, [data-goods], .productModal, .customerReceiptBody, .salesInvoicePreview, .barcodePreviewLabel, .previewFrameWrap, .fullPreviewModal > .receiptPreview, .printOnly) {
   :scope:not(:has(.posView)) {
     & :is(.fullViewBody,.fullViewStage,.loginView,[class$="View"],.barcodeView,[class$="Page"],.printerManager,.temporaryPasswordScreen) {
       background:var(--ui-canvas)!important;color:var(--ui-text)!important;
