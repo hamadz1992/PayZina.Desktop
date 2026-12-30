@@ -22,7 +22,7 @@ export default {
         const session=await auth.json();
         if(!session.authenticated || !session.mfaEnabled || session.setupRequired)return json({},403);
         if(!env.BACKUPS)return json({connected:false});
-        return json({connected:true,...await usage(env.BACKUPS)});
+        return json({connected:true,uploadLimit,...await usage(env.BACKUPS)});
       }catch{return json({},502);}
     }
     return fetch(base + url.pathname + url.search, {
@@ -31,6 +31,7 @@ export default {
   }
 };
 
+const uploadLimit = 9_000_000_000;
 const maxSize = 48 * 1024 * 1024;
 const decode = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
 const json = (data,status=200) => Response.json(data,{status,headers:{'cache-control':'no-store'}});
@@ -67,7 +68,7 @@ async function backups(request,bucket,url){
   const checksum=request.headers.get('x-pz-sha256');
   if(!/^[0-9a-f]{64}$/.test(checksum))return json({},400);
   // Reserve headroom for concurrent requests. This checks this bucket only.
-  if((await usage(bucket)).total+length>9000000000)return json({},507);
+  if((await usage(bucket)).total+length>uploadLimit)return json({},507);
   const bytes=await request.arrayBuffer();
   if(bytes.byteLength!==length || new DataView(bytes).getUint32(0)!==0x505a4231)return json({},400);
   const name=prefix+crypto.randomUUID()+'.pzb';
@@ -79,14 +80,17 @@ async function backups(request,bucket,url){
 }
 
 async function usage(bucket){
-  let total=0,count=0,cursor;
+  let total=0,count=0,backupBytes=0,cursor;
   do {
     const page=await bucket.list({limit:1000,cursor});
     for(const o of page.objects){
       total+=o.size;
-      if(o.key.startsWith('v1/') && o.key.endsWith('.pzb'))count++;
+      if(o.key.startsWith('v1/') && o.key.endsWith('.pzb')){
+        count++;
+        backupBytes+=o.size;
+      }
     }
     cursor=page.truncated?page.cursor:undefined;
   } while(cursor);
-  return {total,count};
+  return {total,count,backupBytes};
 }

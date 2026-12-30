@@ -765,3 +765,9 @@ dialog.licenseIssuer button{font-family:inherit;font-size:14px}
  .detail-page>.page-heading,.detail-page>.panel{padding:14px}
  .detail-page .facts{grid-template-columns:1fr}
 }
+.pz-board #r2-usage .pz-capacity{flex-basis:100%;justify-content:space-between;gap:8px 14px}
+.pz-board #r2-usage .pz-capacity progress{flex-basis:100%;order:2}
+#r2-usage .pz-capacity span{order:0}
+.pz-board #r2-usage button{margin-inline-start:auto;color:var(--violet);padding:4px 8px;font-size:12px}
+.pz-board #r2-usage button svg{width:16px;height:16px}
+#r2-usage bdi{white-space:nowrap;font-weight:800}

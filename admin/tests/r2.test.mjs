@@ -65,5 +65,8 @@ test('usage requires MFA and totals all pages without disclosing keys',async t=>
   assert.equal((await worker.fetch(req,{BACKUPS})).status,403);
   verified=true;
   assert.deepEqual(await (await worker.fetch(req,{})).json(),{connected:false});
-  assert.deepEqual(await (await worker.fetch(req,{BACKUPS})).json(),{connected:true,count:1,total:100});
+  const empty={list:async()=>({objects:[]})};
+  assert.deepEqual(await (await worker.fetch(req,{BACKUPS:empty})).json(),
+    {connected:true,count:0,total:0,backupBytes:0,uploadLimit:9000000000});
+  assert.deepEqual(await (await worker.fetch(req,{BACKUPS})).json(),{connected:true,count:1,total:100,backupBytes:75,uploadLimit:9000000000});
 });

@@ -136,6 +136,8 @@ function openLicenseIssuer() {
 }
 
 async function showStorage(panel){
+  panel.textContent='جارٍ قراءة مساحة R2…';
+  delete panel.dataset.level;
   try{
     const response=await fetch('/api/r2-usage',{cache:'no-store'});
     if(!response.ok)throw Error();
@@ -144,24 +146,34 @@ async function showStorage(panel){
       panel.textContent='النسخ السحابية · لم تُربط حاوية R2 بعد';
       return;
     }
-    if(!Number.isSafeInteger(data.total)||!Number.isSafeInteger(data.count))throw Error();
-    const gb=data.total/1e9;
-    const used=gb>=1?gb.toFixed(2)+' GB':(data.total/1e6).toFixed(2)+' MB';
-    panel.dataset.level=gb>=8?'danger':gb>=7?'warning':'normal';
+    const {total,count,backupBytes,uploadLimit}=data;
+    if(!data.connected || ![total,count,backupBytes,uploadLimit].every(n=>Number.isSafeInteger(n)&&n>=0)
+      || !uploadLimit || backupBytes>total)throw Error();
+    const remaining=Math.max(0,uploadLimit-total);
+    const size=bytes=>{
+      const [scale,unit]=bytes>=1e9?[1e9,'GB']:bytes>=1e6?[1e6,'MB']:bytes>=1e3?[1e3,'KB']:[1,'B'];
+      const value=(bytes/scale).toLocaleString('en-US',{maximumFractionDigits:3});
+      return `<bdi dir="ltr" title="${bytes.toLocaleString('en-US')} B">${value} ${unit}</bdi>`;
+    };
+    panel.dataset.level=remaining<=1e9?'danger':remaining<=2e9?'warning':'normal';
     panel.innerHTML=`
       <strong>${icon('cloud')} النسخ السحابية <bdi dir="ltr">R2</bdi></strong>
-      <span class="pz-total">عدد النسخ <b>${fmt(data.count)}</b></span>
+      <span class="pz-total">عدد النسخ <b>${fmt(count)}</b></span>
+      <span>حجم النسخ ${size(backupBytes)}</span>
+      <button type="button" aria-label="تحديث مساحة التخزين">${icon('refresh')} تحديث المساحة</button>
       <div class="pz-capacity">
-        <span>المستخدم <bdi dir="ltr">${used}</bdi></span>
-        <span>حدّ الرفع <bdi dir="ltr">9 GB</bdi></span>
-        <progress aria-label="المساحة المستخدمة من حد الرفع" max="9000000000" value="${data.total}"></progress>
+        <span>المستخدم في الحاوية ${size(total)}</span>
+        <span>حدّ الرفع ${size(uploadLimit)}</span>
+        <span>المتبقي ${size(remaining)}</span>
+        <progress aria-label="المساحة المستخدمة من حد الرفع" max="${uploadLimit}" value="${total}"></progress>
       </div>`;
-    if(gb>=7){
+    panel.querySelector('button').onclick=()=>showStorage(panel);
+    if(remaining<=2e9){
       const warning=document.createElement('strong');
-      warning.textContent=gb>=9?'توقف الرفع عند حد الأمان':gb>=8?'اقترب التخزين من حد الإيقاف':'راجع المساحة المتبقية';
+      warning.textContent=!remaining?'توقف الرفع عند حد الأمان':remaining<=1e9?'اقترب التخزين من حد الإيقاف':'راجع المساحة المتبقية';
       panel.append(warning);
     }
-  }catch{panel.textContent='تعذّر قراءة مساحة R2 حاليًا';}
+  }catch{panel.textContent='تعذّر قراءة مساحة R2 حاليًا. أعد تحديث البيانات.';}
 }
 
 const symbols = {
