@@ -14,3 +14,8 @@ export function backupCredentials(){
   const serial=local?.stores.backup.certificate();
   return serial?{serial,device:local.device}:null;
 }
+
+export function desktopCredentials(){
+  const serial=local?.stores.desktop.certificate();
+  return serial?{serial,device:local.device}:null;
+}

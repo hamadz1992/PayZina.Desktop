@@ -1,6 +1,7 @@
+import {createHmac,timingSafeEqual} from 'node:crypto';
 const valid = value => typeof value==='string' && /^PZ-(?:[0-9A-F]{4}-){7}[0-9A-F]{4}$/.test(value);
 const directory='desktop_license_directory', events='desktop_license_events';
-const fields='device_code,customer,shop,phone,licenses,pending';
+const fields='device_code,customer,shop,phone,licenses,pending,installation_id,reported_shop,computer_name,app_version,reported_at,linked_store_id';
 const invalid=[400,{error:'تحقق من البيانات المدخلة.'}];
 
 export async function manageLicenses(input,{rows,insert,upsert,patch,service,actor}){
@@ -13,7 +14,7 @@ export async function manageLicenses(input,{rows,insert,upsert,patch,service,act
     const term=q.replace(/[^\p{L}\p{N} -]/gu,' ').trim();
     if(q&&!term)return invalid;
     if(term){
-      const parts=['device_code','customer','shop'].map(k=>k+'.ilike.*'+term+'*');
+      const parts=['device_code','customer','shop','reported_shop','computer_name'].map(k=>k+'.ilike.*'+term+'*');
       if(/^[+0-9 ().-]+$/.test(q)&&/\d/.test(q))parts.push('phone_digits.like.*'+q.replace(/\D/g,'')+'*');
       filter.or='('+parts.join(',')+')';
     }
@@ -62,4 +63,24 @@ export async function manageLicenses(input,{rows,insert,upsert,patch,service,act
     return [201,{ok:true}];
   }
   return invalid;
+}
+
+const uuid=value=>typeof value==='string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+export async function recordInstallation({payload,proof},{service,upsert}){
+  if(typeof payload!=='string'||typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof))return invalid;
+  let data;
+  try{data=JSON.parse(payload);}catch{return invalid;}
+  if(!Array.isArray(data)||data.length!==7)return invalid;
+  const [device,installation,store,shop,computer,version,time]=data;
+  if(!valid(device)||!uuid(installation)||(store!==null&&!uuid(store))||
+    !Number.isSafeInteger(time)||Math.abs(Date.now()-time)>600000||
+    ![shop,computer,version].every((v,i)=>typeof v==='string'&&v.length<=[120,100,40][i]))return invalid;
+  const cert=service().reissue(device,'desktop');
+  const expected=createHmac('sha256',cert).update('installation/v1:'+payload).digest();
+  if(!timingSafeEqual(expected,Buffer.from(proof,'hex')))return [403,{error:'تعذّر التحقق من التفعيل.'}];
+  await upsert('desktop_license_installations',{
+    device_code:device,installation_id:installation,store_id:store,shop_name:shop.trim(),
+    computer_name:computer,app_version:version,reported_at:new Date().toISOString()
+  },'device_code');
+  return [200,{ok:true}];
 }

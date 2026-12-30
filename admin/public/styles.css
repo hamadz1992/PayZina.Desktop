@@ -594,3 +594,4 @@ dialog.directory{width:min(920px,96vw);max-height:90vh;padding:22px;line-height:
 .directory [role=status]:not(:empty){position:sticky;top:0;background:#edeafe;padding:10px;border-radius:8px}
 .directory [hidden]{display:none!important}
 @media(max-width:720px){.directory #profile,.directory button.device{grid-template-columns:1fr}.directory h2{font-size:16px}dialog.directory{padding:12px}}
+.directory .installationInfo{padding:14px 16px;margin:12px 0;background:#edf9f6;border-radius:12px;color:#15574c;overflow-wrap:anywhere}.installationInfo button{margin-inline-start:12px}

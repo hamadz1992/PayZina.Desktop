@@ -1,5 +1,6 @@
 import {cloudBackup} from './desktop-cloud-backup.mjs';
-import {licensed} from "./licensed-features.mjs";
+import {licensed,desktopCredentials} from "./licensed-features.mjs";
+import {createReporter} from "./license-report.mjs";
 import http from 'node:http';import https from 'node:https';import fs from 'node:fs';import path from 'node:path';import dgram from 'node:dgram';import {URL} from 'node:url';import 'dotenv/config';import {query,withTransaction,pool} from './db.mjs';import {sendJson,sendError,publicError,readJson,routeMatch,ensureRequestId,runWithRequestContext} from './http.mjs';import {listProducts,getProduct,createProduct,updateProduct,deleteProduct,applySuggestedPrice} from './products.mjs';import {listCustomers,createCustomer,updateCustomer,setCustomerActive,listDebtors,customerDetails,addCustomerPayment,updateCustomerPayment,deleteCustomerPayment} from './customers.mjs';import {createSale,cancelSale,listSales,updateSale} from './sales.mjs';import {createReturn, listReturnableProducts, createProductReturn} from './returns.mjs';import {listMovements,adjustStock,listStocktake} from './inventory.mjs';import {listExpenses,createExpense,deleteExpense} from './expenses.mjs';
 import { discoveryInfo } from './discovery.mjs';
 import {listSuppliers,createSupplier,addSupplierDebt,addSupplierPayment,supplierLedger,supplierDebtSummary} from './suppliers.mjs';import {dashboard,topProducts,dailySales,expenseSummary,debtorSummary,stagnantProducts} from './reports.mjs';import {ensureAdmin,login,requireAuth,requirePermission,logout,getUserPermissions,changePassword} from './auth.mjs';import {listUsers,upsertUser,setUserRoles,setRolePermissions} from './users.mjs';import {importXlsx, previewXlsx} from './excel.mjs';import {getSettings,saveStoreSettings,saveZakatSettings} from './settings.mjs';import {getZakatOverview} from './zakat.mjs';import {getBackupInfo,createBackup,restoreBackup,verifyBackupRestore,getBackupSchedule,saveBackupSchedule,startBackupScheduler,stopBackupScheduler} from './backup.mjs';import {listCategories,createCategory,updateCategory,deleteCategory,listUnits,createUnit,updateUnit,deleteUnit} from './catalog.mjs';import {listFavorites,toggleFavorite} from './favorites.mjs';import {applySyncOperation,SYNC_PERMISSIONS,SUPPORTED_SYNC_TYPES} from './sync.mjs';
@@ -8,6 +9,7 @@ import {syncCloudAccounts,syncCloudEventsFromRelay,syncCloudStoreSnapshot,listCl
 import {sendSalePush} from './firebase-notifications.mjs';
 import {runDiagnostics} from './diagnostics.mjs';
 import {startWatchdog} from './watchdog.mjs';
+const reportInstallation=createReporter({credentials:desktopCredentials,query});
 const port=Number(process.env.PORT||8787);
 const host=String(process.env.HOST||'127.0.0.1').trim()||'127.0.0.1';
 const tlsKeyFile=String(process.env.TLS_KEY_FILE||'').trim();
@@ -293,7 +295,9 @@ if(req.method==='GET'&&path==='/api/settings'){
 if(req.method==='PUT'&&path==='/api/settings'){
   await requirePermission(req,'settings.manage');
   const b=await json(req);
-  return sendJson(res,200,{ok:true,data:await saveStoreSettings(b)});
+  const data=await saveStoreSettings(b);
+  void reportInstallation();
+  return sendJson(res,200,{ok:true,data});
 }
 
 if(req.method==='PUT'&&path==='/api/settings/zakat'){
@@ -483,6 +487,8 @@ server.listen(port,host,()=>{
   console.log(`Bazaar API listening on ${protocol}://${host}:${port}${tlsEnabled?(isLoopbackHost(host)?' (TLS enabled)':' (LAN enabled with TLS)'):' (loopback only)'}`);
   if(isLoopbackHost(host)) console.log('[remote] Windows API is bound to loopback; Android cloud access uses Supabase directly.');
   startBackupScheduler();
+  void reportInstallation();
+  setInterval(reportInstallation,5*60*1000).unref();
   startWatchdog({port});
 });
 let shuttingDown=false;

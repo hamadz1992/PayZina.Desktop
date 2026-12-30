@@ -492,6 +492,7 @@ async function startApiServer() {
    const env = {
   ...process.env,
   PZ_LICENSE_DIRECTORY: licenseRequired ? licenseDirectory : '',
+  PZ_DESKTOP_VERSION: app.getVersion(),
   HOST: '127.0.0.1',
   PORT: String(process.env.PORT || 8787),
   BAZAAR_CLOUD_INSTALLATION_SECRET: getCloudInstallationSecret(),

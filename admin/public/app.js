@@ -278,10 +278,10 @@ function openDirectory(){
     page=index;
     $('#lookup').hidden=false;
     box.innerHTML=devices.map(d=>`<button class="device">
-      <strong>${esc(d.shop||d.customer||'جهاز بدون اسم')}</strong>
+      <strong>${esc(d.reported_shop||d.shop||d.customer||d.computer_name||'بانتظار مزامنة اسم المحل')}</strong>
       <span>${esc(d.shop?d.customer:'')} <bdi>${esc(d.phone)}</bdi></span>
       <code dir="ltr">${esc(d.device_code)}</code>
-      <small>${Object.keys(d.licenses).map(k=>labels[k]).join(' · ')}${d.pending?' · طلب نقل مفتوح':''}</small>
+      <small>${d.computer_name?esc(d.computer_name)+" · ":""}${Object.keys(d.licenses).map(k=>labels[k]).join(' · ')}${d.pending?' · طلب نقل مفتوح':''}</small>
       </button>`).join('')||'<p>لا توجد أجهزة مطابقة. تظهر التراخيص بعد ارتباطها بجهاز.</p>';
     box.querySelectorAll('.device').forEach((btn,i)=>btn.onclick=()=>run(async()=>{
       device=devices[i].device_code;
@@ -294,9 +294,17 @@ function openDirectory(){
     $('#lookup').hidden=true;
     const products=Object.keys(c.licenses);
     box.innerHTML=`<header><button id="backList" class="soft">الرجوع للأجهزة</button><code dir="ltr">${esc(device)}</code></header>
+      <section class="installationInfo">
+        ${c.installation_id?`<strong>${esc(c.reported_shop||'اسم المحل غير محدد')}</strong>
+        <div>الكمبيوتر · <bdi>${esc(c.computer_name)}</bdi> · PayZina ${esc(c.app_version)}</div>
+        <div>معرّف التثبيت · <bdi>${esc(c.installation_id)}</bdi></div>
+        <small>آخر تحديث للبيانات · ${esc(dt(c.reported_at))}</small>
+        ${c.linked_store_id?'<button id="linkedShop" class="soft">فتح ملف المحل</button>':''}`
+        :'افتح نسخة Windows المحدّثة على هذا الجهاز مع اتصال بالإنترنت لمزامنة اسم المحل تلقائيًا.'}
+      </section>
       <form id="profile">
       <label>اسم العميل<input name="customer" maxlength="100" value="${esc(c.customer)}"></label>
-      <label>اسم المحل<input name="shop" maxlength="120" value="${esc(c.shop)}"></label>
+      <label>اسم المحل اليدوي<input name="shop" maxlength="120" value="${esc(c.shop)}"></label>
       <label>الهاتف<input type="tel" dir="ltr" name="phone" maxlength="30" value="${esc(c.phone)}"></label>
       <label>ملاحظات<textarea name="notes" maxlength="1000">${esc(c.notes)}</textarea></label>
       <button>حفظ البيانات</button></form>
@@ -314,6 +322,7 @@ function openDirectory(){
       <h3>سجل إعادة الإصدار والنقل</h3>
       ${history.map(h=>`<div class="feature"><b>${labels[h.product]}</b><span>${h.action==='reissue'?'إعادة إصدار':(h.closed_at?'طلب مغلق':'طلب مفتوح')+' ← <bdi>'+esc(h.target)+'</bdi>'}<br>${esc(dt(h.created_at))} · ${esc(h.actor)}</span>
         ${h.target&&!h.closed_at?`<button data-close="${esc(h.id)}" class="soft">إغلاق الطلب</button>`:''}</div>`).join('')||'<p>لا توجد عمليات مسجّلة بعد.</p>'}`;
+    if(c.linked_store_id)$('#linkedShop').onclick=()=>{dlg.close();renderDetail(c.linked_store_id);};
     $('#backList').onclick=()=>run(()=>list(page));
     $('#profile').onsubmit=e=>{
       e.preventDefault();

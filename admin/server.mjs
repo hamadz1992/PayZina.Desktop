@@ -1,4 +1,4 @@
-import { manageLicenses } from './license-directory.mjs';
+import { manageLicenses, recordInstallation } from './license-directory.mjs';
 import {desktopBackup} from "./desktop-backup.mjs";
 import { desktopLicenses } from "./desktop-licenses.mjs";
 import { createServer } from "node:http";
@@ -566,6 +566,12 @@ export function createApiHandler() {
       }
       if (req.method === "GET" && path === "/api/desktop-license/info") {
         return sendJson(res,200,{contact:process.env.PZ_DESKTOP_CONTACT || "", publicKey:licenseService().publicKey});
+      }
+      if (req.method === "POST" && path === "/api/desktop-license/installation") {
+        const [status,data]=await recordInstallation((await readJson(req))||{},{
+          service:licenseService,upsert:supabaseUpsert
+        });
+        return sendJson(res,status,data);
       }
       if (req.method === "POST" && path === "/api/desktop-license/activate") {
         if (!rateLimit("desktop-license:"+clientIp(req),30)) return sendJson(res,429,{error:"محاولات كثيرة. حاول بعد 15 دقيقة."});
