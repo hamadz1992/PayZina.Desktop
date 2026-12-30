@@ -1,3 +1,4 @@
+import { manageLicenses } from './license-directory.mjs';
 import {desktopBackup} from "./desktop-backup.mjs";
 import { desktopLicenses } from "./desktop-licenses.mjs";
 import { createServer } from "node:http";
@@ -534,7 +535,10 @@ async function dispatchPendingSyncTasks() {
 
 function licenseService() {
   return desktopLicenses(required("PZ_DESKTOP_SIGNING_KEY"), {
-    insert:supabaseInsert, patch:supabasePatchReturning, rows:supabaseRows
+    insert:supabaseInsert, patch:supabasePatchReturning, rows:supabaseRows,
+    onReissue:(device_code,product)=>supabaseInsert('desktop_license_events',{
+      device_code,product,action:'reissue',actor:required('PAYZINA_ADMIN_USERNAME')
+    })
   });
 }
 
@@ -698,6 +702,14 @@ export function createApiHandler() {
       if (session.setupRequired) return sendJson(res, 403, { error: "أكمل إعداد تطبيق Authenticator أولاً.", setupRequired: true });
       if (session.mfaVerified !== true) return sendJson(res, 401, { error: "يلزم التحقق بتطبيق Authenticator." });
 
+      if (req.method === "POST" && path === "/api/desktop-license/manage") {
+        assertSameOrigin(req);
+        const [status,data]=await manageLicenses((await readJson(req,12000))||{},{
+          rows:supabaseRows,insert:supabaseInsert,upsert:supabaseUpsert,patch:supabasePatchReturning,
+          service:licenseService,actor:username
+        });
+        return sendJson(res,status,data);
+      }
       if (req.method === "POST" && path === "/api/desktop-license/issue") {
         assertSameOrigin(req);
         const serial = await licenseService().issue((await readJson(req)) || {});

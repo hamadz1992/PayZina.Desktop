@@ -162,10 +162,11 @@ async function renderDashboard() {
     const data=await api("/api/stores"); const stores=data.stores||[];
     const devices=stores.reduce((n,s)=>n+s.devicesCount,0);
     const active=stores.filter(s=>s.status==="active").length;
-    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="licenses" class="ghost">سيريالات الكمبيوتر</button><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><section id="r2-usage" role="status">جارٍ قراءة مساحة R2…</section><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
+    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="licenses" class="ghost">سيريالات الكمبيوتر</button><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><button class="ghost" id="directoryBtn">إدارة التراخيص والعملاء</button><section id="r2-usage" role="status">جارٍ قراءة مساحة R2…</section><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
     showStorage(document.getElementById("r2-usage"));
     bindShell(()=>renderDashboard());
     document.getElementById("licenses").onclick = openLicenseIssuer;
+    document.getElementById("directoryBtn").onclick=openDirectory;
     const body=document.getElementById("stores-body");
     const draw=()=>{
       const q=document.getElementById("search").value.toLowerCase(), st=document.getElementById("status").value, sort=document.getElementById("sort").value;
@@ -231,3 +232,136 @@ async function renderDetail(id) {
   } catch(error) { renderDashboard(); alert(error.message); }
 }
 (async()=>{try{const state=await api("/api/me");if(state.setupRequired)renderMfaSetup();else if(state.authenticated)renderDashboard();else renderLogin();}catch{renderLogin();}})();
+function openDirectory(){
+  const labels={desktop:'تشغيل البرنامج',phone:'ربط الهاتف',backup:'النسخ السحابي'};
+  const dlg=document.createElement('dialog');
+  dlg.className='licenseIssuer directory';
+  dlg.setAttribute('aria-label','إدارة التراخيص والعملاء');
+  dlg.innerHTML=`<header><h2>إدارة التراخيص والعملاء</h2><button class="soft" id="exit">إغلاق</button></header>
+    <form id="lookup"><input type="search" maxlength="120" aria-label="بحث" placeholder="معرّف الجهاز، العميل، المحل أو الهاتف">
+    <label><input type="checkbox"> طلبات النقل المفتوحة</label><button>بحث</button></form>
+    <div role="status"></div><div id="records"></div>`;
+  document.body.append(dlg);
+  dlg.onclose=()=>dlg.remove();
+  dlg.showModal();
+  const $=s=>dlg.querySelector(s), box=$('#records'), status=$('[role=status]');
+  const call=data=>api('/api/desktop-license/manage',{method:'POST',body:JSON.stringify(data)});
+  let device,query='',pending=false,page=0,busy=false;
+  $('#exit').onclick=()=>dlg.close();
+  async function run(task){
+    if(busy)return;
+    busy=true;
+    status.textContent='جارٍ التنفيذ…';
+    box.inert=true;
+    try{await task();if(status.textContent==='جارٍ التنفيذ…')status.textContent='';}
+    catch(e){status.textContent=e.message;}
+    finally{box.inert=false;busy=false;}
+  }
+  function pager(index,more,load){
+    if(!index&&!more)return;
+    const nav=document.createElement('footer');
+    nav.innerHTML=`<button class="soft" ${index?'':'disabled'}>السابق</button> صفحة ${index+1} <button class="soft" ${more?'':'disabled'}>التالي</button>`;
+    nav.firstElementChild.onclick=()=>run(()=>load(index-1));
+    nav.lastElementChild.onclick=()=>run(()=>load(index+1));
+    box.append(nav);
+  }
+  $('#lookup').onsubmit=e=>{
+    e.preventDefault();
+    run(async()=>{
+      query=$('[type=search]').value.trim();
+      pending=$('[type=checkbox]').checked;
+      await list(0);
+    });
+  };
+  async function list(index){
+    const {devices,more}=await call({action:'search',query,pending,page:index});
+    page=index;
+    $('#lookup').hidden=false;
+    box.innerHTML=devices.map(d=>`<button class="device">
+      <strong>${esc(d.shop||d.customer||'جهاز بدون اسم')}</strong>
+      <span>${esc(d.shop?d.customer:'')} <bdi>${esc(d.phone)}</bdi></span>
+      <code dir="ltr">${esc(d.device_code)}</code>
+      <small>${Object.keys(d.licenses).map(k=>labels[k]).join(' · ')}${d.pending?' · طلب نقل مفتوح':''}</small>
+      </button>`).join('')||'<p>لا توجد أجهزة مطابقة. تظهر التراخيص بعد ارتباطها بجهاز.</p>';
+    box.querySelectorAll('.device').forEach((btn,i)=>btn.onclick=()=>run(async()=>{
+      device=devices[i].device_code;
+      await details();
+    }));
+    pager(page,more,list);
+  }
+  async function details(index=0){
+    const {client:c,history,more}=await call({action:'details',device,page:index});
+    $('#lookup').hidden=true;
+    const products=Object.keys(c.licenses);
+    box.innerHTML=`<header><button id="backList" class="soft">الرجوع للأجهزة</button><code dir="ltr">${esc(device)}</code></header>
+      <form id="profile">
+      <label>اسم العميل<input name="customer" maxlength="100" value="${esc(c.customer)}"></label>
+      <label>اسم المحل<input name="shop" maxlength="120" value="${esc(c.shop)}"></label>
+      <label>الهاتف<input type="tel" dir="ltr" name="phone" maxlength="30" value="${esc(c.phone)}"></label>
+      <label>ملاحظات<textarea name="notes" maxlength="1000">${esc(c.notes)}</textarea></label>
+      <button>حفظ البيانات</button></form>
+      <h3>تراخيص الجهاز</h3>
+      ${Object.entries(labels).map(([k,label])=>{
+        const l=c.licenses[k];
+        return `<div class="feature"><b>${label}</b>${l?`<span>الإصدار · ${esc(dt(l.issued))}<br>${l.kind==='online'?'التفعيل':'الربط دون إنترنت'} · ${esc(dt(l.activated))}</span>
+        <button data-product="${k}">إعادة إصدار</button>`:'<span>غير مسجّل</span>'}</div>`;
+      }).join('')}
+      <div id="certificate" hidden><label>سيريال الجهاز المحدد<textarea readonly dir="ltr"></textarea></label><button id="copy">نسخ السيريال</button> <button class="soft" id="hide">إخفاء</button></div>
+      <details><summary>تسجيل طلب نقل ترخيص</summary>
+      <p>للمراجعة فقط. يبقى التفعيل القديم صالحًا، ولا يتم تفعيل الجهاز الجديد تلقائيًا.</p>
+      <form id="transfer"><select name="product" aria-label="الترخيص">${products.map(k=>`<option value="${k}">${labels[k]}</option>`).join('')}</select>
+      <input name="target" aria-label="معرّف الجهاز الجديد" dir="ltr" placeholder="PZ-…" required maxlength="42"><button>تسجيل الطلب</button></form></details>
+      <h3>سجل إعادة الإصدار والنقل</h3>
+      ${history.map(h=>`<div class="feature"><b>${labels[h.product]}</b><span>${h.action==='reissue'?'إعادة إصدار':(h.closed_at?'طلب مغلق':'طلب مفتوح')+' ← <bdi>'+esc(h.target)+'</bdi>'}<br>${esc(dt(h.created_at))} · ${esc(h.actor)}</span>
+        ${h.target&&!h.closed_at?`<button data-close="${esc(h.id)}" class="soft">إغلاق الطلب</button>`:''}</div>`).join('')||'<p>لا توجد عمليات مسجّلة بعد.</p>'}`;
+    $('#backList').onclick=()=>run(()=>list(page));
+    $('#profile').onsubmit=e=>{
+      e.preventDefault();
+      run(async()=>{
+        await call({action:'save',device,...Object.fromEntries(new FormData($('#profile')))});
+        status.textContent='تم حفظ بيانات العميل.';
+      });
+    };
+    const hide=()=>{$('#certificate textarea').value='';$('#certificate').hidden=true;};
+    $('#hide').onclick=hide;
+    $('#copy').onclick=async()=>{
+      const field=$('#certificate textarea');field.select();
+      try{await navigator.clipboard.writeText(field.value);status.textContent='تم النسخ.';}
+      catch{status.textContent='اضغط Ctrl+C للنسخ.';}
+    };
+    box.querySelectorAll('[data-product]').forEach(btn=>btn.onclick=()=>{
+      const product=btn.dataset.product;
+      if(!confirm('هل تحققت من هوية العميل وتريد إعادة إصدار ترخيص '+labels[product]+' لهذا الجهاز؟'))return;
+      run(async()=>{
+        hide();
+        const {serial}=await call({action:'reissue',device,product});
+        $('#certificate textarea').value=serial;
+        $('#certificate').hidden=false;
+        $('#certificate').scrollIntoView({block:'nearest'});
+        status.textContent='انسخ السيريال قبل مغادرة الصفحة.';
+        if(!index){
+          const entry=document.createElement('p');
+          entry.textContent='إعادة إصدار · '+labels[product]+' · الآن';
+          box.querySelector('h3:last-of-type').after(entry);
+        }
+      });
+    });
+    $('#transfer').onsubmit=e=>{
+      e.preventDefault();
+      run(async()=>{
+        const form=$('#transfer').elements;
+        await call({action:'transfer',device,target:form.target.value.trim().toUpperCase(),product:form.product.value});
+        await details();
+        status.textContent='سُجّل الطلب للمراجعة.';
+      });
+    };
+    box.querySelectorAll('[data-close]').forEach(btn=>btn.onclick=()=>{
+      if(confirm('إغلاق الطلب دون تغيير أي ترخيص؟'))run(async()=>{
+        await call({action:'close',device,id:btn.dataset.close});
+        await details(index);
+      });
+    });
+    pager(index,more,details);
+  }
+  run(()=>list(0));
+}

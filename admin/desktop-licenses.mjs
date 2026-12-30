@@ -4,7 +4,7 @@ const table = 'desktop_licenses';
 const validDevice = code => typeof code === 'string' && /^PZ-(?:[0-9A-F]{4}-){7}[0-9A-F]{4}$/.test(code);
 const digest = code => createHash('sha256').update(code).digest('hex');
 
-export function desktopLicenses(encodedKey, {insert, patch, rows}) {
+export function desktopLicenses(encodedKey, {insert, patch, rows, onReissue}) {
   const key = createPrivateKey({key:Buffer.from(encodedKey,'base64'), type:'pkcs8', format:'der'});
   if (key.asymmetricKeyType !== 'ed25519') throw new Error('Invalid desktop signing key');
   function certificate(device,product) {
@@ -12,6 +12,7 @@ export function desktopLicenses(encodedKey, {insert, patch, rows}) {
   }
   return {
     publicKey: createPublicKey(key).export({type:'spki', format:'pem'}),
+    reissue: certificate,
     async issue({kind, device, product}) {
       if (!['desktop','phone','backup'].includes(product)) return null;
       if (kind === 'online') {
@@ -24,7 +25,7 @@ export function desktopLicenses(encodedKey, {insert, patch, rows}) {
       // An administrator can replace a lost certificate for the same PC.
       if (!(await rows(table,'device_code',{device_code:'eq.'+device,product:'eq.'+product})).length) {
         await insert(table,{kind,product,token_hash:digest(serial),device_code:device,activated_at:new Date().toISOString()});
-      }
+      } else if(onReissue) await onReissue(device,product);
       return serial;
     },
     async redeem({serial, device, product}) {

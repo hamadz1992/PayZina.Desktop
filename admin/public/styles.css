@@ -568,3 +568,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #r2-usage[data-level=warning]{color:#884600;background:#fff6de}
 #r2-usage[data-level=danger]{color:#991b1b;background:#fff1f2}
 #r2-usage[data-level=warning] progress,#r2-usage[data-level=danger] progress{accent-color:currentColor}
+#directoryBtn{margin-bottom:14px}
+dialog.directory{width:min(920px,96vw);max-height:90vh;padding:22px;line-height:1.65}
+.directory :is(header,footer,.feature,#lookup,#transfer){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.directory :is(header,.feature){justify-content:space-between;padding:12px 0;border-bottom:1px solid #e4e8f4}
+.directory h2,.directory h3{margin:0;font-size:19px}
+.directory h3,.directory details{margin-top:18px}
+.directory #lookup,.directory #profile,.directory details,.directory #certificate{background:#f6f6fc;border-radius:12px;padding:15px;margin:14px 0}
+.directory #profile{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.directory #profile label:last-of-type{grid-column:1/-1}
+.directory #profile textarea{height:62px}
+.directory #profile :is(input,textarea),.directory :is(#lookup,#transfer) :is(input,select){margin:4px 0;min-width:0}
+.directory :is(#lookup,#transfer) :is(input,select){flex:1 1 160px}
+.directory #lookup input[type=checkbox]{display:inline;width:auto;accent-color:#6530a4}
+.directory button.soft{background:#eee8fa;color:#44216b}
+.directory button.device{width:100%;text-align:start;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:8px 0;padding:14px;color:#283453;background:white;border:1px solid #dce4ef;overflow-wrap:anywhere}
+.directory button.device:hover{border-color:#6530a4;background:#faf8ff}
+.directory small{color:#087969}
+.directory code{font-size:14px;overflow-wrap:anywhere}
+.directory .feature span{flex:1 1 230px;font-size:14px;color:#4b5876;overflow-wrap:anywhere}
+.directory .feature b{min-width:140px}
+.directory summary{cursor:pointer;font-weight:bold;color:#6530a4}
+.directory footer{justify-content:center;margin-top:12px}
+.directory button:disabled{opacity:.45}
+.directory [role=status]:not(:empty){position:sticky;top:0;background:#edeafe;padding:10px;border-radius:8px}
+.directory [hidden]{display:none!important}
+@media(max-width:720px){.directory #profile,.directory button.device{grid-template-columns:1fr}.directory h2{font-size:16px}dialog.directory{padding:12px}}

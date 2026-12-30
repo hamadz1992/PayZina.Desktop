@@ -43,6 +43,9 @@ test("admin API requires a valid signed login session", async () => {
     assert.deepEqual(await me.json(), { authenticated: true, setupRequired: true, mfaEnabled: false });
     const blocked = await fetch(base + "/api/stores", { headers: { cookie: cookie.split(";")[0] } });
     assert.equal(blocked.status, 403);
+    const manageUrl=base+"/api/desktop-license/manage";
+    assert.equal((await fetch(manageUrl,{method:"POST"})).status,401);
+    assert.equal((await fetch(manageUrl,{method:"POST",headers:{cookie:cookie.split(";")[0]}})).status,403);
     const issueUrl = base + "/api/desktop-license/issue";
     assert.equal((await fetch(issueUrl,{method:"POST"})).status,401);
     assert.equal((await fetch(issueUrl,{method:"POST",headers:{cookie:cookie.split(";")[0]}})).status,403);
