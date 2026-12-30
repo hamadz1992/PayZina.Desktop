@@ -112,6 +112,7 @@ export async function api(path, options = {}) {
     }
 
     const apiError = new Error(body.error || body.message || `HTTP ${response.status}`);
+    apiError.status = response.status;
     if (response.status >= 500) reportApiDiagnostic('api_server_error', new Error('HTTP ' + response.status + ' server failure'), path, options.method || 'GET', response.status);
     throw apiError;
   }

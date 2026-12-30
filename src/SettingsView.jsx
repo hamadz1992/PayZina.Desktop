@@ -40,7 +40,7 @@ function normalizeSettings(x,current=defaults){
   };
 }
 
-export default function SettingsView({mustChangePassword=false,onPasswordChanged,windowBar}){
+export default function SettingsView({mustChangePassword=false,onPasswordChanged,windowBar,onSetupComplete,initialSetup=false}){
   const remote=apiEnabled();
   const[form,setForm]=useState({...defaults,stagnant:copyStagnant(defaults.stagnant)});
   const[msg,setMsg]=useState('');
@@ -51,6 +51,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
   const[deviceInfo,setDeviceInfo]=useState({});
   const[activeSection,setActiveSection]=useState('shop');
   const[firstSetup,setFirstSetup]=useState(false);
+  const[loadingShop,setLoadingShop]=useState(remote);
   const[passwordForm,setPasswordForm]=useState({currentPassword:'',newPassword:'',confirmPassword:''});
   const[passwordBusy,setPasswordBusy]=useState(false);
   const[passwordMsg,setPasswordMsg]=useState('');
@@ -59,10 +60,11 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
   const load=async()=>{
     if(!remote||mustChangePassword)return;
     try{
-      const setup=await api('/setup/status');
-      setFirstSetup(Boolean(setup?.needsSetup));
+      const setup=initialSetup?{needsSetup:true}:await api('/setup/status');
       const x=await api('/settings');
       setForm(prev=>normalizeSettings(x,prev));
+      setFirstSetup(Boolean(setup?.needsSetup));
+      setLoadingShop(false);
     }catch(err){setMsg(err?.message||'تعذر تحميل الإعدادات من الخادم');}
   };
 
@@ -89,6 +91,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
       const saved=await api('/settings');
       setForm(prev=>normalizeSettings(saved,prev));
       window.dispatchEvent(new CustomEvent("store:updated",{detail:saved}));
+      if(firstSetup)onSetupComplete?.();
       setFirstSetup(false);
       setMsg('تم حفظ الإعدادات بنجاح');
     }catch(err){setMsg(err?.message||'تعذر حفظ الإعدادات');}
@@ -198,7 +201,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
       await api('/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword:passwordForm.currentPassword,newPassword:passwordForm.newPassword})});
       setPasswordForm({currentPassword:'',newPassword:'',confirmPassword:''});
       setPasswordMsg('تم تغيير كلمة المرور بنجاح. يمكنك الآن استخدام البرنامج.');
-      onPasswordChanged?.();
+      await onPasswordChanged?.();
     }catch(error){setPasswordMsg(error?.message||'تعذر تغيير كلمة المرور.');}
     finally{setPasswordBusy(false);}
   };
@@ -219,8 +222,28 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
     </section>
   </main></>;
 
+  if(loadingShop)return <div className="shopWelcome" role="status">
+    {msg || 'جارٍ تحميل معلومات المحل…'}
+    {msg&&<button onClick={()=>{setMsg('');load();}}>إعادة المحاولة</button>}
+  </div>;
+  if(firstSetup)return <div className="shopWelcome">
+    <form className="firstShopForm" onSubmit={e=>{e.preventDefault();save();}}>
+      <Store size={34}/>
+      <h1>إعداد المحل لأول مرة</h1>
+      <p>أدخل اسم المحل كما سيظهر على الفواتير. يمكنك إضافة الهاتف والعنوان لاحقًا.</p>
+      <label htmlFor="shopName">اسم المحل</label>
+      <input id="shopName" required autoFocus minLength={2} value={form.shopName} onChange={e=>setForm(v=>({...v,shopName:e.target.value}))}/>
+      <label htmlFor="shopPhone">رقم الهاتف (اختياري)</label>
+      <input id="shopPhone" type="tel" dir="ltr" value={form.phone} onChange={e=>setForm(v=>({...v,phone:e.target.value}))}/>
+      <label htmlFor="shopAddress">العنوان (اختياري)</label>
+      <textarea id="shopAddress" rows={2} value={form.address} onChange={e=>setForm(v=>({...v,address:e.target.value}))}/>
+      {msg&&<p role="status">{msg}</p>}
+      <button type="submit" disabled={saving}><Save size={18}/>{saving?'جارٍ الحفظ…':'حفظ ومتابعة'}</button>
+    </form>
+  </div>;
+
   return <div className="settingsView" dir="rtl">
-    <div className="settingsHeader"><h1><Settings/> {firstSetup?'إعداد المحل لأول مرة':'الإعدادات العامة'}</h1><p>{firstSetup?'أدخل اسم المحل وبياناته الأساسية. سيُحفظ الإعداد محلياً، ويمكن ربط الهاتف بعد ذلك.':'إدارة معلومات المحل والإعدادات الأساسية للبرنامج.'}</p></div>
+    <div className="settingsHeader"><h1><Settings/> الإعدادات العامة</h1><p>إدارة معلومات المحل والإعدادات الأساسية للبرنامج.</p></div>
 
     <nav className="settingsSectionTabs" aria-label="أقسام الإعدادات">
       <button type="button" className={activeSection==='shop'?'active':''} aria-current={activeSection==='shop'?'page':undefined} onClick={()=>setActiveSection('shop')}>معلومات المحل والفواتير</button>
@@ -234,7 +257,6 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
         <div className="settingsCardHead shopSettingsHead"><Store/><div><h2>معلومات المحل</h2><p>تُحفظ في PostgreSQL.</p></div>
           <div className={"settingsActions " + (activeSection==="shop" ? "isActive" : "")}><button type="button" onClick={save} disabled={saving}><Save size={18}/>{saving?'جاري الحفظ...':'حفظ الإعدادات'}</button>{msg&&<span>{msg}</span>}</div>
         </div>
-        {firstSetup&&<div className="settingsMessage">هذه قاعدة بيانات محل جديد. أكمل اسم المحل واحفظه مرة واحدة قبل ربط الهاتف. لا يؤثر هذا الإعداد على المحلات التي تستقبل تحديثاً.</div>}
         <div className="shopDetailsLayout">
           <div className="settingsForm shopDetailsForm">
             <label>اسم المحل<input value={form.shopName||''} onChange={e=>setForm(v=>({...v,shopName:e.target.value}))}/></label>

@@ -15,7 +15,7 @@ export default function LoginView({ onSuccess, storeName, dark, toggleTheme }) {
     if (!username.trim() || !password) return;
     if (!/^\d{4,15}$/.test(password)) { setError("كلمة المرور يجب أن تتكون من 4 إلى 15 رقماً."); return; }
     setBusy(true); setError("");
-    try { const result = await login(username.trim(), password); onSuccess?.(result.user); }
+    try { const result = await login(username.trim(), password); await onSuccess?.(result.user); }
     catch (err) { setError(err?.message || "تعذر تسجيل الدخول."); }
     finally { setBusy(false); }
   };

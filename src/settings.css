@@ -961,3 +961,14 @@ html[data-appearance] body .settingsView {
   max-width:100%;
 }
 .shopSettingsHead .settingsActions span {overflow-wrap:anywhere}
+
+.shopWelcome {display:grid;justify-items:center;align-content:center;min-height:100%;gap:12px;color:var(--ui-text)}
+.firstShopForm {width:min(100%,510px);display:grid;padding:24px 32px;box-sizing:border-box;border-radius:20px;border:1px solid var(--ui-edge);box-shadow:0 14px 45px #25104c13}
+.firstShopForm > svg {justify-self:center;color:var(--ui-link)}
+.firstShopForm h1 {text-align:center;margin:6px 0;font-size:23px}
+.firstShopForm p {text-align:center;margin:0;font-size:14px;color:var(--ui-muted)}
+.firstShopForm label {font-size:14px;font-weight:700;margin:12px 0 5px}
+.firstShopForm :is(input,textarea) {font:inherit;border:1px solid var(--ui-edge);padding:8px 12px;border-radius:9px;text-align:right;width:100%;box-sizing:border-box}
+.firstShopForm button {margin-top:18px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;min-height:44px;font:inherit;font-weight:800;cursor:pointer}
+.setupStage {height:100vh;overflow:auto;padding:18px;box-sizing:border-box;background:var(--ui-canvas)}
+.customCaption .setupStage {height:calc(100vh - 42px);margin-top:42px}

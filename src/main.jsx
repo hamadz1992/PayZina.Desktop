@@ -41,7 +41,7 @@ function openPOS(){const url=new URL(window.location.href);url.searchParams.set(
 import { useAppearance, useDisplayPreference } from "./useAppearance.js";
 import "./appearance.css";
 function HomeCard({label,Icon,onClick,accent=false,description,className=""}){return <button type="button" className={`hubCard${accent?' hubCardAccent':''} ${className}`.trim()} onClick={onClick}><span className="hubCardIcon"><Icon size={28}/></span><span className="hubCardText"><strong>{label}</strong>{description&&<small>{description}</small>}</span><span className="hubCardArrow"><ChevronLeft size={18}/></span></button>}
-function renderView(view){switch(view){case"dashboard":return <Dashboard/>;case"products":return <ProductsView/>;case"add-product":return <ProductsView autoOpen/>;case"categories":case"units":return <CatalogView/>;case"barcode":return <BarcodeView/>;case"excel-import":return <ExcelImportView/>;case"inventory":return <InventoryView/>;case"inventory-movements":return <InventoryMovementsView/>;case"inventory-history":return <InventoryHistoryView/>;case"stocktake":return <InventoryCountView/>;case"sales":return <SalesView/>;case"customers":return <CustomersView/>;case"reports":return <ReportsView/>;case"zakat":return <ZakatView/>;case"print":return <PrinterManager/>;case"backup":return <BackupView/>;case"settings":return <SettingsView/>;case"diagnostics":return <DiagnosticsView/>;case"users-permissions":return <UsersPermissionsView/>;case"cloud-devices":return <CloudDevicesView/>;case"expenses":return <ExpensesView/>;default:return <Placeholder title={homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label||"القسم"}/>}}
+function renderView(view){switch(view){case"dashboard":return <Dashboard/>;case"products":return <ProductsView/>;case"add-product":return <ProductsView autoOpen/>;case"categories":case"units":return <CatalogView/>;case"barcode":return <BarcodeView/>;case"excel-import":return <ExcelImportView/>;case"inventory":return <InventoryView/>;case"inventory-movements":return <InventoryMovementsView/>;case"inventory-history":return <InventoryHistoryView/>;case"stocktake":return <InventoryCountView/>;case"sales":return <SalesView/>;case"customers":return <CustomersView/>;case"reports":return <ReportsView/>;case"zakat":return <ZakatView/>;case"print":return <PrinterManager/>;case"backup":return <BackupView/>;case"diagnostics":return <DiagnosticsView/>;case"users-permissions":return <UsersPermissionsView/>;case"cloud-devices":return <CloudDevicesView/>;case"expenses":return <ExpensesView/>;default:return <Placeholder title={homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label||"القسم"}/>}}
 const storeKey = "payzina.storeName:" + (import.meta.env.VITE_API_URL || "desktop");
 function useStoreName(canLoad){
   const [name,setName]=useDisplayPreference(storeKey,"");
@@ -94,6 +94,7 @@ function App(){
     try{localStorage.removeItem('bazaar_api_token')}catch{}
   },[]);
   const [auth,setAuth]=useState(false);
+  const [initialSetup,setInitialSetup]=useState(false);
   const isPos=new URLSearchParams(window.location.search).get("pos")==="1";
   const storeName=useStoreName(auth || isPos);
   if(isPos)return <POSView dayMode={!homeDark} toggleTheme={toggleHomeTheme}/>;
@@ -101,6 +102,7 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
   useEffect(()=>{
     const handler=e=>{const key=e?.detail?.key;if(key==="diagnostics"){setShowDiagnostics(true);return}if(key)setView(key)};
     const authExpired=()=>{
+      setInitialSetup(false);
       setAuth(false);
       setView(null);
     };
@@ -111,7 +113,28 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
       window.removeEventListener("auth:expired",authExpired);
     };
   },[]);
-  const handleLoginSuccess=async user=>{setAuth(true);if(user?.mustChangePassword){setMustChangePassword(true);setView('settings');return;}try{const setup=await api('/setup/status');if(setup?.needsSetup)setView('settings');}catch{}};if(apiEnabled()&&!auth)return <><WindowBar title="تسجيل الدخول"/><LoginView dark={homeDark} toggleTheme={toggleHomeTheme} storeName={storeName} onSuccess={handleLoginSuccess}/></>;if(mustChangePassword)return <SettingsView mustChangePassword windowBar={<WindowBar title="تغيير كلمة المرور"/>} onPasswordChanged={()=>{setMustChangePassword(false);setView(null);}}/>;const go=key=>setView(key);const homeCards=[{label:"نقطة البيع",key:"pos",Icon:ShoppingCart,description:"إتمام عمليات البيع"},{label:"السلع",key:"products",Icon:Package,description:"المنتجات والتصنيفات"},{label:"المخزون",key:"inventory",Icon:Warehouse,description:"المخزون والحركات"},{label:"المبيعات",key:"sales",Icon:BarChart3,description:"الفواتير والمبيعات"},{label:"العملاء",key:"customers",Icon:UserRound,description:"العملاء والديون"},{label:"المصاريف",key:"expenses",Icon:ReceiptText,description:"المصاريف"},{label:"الجرد",key:"stocktake",Icon:ClipboardCheck,description:"جرد المخزون ومطابقته",className:"hubCardStocktake"},{label:"التقارير",key:"reports",Icon:ReportsIcon,description:"الإحصائيات والتحليل والتقارير"},{label:"الطباعة",key:"print",Icon:Printer,description:"الطابعات والإعدادات"},{label:"المستخدم والصلاحيات",key:"users-permissions",Icon:Users,description:"إدارة المستخدمين والصلاحيات"},{label:"تفعيل هواتف",key:"cloud-devices",Icon:Smartphone,description:"مراجعة طلبات الهواتف"},{label:"الإعدادات العامة",key:"settings",Icon:Settings,description:"إعدادات النظام"}];return <div className="homeShell">{view===null?<main className="hubStage" data-theme={homeDark?"night":"day"}>
+  const finishLogin=async()=>{
+    try{
+      const setup=await api('/setup/status');
+      setInitialSetup(Boolean(setup?.needsSetup));
+      if(setup?.needsSetup)setView('settings');
+      else setView(null);
+    }catch(error){
+      if(error.status===401)return;
+      setView('settings');
+    }
+    setMustChangePassword(false);
+    setAuth(true);
+  };
+  const handleLoginSuccess=async user=>{
+    if(user?.mustChangePassword){setMustChangePassword(true);setAuth(true);return;}
+    await finishLogin();
+  };
+  if(apiEnabled()&&!auth)return <><WindowBar title="تسجيل الدخول"/><LoginView dark={homeDark} toggleTheme={toggleHomeTheme} storeName={storeName} onSuccess={handleLoginSuccess}/></>;if(mustChangePassword)return <SettingsView mustChangePassword windowBar={<WindowBar title="تغيير كلمة المرور"/>} onPasswordChanged={finishLogin}/>;if(initialSetup)return <>
+    <WindowBar title="معلومات المحل"/>
+    <div className="setupStage"><SettingsView initialSetup onSetupComplete={()=>{setInitialSetup(false);setView(null);}}/></div>
+  </>;
+  const go=key=>setView(key);const homeCards=[{label:"نقطة البيع",key:"pos",Icon:ShoppingCart,description:"إتمام عمليات البيع"},{label:"السلع",key:"products",Icon:Package,description:"المنتجات والتصنيفات"},{label:"المخزون",key:"inventory",Icon:Warehouse,description:"المخزون والحركات"},{label:"المبيعات",key:"sales",Icon:BarChart3,description:"الفواتير والمبيعات"},{label:"العملاء",key:"customers",Icon:UserRound,description:"العملاء والديون"},{label:"المصاريف",key:"expenses",Icon:ReceiptText,description:"المصاريف"},{label:"الجرد",key:"stocktake",Icon:ClipboardCheck,description:"جرد المخزون ومطابقته",className:"hubCardStocktake"},{label:"التقارير",key:"reports",Icon:ReportsIcon,description:"الإحصائيات والتحليل والتقارير"},{label:"الطباعة",key:"print",Icon:Printer,description:"الطابعات والإعدادات"},{label:"المستخدم والصلاحيات",key:"users-permissions",Icon:Users,description:"إدارة المستخدمين والصلاحيات"},{label:"تفعيل هواتف",key:"cloud-devices",Icon:Smartphone,description:"مراجعة طلبات الهواتف"},{label:"الإعدادات العامة",key:"settings",Icon:Settings,description:"إعدادات النظام"}];return <div className="homeShell">{view===null?<main className="hubStage" data-theme={homeDark?"night":"day"}>
       <div className="hubHero"><CaptionControls/>
         <div className="hubBrand"><BrandBag size={29}/><b dir="auto" title={storeName}>{storeName}</b></div><div className="hubGreeting">بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله</div>
         <button className="hubToggle" type="button" onClick={toggleHomeTheme}>
@@ -133,7 +156,7 @@ const[view,setView]=useState(null),[mustChangePassword,setMustChangePassword]=us
           </section>
         ))}
       </div>
-</main>:<main className="fullViewStage" data-goods={view==="products" ? (homeDark?"night":"day") : undefined}><div className="fullViewHeader"><CaptionControls/><button type="button" className="backHome" onClick={()=>setView(view==="inventory-movements"||view==="inventory-history"?"inventory":null)}><ReturnArrow size={19}/> رجوع</button><div className="fullViewTitle"><strong>{(view==="zakat"?"الزكاة":view==="categories"||view==="units"?"التصنيفات والوحدات":homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label)||(view==="inventory-movements"?"حركات المخزون":view==="inventory-history"?"سجل حركات المخزون":"القسم")}</strong></div></div><div className="fullViewBody">{renderView(view)}</div></main>}{showDiagnostics&&<DiagnosticsView onClose={()=>setShowDiagnostics(false)}/>}</div>}
+</main>:<main className="fullViewStage" data-goods={view==="products" ? (homeDark?"night":"day") : undefined}><div className="fullViewHeader"><CaptionControls/><button type="button" className="backHome" onClick={()=>setView(view==="inventory-movements"||view==="inventory-history"?"inventory":null)}><ReturnArrow size={19}/> رجوع</button><div className="fullViewTitle"><strong>{(view==="zakat"?"الزكاة":view==="categories"||view==="units"?"التصنيفات والوحدات":homeCards.find(x=>x.key===view)?.label || menu.find(x=>x.key===view)?.label)||(view==="inventory-movements"?"حركات المخزون":view==="inventory-history"?"سجل حركات المخزون":"القسم")}</strong></div></div><div className="fullViewBody">{view==="settings"?<SettingsView onSetupComplete={()=>setView(null)}/>:renderView(view)}</div></main>}{showDiagnostics&&<DiagnosticsView onClose={()=>setShowDiagnostics(false)}/>}</div>}
 import "./window-bar.css";
 const customCaption = Boolean(window.desktopAPI?.nativeTitleBar && window.desktopAPI?.captionAction);
 function WindowBar({title}){
