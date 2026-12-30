@@ -85,6 +85,56 @@ function bindShell(refresh) {
     finally { if (refreshTimer) clearInterval(refreshTimer); renderLogin(); }
   });
 }
+function openLicenseIssuer() {
+  const dialog = document.createElement("dialog");
+  dialog.className = "licenseIssuer";
+  dialog.innerHTML = `<form>
+    <h2>إصدار سيريال لجهاز واحد</h2>
+    <label>الترخيص<select name="product">
+      <option value="desktop">تشغيل البرنامج</option>
+      <option value="phone">ربط الهاتف</option>
+      <option value="backup">النسخ الاحتياطي السحابي</option>
+    </select></label>
+    <label>طريقة التفعيل<select name="kind">
+      <option value="online">عبر الإنترنت عند أول استخدام</option>
+      <option value="offline">دون إنترنت على جهاز محدد</option>
+    </select></label>
+    <label hidden>رمز جهاز العميل<input dir="ltr" name="device" placeholder="PZ-…" maxlength="42"/></label>
+    <p>انسخ السيريال قبل الإغلاق. لا يمكن عرض السيريال الجاهز مرة أخرى.</p>
+    <textarea readonly hidden dir="ltr" aria-label="السيريال"></textarea>
+    <p role="status"></p>
+    <button type="submit">إصدار السيريال</button>
+    <button type="button" hidden id="copySerial">نسخ السيريال</button>
+    <button type="button" id="closeIssuer">إغلاق</button>
+  </form>`;
+  app.append(dialog);
+  const form = dialog.querySelector("form");
+  const {kind,device,product}=form.elements;
+  const result=form.querySelector("textarea"), submit=form.querySelector("[type=submit]");
+  const status=form.querySelector("[role=status]"), copy=form.querySelector("#copySerial");
+  kind.onchange=()=>{device.required=kind.value==="offline";device.parentElement.hidden=!device.required;};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    submit.disabled=true;
+    product.disabled=kind.disabled=device.disabled=true;
+    status.textContent="جارٍ الإصدار…";
+    try {
+      const {serial}=await api("/api/desktop-license/issue",{method:"POST",body:JSON.stringify({kind:kind.value,product:product.value,device:device.value.trim().toUpperCase()})});
+      result.value=serial;
+      result.hidden=copy.hidden=false;
+      submit.hidden=true;
+      status.textContent="تم الإصدار. أرسل السيريال للعميل فقط.";
+    } catch(error) {
+      status.textContent=error.message;
+      submit.disabled=product.disabled=kind.disabled=device.disabled=false;
+    }
+  };
+  copy.onclick=async()=>{result.select();try{await navigator.clipboard.writeText(result.value);status.textContent="تم النسخ";}catch{status.textContent="اضغط Ctrl+C للنسخ";}};
+  form.querySelector("#closeIssuer").onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+}
+
 async function renderDashboard() {
   if (refreshTimer) clearInterval(refreshTimer);
   app.innerHTML='<div class="loading-screen">جارٍ جلب بيانات المتاجر...</div>';
@@ -92,8 +142,9 @@ async function renderDashboard() {
     const data=await api("/api/stores"); const stores=data.stores||[];
     const devices=stores.reduce((n,s)=>n+s.devicesCount,0);
     const active=stores.filter(s=>s.status==="active").length;
-    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
+    app.innerHTML=`<div class="app-shell admin-layout"><aside class="admin-sidebar" aria-label="التنقل الرئيسي"><a class="admin-brand" href="/"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>لوحة الإدارة</small></span></a><div class="sidebar-caption">مساحة العمل</div><a class="side-link active" href="/" aria-current="page"><span class="side-icon">▦</span> لوحة التحكم</a><div class="sidebar-bottom"><span class="sidebar-status"><i></i> الخدمة متصلة</span><small>إدارة آمنة ومركزية</small></div></aside><main class="main-area"><header class="topbar"><div class="topbar-title"><span class="eyebrow">مساحة الإدارة</span><h2>نظرة عامة</h2></div><div class="top-actions"><span class="live"><i></i> متصل</span><button id="licenses" class="ghost">سيريالات الكمبيوتر</button><button id="refresh" class="ghost">↻ <span>تحديث البيانات</span></button><button id="logout" class="ghost">خروج</button></div></header><div class="content"><div class="page-heading"><div><span class="section-kicker">ملخص النظام</span><h1>المتاجر المسجلة</h1><p class="muted">تابع المتاجر والأجهزة ومؤشرات المزامنة السحابية من مكان واحد.</p></div><span class="updated">آخر قراءة: ${dt(data.generatedAt)}</span></div><section class="metric-grid">${metric("إجمالي المتاجر",stores.length)}${metric("متاجر نشطة",active)}${metric("الأجهزة المسجلة",devices)}${metric("متاجر لها أجهزة",stores.filter(s=>s.devicesCount>0).length)}</section><section class="panel"><div class="panel-heading"><div><h2>دليل المتاجر</h2><p class="muted">اضغط على أي متجر لعرض ملفه التشخيصي.</p></div><span id="result-count" class="count">${fmt(stores.length)} متجر</span></div><div class="filters"><input id="search" placeholder="ابحث بالاسم أو Store ID..."><select id="status"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="pending">قيد التسجيل</option></select><select id="sort"><option value="updated">الأحدث تحديثاً</option><option value="name">الاسم</option><option value="products">عدد المنتجات</option></select></div><div class="table-wrap"><table><thead><tr><th>المتجر</th><th>Store ID</th><th>الحالة</th><th>المستخدمون</th><th>الأجهزة</th><th>إجمالي المنتجات*</th><th>العملاء*</th><th>آخر اتصال هاتف</th><th>آخر تحديث</th></tr></thead><tbody id="stores-body"></tbody></table></div><p class="notice">* أعداد المنتجات والعملاء مأخوذة من آخر لقطة سحابية، وليست قراءة مباشرة من قاعدة PostgreSQL المحلية لدى العميل.</p></section></div></main>`;
     bindShell(()=>renderDashboard());
+    document.getElementById("licenses").onclick = openLicenseIssuer;
     const body=document.getElementById("stores-body");
     const draw=()=>{
       const q=document.getElementById("search").value.toLowerCase(), st=document.getElementById("status").value, sort=document.getElementById("sort").value;
@@ -105,7 +156,7 @@ async function renderDashboard() {
     };
     ["search","status","sort"].forEach(id=>document.getElementById(id).addEventListener(id==="search"?"input":"change",draw));
     draw();
-    refreshTimer=setInterval(()=>{if(document.querySelector(".app-shell") && !document.querySelector(".connections-page"))renderDashboard();},60000);
+    refreshTimer=setInterval(()=>{if(document.querySelector(".app-shell") && !document.querySelector(".connections-page, .licenseIssuer"))renderDashboard();},60000);
   } catch(error) {
     if(error.code === "MFA_SETUP_REQUIRED") return renderMfaSetup();
     renderLogin(error.message);

@@ -1,3 +1,4 @@
+import { desktopLicenses } from "./desktop-licenses.mjs";
 import { createServer } from "node:http";
 import { createCipheriv, createDecipheriv, createHash, createHmac, publicEncrypt, randomBytes, randomInt, scryptSync, timingSafeEqual, constants } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
@@ -156,6 +157,7 @@ async function supabasePatchReturning(table, filters, row) {
     body: JSON.stringify(row),
     signal: AbortSignal.timeout(15000)
   });
+  if (response.status === 409) throw Object.assign(new Error("conflict"), {status:409});
   if (!response.ok) throw new Error(`supabase_${response.status}: ${(await response.text()).slice(0, 240)}`);
   return response.json();
 }
@@ -529,6 +531,12 @@ async function dispatchPendingSyncTasks() {
 }
 
 
+function licenseService() {
+  return desktopLicenses(required("PZ_DESKTOP_SIGNING_KEY"), {
+    insert:supabaseInsert, patch:supabasePatchReturning, rows:supabaseRows
+  });
+}
+
 export function createAppServer() {
   const username = required("PAYZINA_ADMIN_USERNAME");
   const passwordHash = required("PAYZINA_ADMIN_PASSWORD_HASH");
@@ -543,6 +551,15 @@ export function createAppServer() {
       const session = validSession(cookies[COOKIE], sessionSecret, username);
 
       if (req.method === "GET" && path === "/api/health") return sendJson(res, 200, { ok: true });
+      if (req.method === "GET" && path === "/api/desktop-license/info") {
+        return sendJson(res,200,{contact:process.env.PZ_DESKTOP_CONTACT || "", publicKey:licenseService().publicKey});
+      }
+      if (req.method === "POST" && path === "/api/desktop-license/activate") {
+        if (!rateLimit("desktop-license:"+clientIp(req),30)) return sendJson(res,429,{error:"محاولات كثيرة. حاول بعد 15 دقيقة."});
+        const body = await readJson(req);
+        const serial = await licenseService().redeem(body || {});
+        return serial ? sendJson(res,200,{serial}) : sendJson(res,409,{error:"سيريال غير صالح أو مرتبط بجهاز آخر."});
+      }
       if (req.method === "POST" && path === "/api/login") {
         assertSameOrigin(req);
         if (!rateLimit(`admin-login:${clientIp(req)}`, 8)) return sendJson(res, 429, { error: "محاولات كثيرة. حاول بعد 15 دقيقة." });
@@ -671,6 +688,12 @@ export function createAppServer() {
       }
       if (session.setupRequired) return sendJson(res, 403, { error: "أكمل إعداد تطبيق Authenticator أولاً.", setupRequired: true });
       if (session.mfaVerified !== true) return sendJson(res, 401, { error: "يلزم التحقق بتطبيق Authenticator." });
+
+      if (req.method === "POST" && path === "/api/desktop-license/issue") {
+        assertSameOrigin(req);
+        const serial = await licenseService().issue((await readJson(req)) || {});
+        return serial ? sendJson(res,201,{serial}) : sendJson(res,400,{error:"تحقق من رمز الجهاز."});
+      }
 
       if (req.method === "POST" && path === "/api/office/run") {
         assertSameOrigin(req);
