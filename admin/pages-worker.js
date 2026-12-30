@@ -3,6 +3,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if(url.pathname==='/api/desktop-license/backup'){
+      if(request.headers.has('origin'))return new Response(null,{status:403});
+      try{return await backups(request,env.BACKUPS,url);}catch{return json({},502);}
+    }
     const origin = request.headers.get('origin');
     if (origin && origin !== url.origin) return new Response(null,{status:403});
     const headers = new Headers(request.headers);
@@ -12,3 +16,56 @@ export default {
     });
   }
 };
+
+const maxSize = 48 * 1024 * 1024;
+const decode = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
+const json = (data,status=200) => Response.json(data,{status,headers:{'cache-control':'no-store'}});
+
+async function backups(request,bucket,url){
+  const device=request.headers.get('x-pz-device')||'';
+  const sig=request.headers.get('authorization')?.match(/^Bearer PZ1\.([\w-]{86})$/)?.[1];
+  if(!sig || !/^PZ-(?:[0-9A-F]{4}-){7}[0-9A-F]{4}$/.test(device))return json({},403);
+  const key=await crypto.subtle.importKey('spki',decode('MCowBQYDK2VwAyEAH+cixJf3ftuPrAP/NyhcBT6sjg4+lGkeF1RV5SYyym4='),'Ed25519',false,['verify']);
+  const message=new TextEncoder().encode('PayZina.Desktop/license/v1:backup:'+device);
+  if(!await crypto.subtle.verify('Ed25519',key,decode(sig),message))return json({},403);
+  if(!bucket)return json({},503);
+  const prefix='v1/'+device+'/';
+  const versions=async()=>{
+    const page=await bucket.list({prefix});
+    if(page.truncated)throw new Error('Unexpected version count');
+    return page.objects.filter(o=>/^[0-9a-f-]{36}\.pzb$/.test(o.key.slice(prefix.length)))
+      .sort((a,b)=>b.uploaded-a.uploaded || b.key.localeCompare(a.key));
+  };
+  if(request.method==='GET'){
+    const rows=(await versions()).slice(0,3);
+    if(url.searchParams.has('list'))return json({versions:rows.map(o=>({
+      id:o.key.slice(prefix.length,-4),size:o.size,date:o.uploaded
+    }))});
+    const id=url.searchParams.get('version');
+    const row=id?rows.find(o=>o.key===prefix+id+'.pzb'):rows[0];
+    const file=row && await bucket.get(row.key);
+    if(!file)return json({},404);
+    return new Response(file.body,{headers:{'content-type':'application/octet-stream','cache-control':'no-store'}});
+  }
+  if(request.method!=='PUT')return json({},405);
+  const length=Number(request.headers.get('content-length'));
+  if(!Number.isSafeInteger(length)||length<=48||length>maxSize)return json({},413);
+  const checksum=request.headers.get('x-pz-sha256');
+  if(!/^[0-9a-f]{64}$/.test(checksum))return json({},400);
+  // Reserve headroom for concurrent requests. This checks this bucket only.
+  let total=length,cursor;
+  do {
+    const page=await bucket.list({limit:1000,cursor});
+    total=page.objects.reduce((n,o)=>n+o.size,total);
+    if(total>9000000000)return json({},507);
+    cursor=page.truncated?page.cursor:undefined;
+  } while(cursor);
+  const bytes=await request.arrayBuffer();
+  if(bytes.byteLength!==length || new DataView(bytes).getUint32(0)!==0x505a4231)return json({},400);
+  const name=prefix+crypto.randomUUID()+'.pzb';
+  const saved=await bucket.put(name,bytes,{sha256:checksum});
+  if(!saved || saved.size!==length)return json({},502);
+  const expired=(await versions()).slice(3);
+  if(expired.length)await bucket.delete(expired.map(o=>o.key));
+  return json({ok:true});
+}

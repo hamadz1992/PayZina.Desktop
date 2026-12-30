@@ -12,3 +12,13 @@ Run node scripts/build-pages.mjs and serve only admin/dist through Cloudflare Pa
 Verify login, MFA, cookie expiry, /api/desktop-license/info public key, test activation
 and encrypted backup round-trip on a test workstation with
 PZ_USE_SUPABASE_ADMIN=1. Set it to 0 to select the previous endpoint.
+
+## R2 backups
+
+Bind a dedicated private Standard bucket payzina-backups as BACKUPS in production
+on Cloudflare Pages payzina-admin. Redeploy after binding. Never enable public
+bucket access. No R2 access keys belong in the desktop app. New clients use
+Pages for backup requests only. Older Supabase backups are not copied or deleted.
+The 9 GB preflight checks this bucket only, including the incoming file.
+It does not impose an account billing cap or serialize simultaneous uploads.
+Monitor account-wide storage and request quotas in Cloudflare. Keep local copies.
