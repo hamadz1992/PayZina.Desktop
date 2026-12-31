@@ -1,3 +1,4 @@
+import {resolveCareNsis} from './care-nsis.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,rmSync,statSync,copyFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -28,12 +29,17 @@ try {
   if(!file.isFile()||!file.size)throw Error('Missing Care input: '+name);
  }
  console.log('Care sources verified:',local?'local override':revision);
+ const nsis=await resolveCareNsis();
+ console.log('Care NSIS:',nsis.path);
  if(!process.argv.includes('--check-only')){
   if(process.platform!=='win32')throw Error('Care packaging requires Windows.');
   execFileSync(process.env.ComSpec||'cmd.exe',['/d','/c','scripts\\bundle-care.cmd'],{
-   cwd:root,stdio:'inherit',env:{...process.env,PAYZINA_CARE_SOURCE:work}
+   cwd:root,stdio:'inherit',env:{...process.env,...nsis.env,PAYZINA_CARE_NSIS:nsis.path,PAYZINA_CARE_SOURCE:work}
   });
  }
+}catch(error){
+ console.error('Care preparation failed:',error.message);
+ process.exitCode=1;
 }finally{
  rmSync(work,{recursive:true,force:true,maxRetries:3});
 }
