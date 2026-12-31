@@ -790,3 +790,15 @@ dialog.webPerformance{width:min(92vw,820px);padding:24px;border:1px solid #d9dff
 .webPerformance table{min-width:580px;width:100%}
 .webPerformance :is(th,td){padding:10px;text-align:right}
 .webPerformance th{background:#f0edff;color:#52359b}
+
+.deviceHealth{padding:16px;margin-block:14px;background:#f6f7ff;color:#282146;border:1px solid #dddff7;border-radius:16px;min-width:0}
+.deviceHealth header{display:flex;align-items:center;justify-content:space-between}
+.deviceHealth p,.deviceHealth small{font-size:12px;color:#565576;line-height:1.9}
+.deviceStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px}
+.deviceStats article{background:white;padding:12px;border-radius:12px;font-size:13px}
+.deviceStats strong{display:block;color:#6042b3;font-size:22px}
+.deviceHealth summary{cursor:pointer;font-weight:bold}
+.deviceHealth .table-wrap{max-width:100%;overflow:auto}
+.deviceHealth table{white-space:nowrap;width:100%;font-size:12px}
+.deviceHealth :is(th,td){padding:6px;text-align:right}
+.deviceHealth .deviceTraffic{display:block;width:100%;height:auto;fill:#7851cc;margin-top:14px;background:linear-gradient(transparent,#7056b911)}

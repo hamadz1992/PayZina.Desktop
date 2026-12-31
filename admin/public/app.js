@@ -561,6 +561,7 @@ function openDirectory(){
         ${c.linked_store_id?'<button id="linkedShop" class="soft">فتح ملف المحل</button>':''}`
         :'افتح نسخة Windows المحدّثة على هذا الجهاز مع اتصال بالإنترنت لمزامنة اسم المحل تلقائيًا.'}
       </section>
+      <section class="deviceHealth"><header><h3>الأداء والأمان</h3><button type="button" id="healthRefresh" class="soft">تحديث</button></header><div id="healthData" aria-live="polite"></div></section>
       <form id="profile">
       <label>اسم العميل<input name="customer" maxlength="100" value="${esc(c.customer)}"></label>
       <label>اسم المحل اليدوي<input name="shop" maxlength="120" value="${esc(c.shop)}"></label>
@@ -582,6 +583,9 @@ function openDirectory(){
       ${history.map(h=>`<div class="feature"><b>${labels[h.product]}</b><span>${h.action==='reissue'?'إعادة إصدار':(h.closed_at?'طلب مغلق':'طلب مفتوح')+' ← <bdi>'+esc(h.target)+'</bdi>'}<br>${esc(dt(h.created_at))} · ${esc(h.actor)}</span>
         ${h.target&&!h.closed_at?`<button data-close="${esc(h.id)}" class="soft">إغلاق الطلب</button>`:''}</div>`).join('')||'<p>لا توجد عمليات مسجّلة بعد.</p>'}`;
     if(c.linked_store_id)$('#linkedShop').onclick=()=>{dlg.close();renderDetail(c.linked_store_id);};
+    const loadHealth=()=>showDeviceHealth($('#healthData'),device);
+    $('#healthRefresh').onclick=loadHealth;
+    void loadHealth();
     $('#backList').onclick=()=>run(()=>list(page));
     $('#profile').onsubmit=e=>{
       e.preventDefault();
@@ -632,4 +636,42 @@ function openDirectory(){
     pager(index,more,details);
   }
   run(()=>list(0));
+}
+
+async function showDeviceHealth(panel,device){
+  panel.textContent='جارٍ تحميل أحدث تقرير…';
+  try{
+    const {at,report:r}=await api('/api/device-health?device='+encodeURIComponent(device));
+    if(!r){
+      panel.textContent='لم يصل تقرير بعد. يلزم تشغيل نسخة Windows المحدّثة والمفعّلة مع اتصال بالإنترنت.';
+      return;
+    }
+    const age=Math.max(0,Math.floor((Date.now()-Date.parse(at))/60000));
+    const {api:http,sql,sync}=r.totals;
+    const peak=Math.max(1,...r.traffic);
+    const bars=r.traffic.map((n,index)=>{
+      const height=Math.max(1,Math.round(n*48/peak));
+      return `<rect x="${index*10}" y="${50-height}" width="7" height="${height}" rx="1"><title>قبل ${59-index} دقيقة من التقرير · ${fmt(n)} طلب</title></rect>`;
+    }).join('');
+    const cards=[
+      ['طلبات الخادم',http.count,'بطيئة',http.slow],
+      ['استعلامات القاعدة',sql.count,'أخطاء',sql.errors],
+      ['أخطاء الخادم والانقطاع',http.errors,'بلاغات الواجهة',r.events.renderer||0],
+      ['دخول مرفوض',r.events.login||0,'تجاوز الحد 429',r.events.limited||0],
+      ['رفض الصلاحية 403',r.events.forbidden||0,'طلبات أخرى 401',r.events.unauthorized||0],
+      ['مزامنة الهاتف',sync.count,'فشل',sync.errors]
+    ];
+    const cells=cards.map(([title,n,sub,value])=>`<article>${title}<strong>${fmt(n)}</strong><small>${sub} · ${fmt(value)}</small></article>`).join('');
+    const rows=r.items.map(i=>`<tr><td dir="ltr">${esc(i.name)}</td>${['count','avg','p95','max','slow','errors'].map(k=>'<td>'+fmt(i[k])+'</td>').join('')}</tr>`).join('');
+    panel.innerHTML=`<p>${age>30?'⚠ تقرير قديم · ':''}آخر وصول ${esc(dt(at))} · آخر ساعة أو منذ تشغيل الخادم · يُرسل كل 15 دقيقة</p>
+      <div class="deviceStats">${cells}</div>
+      <svg class="deviceTraffic" viewBox="0 0 600 52" role="img" aria-label="الطلبات في الدقيقة خلال آخر ساعة، الأحدث على اليمين">${bars}</svg>
+      <small>الطلبات بالدقيقة · الأحدث على اليمين · مدة تشغيل الخادم ${fmt(Math.floor(r.uptime/60))} دقيقة</small>
+      <p>ذروة الطلبات في الدقيقة ${fmt(Math.max(...r.traffic))} · قيد التنفيذ ${fmt(r.active)} · ذاكرة الخادم ${fmt(r.rss)} MB · تأخر حلقة الأحداث P95 منذ التشغيل ${fmt(r.lag)} ملث</p>
+      <p>اتصالات PostgreSQL المشغولة ${fmt(r.busy)} من ${fmt(r.capacity)} · في الانتظار ${fmt(r.waiting)} · استعلامات بطيئة ${fmt(sql.slow)}</p>
+      <details><summary>مصادر البطء وأزمنة الاستجابة</summary>
+      <p>أعلى 10 عمليات في كل فئة حسب إجمالي الوقت. الزمن بالمللي ثانية وP95 تقديري. حد البطء 200 للاستعلام و500 للطلبات والمزامنة.</p>
+      <div class="table-wrap"><table><thead><tr><th>العملية</th><th>العدد</th><th>المتوسط</th><th>P95</th><th>الأقصى</th><th>بطيئة</th><th>أخطاء</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${rows?'':'لا توجد عمليات في الفترة.'}</details>`;
+  }catch{panel.textContent='تعذر قراءة التقرير. تحقق من جلسة المسؤول واتصال التخزين.'}
 }
