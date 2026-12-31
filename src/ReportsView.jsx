@@ -15,6 +15,12 @@ function rangeFor(period,fromDate,toDate){
   }
   if(period==='all')return {from:null,to:null};
   const start=new Date(now); start.setHours(0,0,0,0);
+  if(period==="yesterday"){
+    const end=new Date(start);
+    start.setDate(start.getDate()-1);
+    end.setMilliseconds(-1);
+    return {from:start.toISOString(),to:end.toISOString()};
+  }
   if(period==='7')start.setDate(start.getDate()-6);
   else if(period==='30')start.setDate(start.getDate()-29);
   return {from:start.toISOString(),to:now.toISOString()};
@@ -251,7 +257,7 @@ export default function ReportsView(){
     <div className="reportsHeader">
       <div><h1><BarChart3/> التقرير</h1><p>{remote?"بيانات مباشرة من PostgreSQL":"ملخص المبيعات والمخزون والأداء"}</p></div>
       <div className="periodControls">
-        <div className="periods">{[["today","اليوم"],["7","7 أيام"],["30","30 يوم"],["all","الكل"]].map(([v,t])=><button className={period===v?"active":""} onClick={()=>setPeriod(v)} key={v}>{t}</button>)}</div>
+        <div className="periods">{[["today","اليوم"],["yesterday","أمس"],["7","7 أيام"],["30","30 يوم"],["all","الكل"]].map(([v,t])=><button className={period===v?"active":""} onClick={()=>setPeriod(v)} key={v}>{t}</button>)}</div>
         <div className="customRange"><span>من</span><DateField aria-label="من" value={fromDate} onChange={e=>{setFromDate(e.target.value);setPeriod('custom')}}/><span>إلى</span><DateField aria-label="إلى" value={toDate} onChange={e=>{setToDate(e.target.value);setPeriod('custom')}}/></div>
       </div>
     </div>
