@@ -219,7 +219,7 @@ function bindApprovals(){
     dlg.className='licenseIssuer directory approvals';
     dlg.innerHTML=`<header><h2>${icon('devices')} طلبات استرجاع Windows</h2>
       <button class="soft">إغلاق</button></header>
-      <p>تحقّق من هوية المالك واسم المحل قبل إدخال الرمز. اسم الكمبيوتر يرسله الجهاز الطالب.</p>
+      <p>تأكّد من هوية المالك عبر وسيلة معروفة ثم أدخل الرمز خلال 5 دقائق. اسم الكمبيوتر يرسله الجهاز الطالب.</p>
       <div role="status"></div><div class="tickets"></div>`;
     document.body.append(dlg);
     const box=dlg.querySelector('.tickets'),notice=dlg.querySelector('[role=status]');
