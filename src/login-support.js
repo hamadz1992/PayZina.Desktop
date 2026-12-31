@@ -8,7 +8,7 @@ export function supportMessage({ storeName, storeId }) {
 }
 
 export function whatsappUrl(identity, number) {
-  const phone = String(number || '').replace(/^\+/, '');
-  if (phone && !/^[1-9]\d{7,14}$/.test(phone)) throw new Error('Invalid support number');
+  const phone = String(number || '213541447949').replace(/^\+/, '');
+  if (!/^[1-9]\d{7,14}$/.test(phone)) throw new Error('Invalid support number');
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(supportMessage(identity));
 }

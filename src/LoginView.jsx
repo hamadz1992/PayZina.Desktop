@@ -20,7 +20,7 @@ export default function LoginView({ onSuccess, storeName, dark, toggleTheme }) {
       const identity = await api("/auth/login-support", { method: "POST" });
       const number = import.meta.env.VITE_SUPPORT_WHATSAPP?.trim();
       window.open(whatsappUrl(identity, number), "_blank", "noopener,noreferrer");
-      setHelp(number ? "اضغط إرسال في واتساب لإكمال الطلب." : "اختر رقم دعم PayZina في واتساب ثم اضغط إرسال.");
+      setHelp("اضغط إرسال في واتساب لإكمال الطلب.");
     } catch {
       setError("تعذر تجهيز رسالة واتساب. تحقق من اتصال البرنامج بقاعدة بيانات المحل.");
     } finally {

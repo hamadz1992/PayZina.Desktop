@@ -28,6 +28,6 @@ test('WhatsApp link encodes Arabic and targets the configured support number', (
   const url = new URL(whatsappUrl(identity, '+213555000000'));
   assert.equal(url.pathname, '/213555000000');
   assert.equal(url.searchParams.get('text'), supportMessage(identity));
-  assert.equal(new URL(whatsappUrl(identity)).pathname, '/');
+  assert.equal(new URL(whatsappUrl(identity)).pathname, '/213541447949');
   assert.throws(() => whatsappUrl(identity, 'example.com'));
 });
