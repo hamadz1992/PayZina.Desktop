@@ -34,7 +34,7 @@ create table sync_events(store_id uuid,sequence integer);
 `);
 await migration('20261219152222_owner_approved_cloud_installation_rekey');
 await migration('20261226195604_recover_revoked_windows_installation_credential');
-await migration('20261231120000_windows_password_recovery');
+await migration('20261231062459_windows_password_recovery');
 const nonces=new Set();
 const db={
  from(table){
