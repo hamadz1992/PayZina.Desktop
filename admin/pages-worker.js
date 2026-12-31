@@ -23,7 +23,11 @@ export default {
       if(request.headers.has('origin'))return json({},403);
       try{return await saveHealth(request,env.BACKUPS)}catch{return json({},502)}
     }
-    const ops=url.pathname==='/api/operations';
+    if(url.pathname==='/api/update-check'){
+      try{return await rolloutClient(request,env.BACKUPS)}catch{return json({},503)}
+    }
+    const rollout=url.pathname==='/api/rollout';
+    const ops=rollout||url.pathname==='/api/operations';
     if(ops && request.method==='POST'){
       if(origin!==url.origin || !request.headers.get('content-type')?.startsWith('application/json'))return json({},403);
       headers.delete('content-length');
@@ -35,6 +39,7 @@ export default {
         if(!auth.ok)return json({},403);
         const session=await auth.json();
         if(!session.authenticated || !session.mfaEnabled || session.setupRequired)return json({},403);
+        if(rollout)return await rolloutAdmin(request,env.BACKUPS);
         if(ops)return await operations(request,url,env.BACKUPS);
         if(health){
           const device=url.searchParams.get('device');
@@ -253,4 +258,51 @@ async function saveCare(request,bucket){
   const saved=await bucket.put(key,brief,{customMetadata:{brief},
     onlyIf:last?{etagMatches:last.etag}:{etagDoesNotMatch:'*'}});
   return json({ok:!!saved},saved?200:409);
+}
+
+// One active release. CAS prevents a concurrent edit from clearing a failure stop.
+const rolloutKey='updates/current.json';
+const releaseVersion=/^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
+function publicPlan(plan){
+ const outcomes=Object.values(plan.outcomes);
+ const {version,percent,targets,paused,revision}=plan;
+ return {version,percent,targets,paused,revision,count:outcomes.length,failed:outcomes.filter(x=>x==='failed').length};
+}
+function eligible(plan,device,version){
+ if(!plan||plan.paused||version!==plan.version||plan.outcomes[device]==='failed')return false;
+ if(plan.targets.length&&!plan.targets.includes(device))return false;
+ return parseInt(device.slice(3,7),16)*100/65536<plan.percent;
+}
+async function rolloutAdmin(request,bucket){
+ const last=await bucket.get(rolloutKey);
+ const prior=last?await last.json():null;
+ if(request.method==='GET')return json(prior?publicPlan(prior):{revision:0,paused:true,targets:[],percent:0});
+ const p=await request.json().catch(()=>null);
+ if(!p||typeof p.version!=='string'||!releaseVersion.test(p.version)||!Array.isArray(p.targets)||p.targets.length>500||
+   !p.targets.every(d=>typeof d==='string'&&devicePattern.test(d))||!Number.isInteger(p.percent)||p.percent<0||p.percent>100||typeof p.paused!=='boolean')return json({error:'راجع الإصدار والنسبة ومعرّفات الأجهزة'},400);
+ if(p.revision!==(prior?.revision||0))return json({error:'تغيرت الخطة. أعد تحميلها.'},409);
+ const plan={version:p.version,targets:[...new Set(p.targets)],percent:p.percent,paused:p.paused,
+ revision:p.revision+1,outcomes:prior?.version===p.version?prior.outcomes:{}};
+ const ok=await bucket.put(rolloutKey,JSON.stringify(plan),{onlyIf:last?{etagMatches:last.etag}:{etagDoesNotMatch:'*'}});
+ return ok?json(publicPlan(plan)):json({},409);
+}
+async function rolloutClient(request,bucket){
+ if(request.method!=='POST'||request.headers.has('origin'))return json({},403);
+ const device=await licensedDevice(request,'desktop');
+ if(!device)return json({},403);
+ const p=await request.json().catch(()=>null);
+ if(!p||!releaseVersion.test(p.version)||!['check','ok','failed'].includes(p.action))return json({},400);
+ for(let i=0;i<4;i++){
+  const file=await bucket.get(rolloutKey);
+  const plan=file&&await file.json();
+  const allowed=eligible(plan,device,p.version);
+  if(p.action==='check')return json({allowed});
+  if(!plan||plan.version!==p.version||!eligible({...plan,paused:false},device,p.version)||plan.outcomes[device]===p.action)return json({allowed:false});
+  plan.outcomes[device]=p.action;
+  const {failed,count}=publicPlan(plan);
+  if(failed>=2&&failed/count>=0.2)plan.paused=true;
+  plan.revision++;
+  if(await bucket.put(rolloutKey,JSON.stringify(plan),{onlyIf:{etagMatches:file.etag}}))return json({ok:true});
+ }
+ return json({},409);
 }

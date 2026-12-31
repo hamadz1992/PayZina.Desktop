@@ -38,6 +38,14 @@ window.openOperations=()=>{
   dlg.innerHTML=`<header><div><small>PayZina · Windows</small><h2>مركز المتابعة</h2></div><button data-refresh>تحديث</button><button data-exit>إغلاق</button></header>
     <p role="status">جارٍ تحميل الأجهزة…</p><main>
     <div class="opsCards"></div>
+    <details data-roll><summary>توزيع تحديثات Windows</summary>
+    <form><label>الإصدار المنشور <input name="version" dir="ltr" required placeholder="0.6.12"></label>
+    <label>النسبة % <input name="percent" required type="number" min="0" max="100"></label>
+    <label>معرّفات الأجهزة المستهدفة، اتركها فارغة لكل الأجهزة
+    <textarea dir="ltr" name="targets" rows="3" placeholder="PZ-…"></textarea></label>
+    <label><input type="checkbox" name="paused" checked> إيقاف التوزيع</label>
+    <p>ارفع النسبة تدريجيًا لتوسيع العينة الثابتة. اختر 100٪ لتشمل كل الأجهزة المحددة. يتوقف التوزيع بعد فشل جهازين على الأقل بنسبة 20٪ أو أكثر.</p>
+    <button type="submit">حفظ خطة التوزيع</button><output></output></form></details>
     <div class="opsFilters"><input type="search" placeholder="المحل، الجهاز أو الإصدار" aria-label="بحث الأجهزة">
     <select aria-label="تصفية"><option value="">كل الأجهزة</option><option value="recent">اتصال حديث</option><option value="offline">تقرير متأخر</option><option value="unknown">دون تقرير</option><option value="security">تنبيهات الأمان</option><option value="fault">أعطال وبطء</option><option value="backup">مشاكل النسخ</option><option value="ticket">تذاكر مفتوحة</option><option value="bill">اشتراكات منتهية أو مستحقات</option></select></div>
     <details><summary>كيف تُحسب الحالة والدرجة؟</summary>
@@ -52,7 +60,7 @@ window.openOperations=()=>{
   $('[data-exit]').onclick=()=>dlg.close();
   const name=d=>d.reported_shop||d.shop||d.customer||d.computer_name||'جهاز غير مسمى';
   function draw(){
-    const q=$('input').value.trim().toLowerCase(),filter=$('select').value;
+    const q=$('.opsFilters input').value.trim().toLowerCase(),filter=$('select').value;
     const all=rows.map(d=>({d,...assess(d,info.devices[d.device_code]||{},info.now)}));
     const match=(a,k)=>!k||a.state===k||a.issues.some(i=>i.kind===k);
     $('.opsCards').innerHTML=[['','أجهزة Windows'],['recent','اتصال حديث'],['security','أمان'],['backup','النسخ'],['ticket','أجهزة بتذاكر'],['bill','متابعة مالية']].map(([key,title])=>`<button data-key="${key}" aria-pressed="${filter===key}">${title}<b>${all.filter(a=>match(a,key)).length}</b></button>`).join('');
@@ -72,8 +80,31 @@ window.openOperations=()=>{
     $('tbody').querySelectorAll('button').forEach(b=>b.onclick=()=>show(list[b.dataset.item].d));
   }
   $('.opsCards').onclick=e=>{const b=e.target.closest('button');if(b){$('select').value=b.dataset.key;draw()}};
-  $('input').oninput=draw;
+  $('.opsFilters input').oninput=draw;
   $('select').onchange=draw;
+  const roll=$('[data-roll]'),form=roll.querySelector('form'),fields=form.elements,result=form.querySelector('output');
+  let revision;
+  function displayPlan(p){
+    revision=p.revision;
+    fields.version.value=p.version||'';
+    fields.percent.value=p.percent;
+    fields.targets.value=p.targets.join('\n');
+    fields.paused.checked=p.paused;
+    result.textContent=' • '+(p.paused?'متوقف':'نشط')+' · نتائج '+(p.count||0)+' · فشل '+(p.failed||0);
+  }
+  roll.ontoggle=async()=>{
+    if(!roll.open)return;
+    revision=undefined;
+    try{displayPlan(await api('/api/rollout'))}catch(e){result.textContent=e.message}
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(revision===undefined)return;
+    const plan={revision,version:fields.version.value.trim(),percent:Number(fields.percent.value),
+      targets:fields.targets.value.trim().toUpperCase().split(/[\s,،]+/).filter(Boolean),paused:fields.paused.checked};
+    if(!plan.paused&&plan.percent&&!confirm('تفعيل التوزيع بنسبة '+plan.percent+'٪ على '+(plan.targets.length?plan.targets.length+' جهاز':'جميع الأجهزة')+'؟'))return;
+    try{displayPlan(await api('/api/rollout',{method:'POST',body:JSON.stringify(plan)}))}catch(e){result.textContent=e.message}
+  };
   async function reload(){
     if(pending||main.hidden||!dlg.open)return;
     pending=true;

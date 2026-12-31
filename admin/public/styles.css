@@ -828,3 +828,9 @@ dialog.ops{width:min(1220px,96vw);max-height:91vh;overflow:auto;color:#212140;ba
 .ops .recent{color:#117451}
 .ops :is(.late,.silent,.issue){color:#a23929}
 .ops tbody tr:hover{background:#f9f8ff}
+.ops [data-roll]{margin-block:12px;padding:12px;border:1px solid #dce5f6;border-radius:12px}
+.ops [data-roll] summary{font-weight:750;cursor:pointer}
+.ops [data-roll] form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ops [data-roll] label{display:grid;gap:6px;flex:1;min-width:135px}
+.ops [data-roll] input[type=checkbox]{width:18px;height:18px}
+.ops [data-roll] p{flex-basis:100%}

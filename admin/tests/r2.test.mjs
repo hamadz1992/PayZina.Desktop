@@ -138,3 +138,27 @@ test('Care accepts four states only, scoped to the licensed computer',async()=>{
   assert.deepEqual(JSON.parse(record.brief),report);
   assert.equal(await sendCare(report),429);
 });
+
+test('rollout requires MFA, targets a stable cohort, counts unique failures and stops',async t=>{
+ let data,verified=false;
+ const env={BACKUPS:{get:async()=>data,put:async(k,v)=>data={etag:'v',json:async()=>JSON.parse(v)}}};
+ t.mock.method(globalThis,'fetch',async()=>Response.json({authenticated:true,mfaEnabled:verified}));
+ const save=plan=>worker.fetch(new Request('https://test.invalid/api/rollout',{method:'POST',headers:{origin:'https://test.invalid','content-type':'application/json'},body:JSON.stringify(plan)}),env);
+ const other=device.replace('ABCD','AAAA');
+ const version='1.2.3';
+ const post=async(id,action='check')=>{
+  const cert=sign(null,Buffer.from('PayZina.Desktop/license/v1:desktop:'+id),privateKey);
+  const headers={'x-pz-device':id,authorization:'Bearer PZ1.'+cert.toString('base64url')};
+  return (await worker.fetch(new Request('https://test.invalid/api/update-check',{method:'POST',headers,body:JSON.stringify({version,action})}),env)).json();
+ };
+ const plan={revision:0,version,percent:10,targets:[device],paused:false};
+ assert.equal((await save(plan)).status,403);verified=true;
+ assert.equal((await post(device)).allowed,false);
+ assert.equal((await save(plan)).status,200);
+ assert.equal((await post(device)).allowed,true);assert.equal((await post(other)).allowed,false);
+ assert.equal((await save({...plan,revision:1,targets:[],percent:100})).status,200);
+ await post(device,'failed');await post(device,'failed');
+ assert.equal((await post(other)).allowed,true);
+ await post(other,'failed');assert.equal((await data.json()).paused,true);
+ assert.equal((await post(device.replace('ABCD','BBBB'))).allowed,false);
+});
