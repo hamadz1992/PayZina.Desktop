@@ -117,7 +117,7 @@ export function deviceReport(pool){
   return {...stats,events,totals,items:[...rows('api').slice(0,10),...rows('sql').slice(0,10),...rows('sync')]};
 }
 
-export function startHealthReports(pool,credentials,request=fetch){
+export function startHealthReports(pool,credentials,request=fetch,backupStatus){
   if(!process.env.PZ_LICENSE_DIRECTORY || process.env.PZ_DEVICE_STATS==='0')return;
   process.on('message',msg=>{
     if(msg?.type==='renderer-fault')record('security','renderer',0,false);
@@ -126,10 +126,14 @@ export function startHealthReports(pool,credentials,request=fetch){
     try{
       const license=credentials();
       if(!license)return;
+      const report=deviceReport(pool);
+      if(backupStatus){
+        try{report.backup=await backupStatus()}catch{ /* keep sending health if the backup folder is unavailable */ }
+      }
       const response=await request('https://payzina-admin.pages.dev/api/device-health',{
         method:'PUT',redirect:'error',signal:AbortSignal.timeout(10000),
         headers:{'content-type':'application/json','x-pz-device':license.device,authorization:'Bearer '+license.serial},
-        body:JSON.stringify(deviceReport(pool))
+        body:JSON.stringify(report)
       });
       if(!response.ok)console.warn('[health] upload unavailable',response.status);
     }catch{console.warn('[health] upload unavailable')}

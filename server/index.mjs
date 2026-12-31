@@ -510,7 +510,14 @@ server.listen(port,host,()=>{
   startBackupScheduler();
   void reportInstallation();
   setInterval(reportInstallation,5*60*1000).unref();
-  startHealthReports(pool,desktopCredentials);
+  startHealthReports(pool,desktopCredentials,fetch,async()=>{
+    const [{files},schedule]=await Promise.all([getBackupInfo(),getBackupSchedule()]);
+    const last=files.find(file=>file.size>0);
+    return {
+      ageHours:last?Math.max(0,Math.floor((Date.now()-Date.parse(last.modifiedAt))/3600000)):null,
+      schedule:schedule.enabled?schedule.frequency:'manual'
+    };
+  });
   startWatchdog({port});
 });
 let shuttingDown=false;
