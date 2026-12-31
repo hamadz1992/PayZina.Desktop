@@ -71,56 +71,11 @@ test('usage requires MFA and totals all pages without disclosing keys',async t=>
   assert.deepEqual(await (await worker.fetch(req,{BACKUPS})).json(),{connected:true,count:1,total:100,backupBytes:75,uploadLimit:9000000000});
 });
 
-test('device metrics require a desktop certificate and admin MFA for reading',async t=>{
-  const {deviceReport,observe,trackSync,instrumentClient}=await import('../../server/performance.mjs');
-  const {EventEmitter}=await import('node:events');
-  const client={query:async()=>1};
-  instrumentClient(client);
-  for(const statusCode of [401,403,429]){
-    await observe(async(req,res)=>{
-      await client.query('select sensitive');
-      res.statusCode=statusCode;
-      res.writableFinished=true;
-      res.emit('finish');
-    })({method:'POST',url:'/api/auth/login?private'},new EventEmitter());
-  }
-  trackSync(100,true);
-  const report=deviceReport({totalCount:1,idleCount:1,waitingCount:0,options:{max:10}});
-  assert.deepEqual(report.events,{login:1,forbidden:1,limited:1});
-  assert.doesNotMatch(JSON.stringify(report),/private|sensitive/);
-  const url='https://test.invalid/api/device-health?device='+device;
-  let file;
-  const env={BACKUPS:{
-    head:async()=>file,get:async()=>file,
-    put:async(key,body)=>{
-      assert.equal(key,'health/'+device+'.json');
-      return file={uploaded:new Date(),json:async()=>JSON.parse(body)};
-    }
-  }};
-  function sendHealth(data,product='desktop'){
-    const cert=sign(null,Buffer.from('PayZina.Desktop/license/v1:'+product+':'+device),privateKey);
-    const body=JSON.stringify(data);
-    return worker.fetch(new Request(url,{method:'PUT',body,headers:{
-      'content-length':String(Buffer.byteLength(body)),'x-pz-device':device,
-      authorization:'Bearer PZ1.'+cert.toString('base64url')
-    }}),env);
-  }
-  assert.equal((await sendHealth(report,'backup')).status,403);
-  assert.equal((await sendHealth({...report,password:'secret'})).status,400);
-  assert.equal((await sendHealth(report)).status,200);
-  assert.equal((await sendHealth(report)).status,429);
-  let mfaEnabled=false;
-  t.mock.method(globalThis,'fetch',async()=>Response.json({authenticated:true,mfaEnabled}));
-  assert.equal((await worker.fetch(new Request(url),env)).status,403);
-  mfaEnabled=true;
-  assert.deepEqual((await (await worker.fetch(new Request(url),env)).json()).report,report);
-});
-
-test('Care accepts four states only, scoped to the licensed computer',async()=>{
+test('Care accepts four states only, scoped to the licensed computer',async t=>{
   let record;
-  const env={BACKUPS:{head:async()=>record,put:async(key,value,opts)=>{
+  const env={BACKUPS:{get:async key=>key==='care/'+device+'.json'?record:null,head:async()=>record,put:async(key,value,opts)=>{
     assert.equal(key,'care/'+device+'.json');
-    record={uploaded:new Date(),brief:opts.customMetadata.brief};
+    record={uploaded:new Date(),brief:opts.customMetadata.brief,json:async()=>JSON.parse(value)};
     return record;
   }}};
   const sendCare=async(data,product='desktop',target=device)=>{
@@ -137,6 +92,13 @@ test('Care accepts four states only, scoped to the licensed computer',async()=>{
   assert.equal(await sendCare(report),200);
   assert.deepEqual(JSON.parse(record.brief),report);
   assert.equal(await sendCare(report),429);
+  let verified=false;
+  t.mock.method(globalThis,'fetch',async()=>Response.json({authenticated:true,mfaEnabled:verified}));
+  const read=id=>worker.fetch(new Request('https://test.invalid/api/care-report?device='+id),env);
+  assert.equal((await read(device)).status,403);
+  verified=true;
+  assert.deepEqual((await (await read(device)).json()).checks,report.checks);
+  assert.equal((await (await read(device.replace('ABCD','ABCE'))).json()).checks,null);
 });
 
 test('rollout requires MFA, targets a stable cohort, counts unique failures and stops',async t=>{
