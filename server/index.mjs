@@ -1,3 +1,4 @@
+import { loginSupportIdentity } from './login-support.mjs';
 import {cloudBackup} from './desktop-cloud-backup.mjs';
 import {licensed,desktopCredentials} from "./licensed-features.mjs";
 import {createReporter} from "./license-report.mjs";
@@ -160,6 +161,12 @@ if(req.method==='POST'&&path==='/api/cloud/devices/decision'){const u=await requ
 if(req.method==='POST'&&path==='/api/cloud/accounts/sync'){await requirePermission(req,'users.manage');return sendJson(res,200,{ok:true,data:await syncCloudAccounts()});}
 if(req.method==='POST'&&path==='/api/cloud/snapshot/sync'){await requirePermission(req,'users.manage');return sendJson(res,200,{ok:true,data:await syncCloudStoreSnapshot()});}
 if(req.method==='POST'&&path==='/api/cloud/events/sync'){await requirePermission(req,'users.manage');return sendJson(res,200,{ok:true,data:await syncCloudEventsFromRelay()});}
+if(req.method==='POST'&&path==='/api/auth/login-support'){
+  const identity = await loginSupportIdentity(req, query);
+  if(!identity) return sendError(res,403,'هذا الخيار متاح على جهاز المحل فقط.');
+  res.setHeader('Cache-Control','no-store');
+  return sendJson(res,200,{ok:true,data:identity});
+}
 if(req.method==='POST'&&path==='/api/auth/login'){const b=await json(req);const clientIp=req.socket.remoteAddress || 'unknown';return sendJson(res,200,{ok:true,data:await login(b.username,b.password,clientIp)});}
 if(req.method==='POST'&&path==='/api/auth/logout'){await logout(req);return sendJson(res,200,{ok:true});}
 if(req.method==='POST'&&path==='/api/auth/change-password'){await requireAuth(req,{allowPasswordChange:true});const b=await json(req);return sendJson(res,200,{ok:true,data:await changePassword(req,b.currentPassword,b.newPassword)});}

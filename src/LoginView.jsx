@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { version as appVersion } from "../package.json";
 import { ArrowLeft, ShoppingBag, ShieldCheck, Eye, EyeOff, UserRound, LockKeyhole, Sun, Moon } from "lucide-react";
-import { login } from "./api-client.js";
+import { whatsappUrl } from "./login-support.js";
+import { api, login } from "./api-client.js";
 import "./login.css";
 
 export default function LoginView({ onSuccess, storeName, dark, toggleTheme }) {
@@ -9,9 +10,27 @@ export default function LoginView({ onSuccess, storeName, dark, toggleTheme }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState("");
+  const [opening, setOpening] = useState(false);
+  const forgotPassword = async () => {
+    setOpening(true);
+    setHelp("");
+    setError("");
+    try {
+      const identity = await api("/auth/login-support", { method: "POST" });
+      const number = import.meta.env.VITE_SUPPORT_WHATSAPP?.trim();
+      window.open(whatsappUrl(identity, number), "_blank", "noopener,noreferrer");
+      setHelp(number ? "اضغط إرسال في واتساب لإكمال الطلب." : "اختر رقم دعم PayZina في واتساب ثم اضغط إرسال.");
+    } catch {
+      setError("تعذر تجهيز رسالة واتساب. تحقق من اتصال البرنامج بقاعدة بيانات المحل.");
+    } finally {
+      setOpening(false);
+    }
+  };
   const normalizePin = value => String(value || "").replace(/[^0-9]/g, "").slice(0, 15);
   const submit = async e => {
     e.preventDefault();
+    setHelp("");
     if (!username.trim() || !password) return;
     if (!/^\d{4,15}$/.test(password)) { setError("كلمة المرور يجب أن تتكون من 4 إلى 15 رقماً."); return; }
     setBusy(true); setError("");
@@ -44,6 +63,10 @@ export default function LoginView({ onSuccess, storeName, dark, toggleTheme }) {
             {visible?<EyeOff size={19}/>:<Eye size={19}/>}
           </button>
         </div>
+        {window.desktopAPI && <button type="button" className="forgotPassword" disabled={opening || busy} onClick={forgotPassword}>
+          {opening ? "جارٍ تجهيز طلب واتساب…" : "نسيت كلمة المرور؟"}
+        </button>}
+        {help && <p role="status">{help}</p>}
         {error&&<div role="alert" className="loginError">{error}</div>}
         <button className="loginSubmit" disabled={busy} type="submit">{busy?"جارٍ الدخول...":"تسجيل الدخول"}<ArrowLeft size={20}/></button>
         <footer><span><ShieldCheck size={17}/> دخول آمن</span><span>الإصدار <bdi>{appVersion}</bdi></span></footer>
