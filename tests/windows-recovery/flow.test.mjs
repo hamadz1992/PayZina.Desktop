@@ -35,7 +35,7 @@ create table sync_events(store_id uuid,sequence integer);
 await migration('20261219152222_owner_approved_cloud_installation_rekey');
 await migration('20261226195604_recover_revoked_windows_installation_credential');
 await migration('20261231062459_windows_password_recovery');
-await migration('20270101090000_admin_windows_code');
+await migration('20261231074519_admin_windows_code');
 const nonces=new Set();
 const db={
  from(table){
@@ -68,6 +68,12 @@ const relaySource=source('supabase/functions/payzina-sync-relay/index.ts')
 let handler;
 const relay=new Function('require','Deno','db',transformSync(relaySource,{loader:'ts',format:'cjs'}).code+
  '\nreturn {verifyWindowsSignature,encryptInstallationSecret};')(require,{env:{get:k=>env[k]},serve:fn=>{handler=fn}},db);
+let codeHandler;
+const codeSource=source('supabase/functions/payzina-windows-code/index.ts')
+ .replace(/^import "jsr:.*$/m,'').replace(/^import .*https:.*$/m,'')
+ .replace(/^const db = createClient.*$/m,'');
+new Function('require','Deno','db',transformSync(codeSource,{loader:'ts',format:'cjs'}).code)(
+ require,{env:{get:k=>env[k]},serve:fn=>{codeHandler=fn}},db);
 const old=secret();
 for(const s of [a,b]){
  const ids=[s.storeId,s.installationId,s.ownerSourceUserId];
@@ -91,8 +97,8 @@ async function admin(s,action,password,mfaVerified=true){
  const res={writeHead(status){this.status=status},end(body){this.body=JSON.parse(body)}};
  await adminHandler(req,res);return res;
 }
-const post=(url,init)=>handler(new Request(url,init));
-const send=(action,body)=>post('https://test.invalid/api/windows/recovery/'+action,{method:'POST',body:JSON.stringify(body)});
+const post=(url,init)=>(url.includes('/functions/v1/payzina-windows-code/')?codeHandler:handler)(new Request(url,init));
+const send=(action,body)=>post(env.SUPABASE_URL+(['start','poll'].includes(action)?'/functions/v1/payzina-windows-code':'')+'/api/windows/recovery/'+action,{method:'POST',body:JSON.stringify(body)});
 async function request(s=a){
  const body={...s,installationSecret:secret()};
  const res=await send('request',body);
@@ -275,7 +281,7 @@ test('six digit admin approval requires MFA, correct store and computer, expires
 });
 test('desktop automatically completes an approved request without a recovery password',async()=>{
  const saved={};
- const client=recoveryClient({identity:async()=>b,endpoint:()=>env.SUPABASE_URL,post,
+ const client=recoveryClient({identity:async()=>b,endpoint:mode=>env.SUPABASE_URL+(mode==='password'?'':'/functions/v1/payzina-windows-code'),post,
   storage:async(action,key)=>{
    if(action==='read')return saved.pending;
    if(action==='stage')return saved.pending=secret();

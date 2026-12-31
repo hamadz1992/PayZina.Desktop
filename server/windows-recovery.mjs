@@ -55,7 +55,7 @@ export function recoveryClient({identity,probe,endpoint,storage=protectedKey,act
       }
       if(resume)return {recovered:false};
       if(mode==='password' && (typeof password!=='string'||!password.length||password.length>128))throw failure('أدخل كلمة سر الاسترجاع.',400);
-      const url=endpoint();
+      const url=endpoint(mode);
       if(!url)throw failure('خدمة المزامنة غير مهيأة.');
       const installationSecret=await storage(polling?'read':'stage');
       if(!installationSecret)throw storageError();
