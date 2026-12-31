@@ -7,14 +7,13 @@
   .customCaption :is(.fullViewHeader,.hubHero,.desktopWindowBar) :is(button,a,input,select,.hubStatusCard,.captionControls) {
     -webkit-app-region:no-drag;
   }
-  .customCaption .fullViewHeader .backHome {margin-right:var(--caption-width)}
+  .customCaption .fullViewHeader {grid-template-columns:minmax(120px,1fr) minmax(0,auto) minmax(120px,1fr)}
   .customCaption .hubHero {
     padding-top:0;
     grid-template-rows:minmax(42px,auto) auto;
   }
-  .customCaption .hubHero .hubBrand {
-    margin-right:calc(var(--caption-width) + 14px);
-    max-width:calc(100% - var(--caption-width) - 14px);
+  .customCaption .hubHero .hubToggle {
+    margin-left:calc(var(--caption-width) + 14px);
   }
   .customCaption .desktopWindowBar {
     position:fixed;inset:0 0 auto;height:42px;z-index:100;
@@ -30,11 +29,11 @@
     box-sizing:border-box;
   }
   .customCaption .captionControls {
-    position:absolute;top:0;right:0;
+    position:absolute;top:0;left:0;
     width:var(--caption-width);height:41px;
     display:grid;grid-template-columns:repeat(3,1fr);
     align-items:stretch;color:#ffda91;
-    box-shadow:inset 1px 0 #ffda9138;
+    box-shadow:inset -1px 0 #ffda9138;
   }
   .customCaption .captionControls button {
     appearance:none;display:grid;place-items:center;

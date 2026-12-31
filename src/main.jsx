@@ -174,7 +174,7 @@ function CaptionControls(){
   },[]);
   if(!customCaption)return null;
   const act=action=>api.captionAction(action).then(setMaximized).catch(()=>{});
-  return <div className="captionControls" role="group" aria-label="التحكم بالنافذة" dir="rtl">
+  return <div className="captionControls" role="group" aria-label="التحكم بالنافذة" dir="ltr">
     <button className="captionClose" title="إغلاق" aria-label="إغلاق" onClick={()=>act("close")}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button title={maximized?"استعادة":"تكبير"} aria-label={maximized?"استعادة":"تكبير"} onClick={()=>act("toggle-maximize")}><svg viewBox="0 0 24 24">{maximized?<path d="M8 5h11v11h-3M5 8h11v11H5z"/>:<rect x="5" y="5" width="14" height="14" rx="1"/>}</svg></button>
     <button title="تصغير" aria-label="تصغير" onClick={()=>act("minimize")}><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
