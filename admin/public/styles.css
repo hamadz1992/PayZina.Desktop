@@ -771,3 +771,9 @@ dialog.licenseIssuer button{font-family:inherit;font-size:14px}
 .pz-board #r2-usage button{margin-inline-start:auto;color:var(--violet);padding:4px 8px;font-size:12px}
 .pz-board #r2-usage button svg{width:16px;height:16px}
 #r2-usage bdi{white-space:nowrap;font-weight:800}
+#windows-recovery fieldset{display:flex;align-items:center;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:12px 0;min-width:0}
+#windows-recovery :is(input,button){font:600 14px Cairo,Arial,sans-serif;border-radius:10px;padding:8px 14px;width:auto;margin:0;border:1px solid #e3def7}
+#windows-recovery input{flex:1 1 230px;min-width:0;background:#fafaff}
+#windows-recovery button:not(.primary){background:#f3efff;color:#5533bc}
+#windows-recovery button[data-disable]{color:#ab3146;background:#fff3f6}
+#windows-recovery [role=status]{font-size:13px;color:#484568}

@@ -195,7 +195,10 @@ test('Windows desktop polls relay events every 5 seconds and reconciles snapshot
   assert.match(server, /setInterval\(\(\)=>\{void runCloudSync\(\);\},5\*1000\)/);
   assert.match(server, /syncCloudEventsFromRelay\(\);[\s\S]*?syncCloudAccounts\(\);[\s\S]*?syncCloudStoreSnapshot\(\{skipUnchanged:true\}\)/);
   assert.match(server, /if\(cloudSyncBusy\)return/);
-  assert.doesNotMatch(server, /5\*60\*1000/);
+  // Installation telemetry has its own five-minute timer, unrelated to sync.
+  const syncLoop = server.slice(server.indexOf('async function runCloudSync()'),server.indexOf('server.listen(port,host'));
+  assert.match(syncLoop,/Date\.now\(\)-lastAccountSyncAt>=30\*1000/);
+  assert.doesNotMatch(syncLoop, /5\*60\*1000/);
 });
 
 

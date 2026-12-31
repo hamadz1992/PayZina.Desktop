@@ -5,7 +5,7 @@ import http from 'node:http';import https from 'node:https';import fs from 'node
 import { discoveryInfo } from './discovery.mjs';
 import {listSuppliers,createSupplier,addSupplierDebt,addSupplierPayment,supplierLedger,supplierDebtSummary} from './suppliers.mjs';import {dashboard,topProducts,dailySales,expenseSummary,debtorSummary,stagnantProducts} from './reports.mjs';import {ensureAdmin,login,requireAuth,requirePermission,logout,getUserPermissions,changePassword} from './auth.mjs';import {listUsers,upsertUser,setUserRoles,setRolePermissions} from './users.mjs';import {importXlsx, previewXlsx} from './excel.mjs';import {getSettings,saveStoreSettings,saveZakatSettings} from './settings.mjs';import {getZakatOverview} from './zakat.mjs';import {getBackupInfo,createBackup,restoreBackup,verifyBackupRestore,getBackupSchedule,saveBackupSchedule,startBackupScheduler,stopBackupScheduler} from './backup.mjs';import {listCategories,createCategory,updateCategory,deleteCategory,listUnits,createUnit,updateUnit,deleteUnit} from './catalog.mjs';import {listFavorites,toggleFavorite} from './favorites.mjs';import {applySyncOperation,SYNC_PERMISSIONS,SUPPORTED_SYNC_TYPES} from './sync.mjs';
 import {getMobileChanges,getAppliedMobileOperationIds} from './mobile-sync.mjs';
-import {syncCloudAccounts,syncCloudEventsFromRelay,syncCloudStoreSnapshot,listCloudDevices,listCloudPairingUsers,decideCloudDevice,createCloudPairing,requestCloudInstallationRekey,processMobileBackupRequests,processCloudPasswordResetRequests} from './cloud-account-sync.mjs';
+import {syncCloudAccounts,syncCloudEventsFromRelay,syncCloudStoreSnapshot,listCloudDevices,listCloudPairingUsers,decideCloudDevice,createCloudPairing,windowsRecovery,requestCloudInstallationRekey,processMobileBackupRequests,processCloudPasswordResetRequests} from './cloud-account-sync.mjs';
 import {sendSalePush} from './firebase-notifications.mjs';
 import {runDiagnostics} from './diagnostics.mjs';
 import {startWatchdog} from './watchdog.mjs';
@@ -146,6 +146,14 @@ if(req.method==='GET'&&path==='/api/health'){await query('SELECT 1');return send
 if(req.method==='GET'&&path==='/api/cloud/devices'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudDevices(u.id)});}
 if(req.method==='GET'&&path==='/api/cloud/pairing/users'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudPairingUsers(u.id)});}
 if(req.method==='POST'&&path==='/api/cloud/pairing'){const u=await requireAuth(req);const b=await json(req);return sendJson(res,200,{ok:true,data:await createCloudPairing(u.id,b)});}
+if(req.method==='POST'&&path==='/api/cloud/installation-rekey/recover'){
+  if(!isLoopbackHost(req.socket.remoteAddress?.replace(/^::ffff:/,'')))return sendError(res,403,'الاسترجاع متاح من هذا الكمبيوتر فقط.');
+  const user=await requirePermission(req,'users.manage');
+  const result=await windowsRecovery.recover(user.id,(await readJson(req,2048))?.password);
+  lastAccountSyncAt=0;
+  void runCloudSync();
+  return sendJson(res,200,{ok:true,data:result});
+}
 if(req.method==='POST'&&path==='/api/cloud/installation-rekey'){const u=await requirePermission(req,'users.manage');return sendJson(res,200,{ok:true,data:await requestCloudInstallationRekey(u.id)});}
 if(req.method==='POST'&&path==='/api/cloud/devices/decision'){const u=await requireAuth(req);const b=await json(req);return sendJson(res,200,{ok:true,data:await decideCloudDevice(u.id,b)});}
 if(req.method==='POST'&&path==='/api/cloud/accounts/sync'){await requirePermission(req,'users.manage');return sendJson(res,200,{ok:true,data:await syncCloudAccounts()});}
@@ -481,7 +489,9 @@ async function runCloudSync(){
 // Every 5 seconds: apply phone operations, then send what changed on this PC.
 const cloudSyncTimer=setInterval(()=>{void runCloudSync();},5*1000);
 cloudSyncTimer.unref?.();
-void runCloudSync();
+if(process.env.PZ_PENDING_RECOVERY==='1'&&licensed('phone')){
+  void windowsRecovery.resume().catch(()=>console.warn('[cloud-sync] pending recovery requires verification')).finally(runCloudSync);
+}else void runCloudSync();
 server.listen(port,host,()=>{
   const protocol=tlsEnabled?'https':'http';
   console.log(`Bazaar API listening on ${protocol}://${host}:${port}${tlsEnabled?(isLoopbackHost(host)?' (TLS enabled)':' (LAN enabled with TLS)'):' (loopback only)'}`);

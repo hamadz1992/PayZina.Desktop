@@ -62,7 +62,23 @@ function PairPhone({devices=[]}){
   </div>;
 }
 
-function CloudInstallationRekey(){
+function CloudInstallationRekey({reload}){
+  const [visible,setVisible]=useState(false);
+  const [success,setSuccess]=useState("");
+  async function recover(e){
+    e.preventDefault();
+    if(busy)return;
+    const form=e.currentTarget;
+    setBusy(true);setSuccess("");setError("");
+    try{
+      await api("/cloud/installation-rekey/recover",{method:"POST",timeoutMs:100000,
+        body:JSON.stringify({password:form.elements.recovery.value})});
+      setRequest(null);
+      setSuccess("تم استرجاع اعتماد Windows. جارٍ تحديث الأجهزة واستئناف المزامنة.");
+      await reload();
+    }catch(e){setError(e.message||"تعذّر استرجاع اعتماد Windows.");}
+    finally{form.reset();setVisible(false);setBusy(false);}
+  }
   const [request,setRequest]=useState(null);
   const [left,setLeft]=useState(0);
   const [busy,setBusy]=useState(false);
@@ -79,7 +95,7 @@ function CloudInstallationRekey(){
     return()=>clearInterval(id);
   },[request]);
   const create=async()=>{
-    setBusy(true);setError("");setRequest(null);
+    setBusy(true);setError("");setSuccess("");setRequest(null);
     try{
       const result=await api("/cloud/installation-rekey",{method:"POST",body:"{}"});
       const data=result?.data||result;
@@ -92,8 +108,18 @@ function CloudInstallationRekey(){
     <h3><MonitorCheck size={20}/>إصلاح اعتماد Windows</h3>
     <p>إذا رفضت السحابة توقيع الكمبيوتر، اطلب رمزًا مؤقتًا وأدخله في هاتف المالك المعتمد من «الإعدادات ← إعادة اعتماد Windows». سيبقى معرّف المتجر والتثبيت كما هو.</p>
     <div className="cloudPairRow">
-      <button type="button" disabled={busy} onClick={create}>{busy?"جارٍ إنشاء الطلب...":"طلب إعادة اعتماد Windows"}</button>
+      <button type="button" disabled={busy} onClick={create}>{busy?"جارٍ التنفيذ…":"طلب إعادة اعتماد Windows"}</button>
     </div>
+    <form className="recoveryWindows" onSubmit={recover}>
+      <label htmlFor="win-recovery">إعادة الاعتماد باستخدام كلمة سر الاسترجاع</label>
+      <div className="cloudPairRow">
+        <input id="win-recovery" type={visible?"text":"password"} name="recovery" dir="auto"
+          autoComplete="off" required maxLength={128} disabled={busy} placeholder="كلمة سر الاسترجاع"/>
+        <button type="button" disabled={busy} onClick={()=>setVisible(!visible)}>{visible?"إخفاء":"إظهار"}</button>
+        <button type="submit" disabled={busy}>استرجاع الاعتماد</button>
+      </div>
+      {success&&<p role="status">{success}</p>}
+    </form>
     {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
     {request&&<div className="cloudPairResult">
       <div className="cloudPairCode" dir="ltr">{request.code}</div>
@@ -116,7 +142,10 @@ export default function CloudDevicesView(){
       setRegistered(result?.registered!==false);
       setDevices(Array.isArray(result?.devices)?result.devices:Array.isArray(result?.data?.devices)?result.data.devices:[]);
       setError("");
-    }catch(e){setError(e?.message||"تعذر تحميل الأجهزة");}
+    }catch(e){
+      setError(e.message?.includes("list_devices failed (401)")?
+        "رفضت السحابة توقيع Windows. استخدم إصلاح اعتماد Windows بالهاتف أو بكلمة سر الاسترجاع.":e?.message||"تعذر تحميل الأجهزة");
+    }
     finally{setLoading(false);}
   },[]);
   useEffect(()=>{load();const id=setInterval(load,15000);return()=>clearInterval(id);},[load]);
@@ -130,7 +159,7 @@ export default function CloudDevicesView(){
   };
   return <section className="cloudDevicesView" dir="rtl">
     <header className="cloudDevicesHead"><div><h2><Smartphone size={21}/>تفعيل هواتف Android</h2><p>إنشاء الرمز يُعدّ موافقة المالك. يتفعّل الهاتف فور مسح رمز QR أو إدخال الرمز يدويًا.</p></div><button type="button" onClick={load} disabled={loading}><RefreshCw size={16}/>تحديث القائمة</button></header>
-    {registered!==false&&<div className="deviceSetup"><PairPhone devices={devices}/><CloudInstallationRekey/></div>}
+    {registered!==false&&<div className="deviceSetup"><PairPhone devices={devices}/><CloudInstallationRekey reload={load}/></div>}
     {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
     {registered===false&&<div className="cloudDevicesEmpty">لم يُسجّل هذا المحل في السحابة بعد. تأكد من تحديث قاعدة البيانات والاتصال بالإنترنت.</div>}
     {registered!==false&&<h3><Smartphone size={18}/>الأجهزة وطلبات التفعيل</h3>}

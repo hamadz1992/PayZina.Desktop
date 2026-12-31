@@ -1,3 +1,4 @@
+import {recoveryClient} from './windows-recovery.mjs';
 import {licensed} from "./licensed-features.mjs";
 import { latestPhoneSeenAt } from './watchdog-core.mjs';
 import { processBackupQueue } from './mobile-backup-queue.mjs';
@@ -138,8 +139,8 @@ async function ensureCloudStoreRegistered() {
     [identity.storeKey,identity.storeName,storeId,identity.ownerSourceUserId]);
   return { registered:true,storeId,storeName:identity.storeName };
 }
-async function signedCloudRequest(action, extra = {}) {
-  const config = cloudConfig();
+async function signedCloudRequest(action, extra = {}, candidate = null) {
+  const config = candidate ? {baseUrl:recoveryBase(),installationSecret:candidate} : cloudConfig();
   if (!config) return { skipped: true, reason: 'Cloud sync environment is not configured' };
   const identity = action === 'register_store' ? {} : await readLocalStoreIdentity();
   const body = JSON.stringify({ action, ...(action === 'register_store' ? {} : {
@@ -961,3 +962,17 @@ export async function getPhoneLastSeenAt() {
   const devices = result?.devices ?? result?.data?.devices ?? result?.data ?? [];
   return latestPhoneSeenAt(devices);
 }
+
+
+function recoveryBase(){
+  const base=String(process.env.SUPABASE_URL||'').trim().replace(/\/+$/,'');
+  if(!licensed('phone')||!/^https:\/\/[a-z0-9.-]+$/i.test(base))
+    throw Object.assign(new Error('تحقق من إعدادات خدمة المزامنة وترخيص الهاتف.'),{statusCode:503});
+  return base;
+}
+export const windowsRecovery=recoveryClient({
+  identity:readLocalStoreIdentity,
+  endpoint:()=>recoveryBase()+CLOUD_FUNCTION,
+  probe:key=>signedCloudRequest('list_devices',{},key),
+  activate:key=>{process.env.BAZAAR_CLOUD_INSTALLATION_SECRET=key;}
+});

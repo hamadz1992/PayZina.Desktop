@@ -294,14 +294,74 @@ async function renderConnections() {
   } catch(error) { renderLogin(error.message); }
 }
 
+function recoveryPanel(storeId){
+  const form=document.getElementById('windows-recovery');
+  const input=form.elements.password;
+  const status=form.querySelector('[role=status]');
+  const save=form.querySelector('[type=submit]');
+  const disable=form.querySelector('[data-disable]');
+  const reveal=form.querySelector('[data-reveal]');
+  const controls=form.querySelector('fieldset');
+  function visible(show){
+    input.type=show?'text':'password';
+    reveal.textContent=show?'إخفاء':'إظهار';
+  }
+  reveal.onclick=()=>visible(input.type==='password');
+  form.querySelector('[data-generate]').onclick=()=>{
+    const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    input.value=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>alphabet[b&63]).join('');
+    visible(true);
+    input.select();
+    status.textContent='انسخ الكلمة واحفظها في مكان آمن قبل الحفظ. لن تُعرض مرة أخرى.';
+  };
+  async function submit(action){
+    controls.disabled=true;
+    status.textContent='جارٍ التحقق…';
+    try{
+      const {enabled}=await api('/api/stores/'+encodeURIComponent(storeId)+'/windows-recovery',{
+        method:'POST',body:JSON.stringify({action,password:action==='set'?input.value:undefined})
+      });
+      form.reset();visible(false);
+      save.textContent=enabled?'تغيير كلمة السر':'تعيين كلمة السر';
+      disable.hidden=!enabled;
+      status.textContent=action==='status'?(enabled?'الاسترجاع مفعّل لهذا المتجر.':'لم تُعيّن كلمة سر لهذا المتجر بعد.'):
+        (enabled?'حُفظت كلمة الاسترجاع وأُلغيت طلبات الاسترجاع بكلمة السر السابقة.':'أُلغي الاسترجاع بكلمة السر. تظل موافقة الهاتف متاحة.');
+      controls.disabled=false;
+    }catch(e){
+      controls.disabled=action==='status';
+      status.textContent=e.message;
+    }
+  }
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if([...input.value.trim()].length<14){status.textContent='أدخل 14 حرفًا على الأقل.';return;}
+    if(disable.hidden||confirm('تغيير كلمة السر وإبطال الطلبات المعلّقة بهذه الطريقة؟'))submit('set');
+  };
+  disable.onclick=()=>{if(confirm('إلغاء كلمة سر الاسترجاع لهذا المتجر؟'))submit('disable');};
+  submit('status');
+}
+
 async function renderDetail(id) {
   if (refreshTimer) clearInterval(refreshTimer);
   app.innerHTML='<div class="loading-screen">جارٍ تحميل ملف المتجر...</div>';
   try {
     const d=await api("/api/stores/"+encodeURIComponent(id)); const s=d.store,m=d.metrics;
     const rows=(items,heads,render)=>`<div class="table-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${items.length?items.map(render).join(""):`<tr><td class="pz-empty" colspan="${heads.length}">لا توجد سجلات لعرضها</td></tr>`}</tbody></table></div>`;
-    app.innerHTML=`<main class="detail-page"><button id="back" class="back">${icon("grid")} العودة إلى المتاجر</button><div class="page-heading"><div><p class="eyebrow">${icon("shop")} ملف المتجر</p><h1>${esc(s.display_name||s.store_key)}</h1><code dir="ltr">${esc(s.store_id)}</code></div><span class="status ${esc(s.status)}">${esc(statusText(s.status))}</span></div><section class="metric-grid">${metric("المستخدمون",d.users.length)}${metric("الأجهزة",d.devices.length)}${metric("المنتجات النشطة",m.activeProducts,"من اللقطة السحابية")}${metric("المنتجات غير النشطة",m.inactiveProducts,"من اللقطة السحابية")}${metric("إجمالي المنتجات",m.products,"من اللقطة السحابية")}${metric("العملاء",m.customers,"من اللقطة السحابية")}${metric("المبيعات",m.sales,"سجلات في اللقطة")}${metric("الديون",m.debtors)}${metric("المصاريف",m.expenses)}${metric("المرتجعات",m.returns)}</section><section class="panel"><h2>${icon("shop")} هوية المتجر والاتصال</h2><div class="facts"><div><span>معرّف المتجر</span><b>${esc(s.store_id)}</b></div><div><span>معرّف التثبيت</span><b>${esc(s.installation_id)}</b></div><div><span>تاريخ التسجيل</span><b>${dt(s.registered_at)}</b></div><div><span>آخر تحديث للسجل</span><b>${dt(s.updated_at)}</b></div><div><span>آخر تحديث للّقطة</span><b>${dt(m.snapshotUpdatedAt)}</b></div><div><span>آخر تسلسل مطبق</span><b>${fmt(d.syncState?.last_applied_sequence)}</b></div></div><p class="notice">الأعداد تعكس آخر لقطة سحابية معروفة، ولا تمثل بالضرورة العدد الحالي في PostgreSQL المحلي لدى العميل.</p></section><section class="panel"><h2>${icon("devices")} الأجهزة وآخر اتصال للهاتف</h2>${rows(d.devices,["الجهاز","النظام","الإصدار","الحالة","آخر اتصال"],x=>`<tr><td>${esc((x.deviceId||"").slice(0,12))}…</td><td>${esc(x.platform)}</td><td>${esc(x.appVersion)}</td><td>${esc(statusText(x.status))}</td><td>${dt(x.lastSeenAt)}</td></tr>`)}</section><section class="panel"><h2>${icon("key")} استعادة كلمة مرور مؤقتة</h2><p class="muted">يُنشئ النظام كلمة مؤقتة للحساب المحدد. لا يعمل الطلب إلا عندما يكون كمبيوتر المتجر متصلاً ويستقبل المزامنة.</p><form id="password-reset-form" class="filters"><select name="sourceUserId" required><option value="">اختر حساب المستخدم</option>${d.users.filter(x=>x.active&&x.id).map(x=>`<option value="${esc(x.id)}">${esc(x.username)} — ${esc(x.displayName)}</option>`).join("")}</select><button class="primary" type="submit">إنشاء كلمة مؤقتة</button></form><div id="password-reset-result" class="notice" hidden></div></section><section class="panel"><h2>${icon("grid")} حسابات المستخدمين</h2>${rows(d.users,["اسم المستخدم","الاسم الظاهر","الحالة","آخر مزامنة"],x=>`<tr><td>${esc(x.username)}</td><td>${esc(x.displayName)}</td><td>${x.active?"نشط":"موقوف"}</td><td>${dt(x.syncedAt)}</td></tr>`)}</section><section class="panel"><h2>${icon("refresh")} آخر أحداث المزامنة</h2>${rows(d.recentSyncEvents,["الحدث","الكيان","معرّف الكيان","استُقبل","طُبّق"],x=>`<tr><td>${esc(x.eventType)}</td><td>${esc(x.entityType)}</td><td>${esc(x.entityId)}</td><td>${dt(x.receivedAt)}</td><td>${dt(x.appliedAt)}</td></tr>`)}</section></main>`;
+    app.innerHTML=`<main class="detail-page"><button id="back" class="back">${icon("grid")} العودة إلى المتاجر</button><div class="page-heading"><div><p class="eyebrow">${icon("shop")} ملف المتجر</p><h1>${esc(s.display_name||s.store_key)}</h1><code dir="ltr">${esc(s.store_id)}</code></div><span class="status ${esc(s.status)}">${esc(statusText(s.status))}</span></div><section class="metric-grid">${metric("المستخدمون",d.users.length)}${metric("الأجهزة",d.devices.length)}${metric("المنتجات النشطة",m.activeProducts,"من اللقطة السحابية")}${metric("المنتجات غير النشطة",m.inactiveProducts,"من اللقطة السحابية")}${metric("إجمالي المنتجات",m.products,"من اللقطة السحابية")}${metric("العملاء",m.customers,"من اللقطة السحابية")}${metric("المبيعات",m.sales,"سجلات في اللقطة")}${metric("الديون",m.debtors)}${metric("المصاريف",m.expenses)}${metric("المرتجعات",m.returns)}</section><section class="panel"><h2>${icon("shop")} هوية المتجر والاتصال</h2><div class="facts"><div><span>معرّف المتجر</span><b>${esc(s.store_id)}</b></div><div><span>معرّف التثبيت</span><b>${esc(s.installation_id)}</b></div><div><span>تاريخ التسجيل</span><b>${dt(s.registered_at)}</b></div><div><span>آخر تحديث للسجل</span><b>${dt(s.updated_at)}</b></div><div><span>آخر تحديث للّقطة</span><b>${dt(m.snapshotUpdatedAt)}</b></div><div><span>آخر تسلسل مطبق</span><b>${fmt(d.syncState?.last_applied_sequence)}</b></div></div><p class="notice">الأعداد تعكس آخر لقطة سحابية معروفة، ولا تمثل بالضرورة العدد الحالي في PostgreSQL المحلي لدى العميل.</p></section><section class="panel"><h2>${icon("devices")} الأجهزة وآخر اتصال للهاتف</h2>${rows(d.devices,["الجهاز","النظام","الإصدار","الحالة","آخر اتصال"],x=>`<tr><td>${esc((x.deviceId||"").slice(0,12))}…</td><td>${esc(x.platform)}</td><td>${esc(x.appVersion)}</td><td>${esc(statusText(x.status))}</td><td>${dt(x.lastSeenAt)}</td></tr>`)}</section><form class="panel" id="windows-recovery" autocomplete="off">
+  <h2>${icon("key")} كلمة سر استرجاع اعتماد Windows</h2>
+  <p class="muted">خاصة بهذا المتجر عند تعذّر الوصول إلى هاتف المالك. استخدم كلمة فريدة من 14 إلى 128 حرفًا.</p>
+  <fieldset disabled>
+    <input aria-label="كلمة سر الاسترجاع الجديدة" type="password" dir="auto" name="password" autocomplete="new-password" required minlength="14" maxlength="128">
+    <button type="button" data-reveal>إظهار</button>
+    <button type="button" data-generate>توليد كلمة قوية</button>
+    <button type="submit" class="primary">تعيين كلمة السر</button>
+    <button type="button" data-disable hidden>إلغاء كلمة السر</button>
+  </fieldset>
+  <div role="status"></div>
+</form>
+<section class="panel"><h2>${icon("key")} استعادة كلمة مرور مؤقتة</h2><p class="muted">يُنشئ النظام كلمة مؤقتة للحساب المحدد. لا يعمل الطلب إلا عندما يكون كمبيوتر المتجر متصلاً ويستقبل المزامنة.</p><form id="password-reset-form" class="filters"><select name="sourceUserId" required><option value="">اختر حساب المستخدم</option>${d.users.filter(x=>x.active&&x.id).map(x=>`<option value="${esc(x.id)}">${esc(x.username)} — ${esc(x.displayName)}</option>`).join("")}</select><button class="primary" type="submit">إنشاء كلمة مؤقتة</button></form><div id="password-reset-result" class="notice" hidden></div></section><section class="panel"><h2>${icon("grid")} حسابات المستخدمين</h2>${rows(d.users,["اسم المستخدم","الاسم الظاهر","الحالة","آخر مزامنة"],x=>`<tr><td>${esc(x.username)}</td><td>${esc(x.displayName)}</td><td>${x.active?"نشط":"موقوف"}</td><td>${dt(x.syncedAt)}</td></tr>`)}</section><section class="panel"><h2>${icon("refresh")} آخر أحداث المزامنة</h2>${rows(d.recentSyncEvents,["الحدث","الكيان","معرّف الكيان","استُقبل","طُبّق"],x=>`<tr><td>${esc(x.eventType)}</td><td>${esc(x.entityType)}</td><td>${esc(x.entityId)}</td><td>${dt(x.receivedAt)}</td><td>${dt(x.appliedAt)}</td></tr>`)}</section></main>`;
     document.getElementById("back").addEventListener("click",renderDashboard);
+    recoveryPanel(id);
     document.getElementById("password-reset-form").addEventListener("submit",async event=>{
       event.preventDefault();
       const form=event.currentTarget,button=form.querySelector("button"),result=document.getElementById("password-reset-result");

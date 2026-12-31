@@ -848,6 +848,31 @@ export function createApiHandler() {
       if (req.method === "GET" && path === "/api/connections") {
         return sendJson(res, 200, await getConnections());
       }
+      const recovery = path.match(/^\/api\/stores\/([0-9a-f-]{36})\/windows-recovery$/i);
+      if (recovery && req.method === "POST") {
+        assertSameOrigin(req);
+        const store = recovery[1].toLowerCase();
+        let fields;
+        try { fields=await readJson(req,2048); }
+        catch { return sendJson(res,400,{error:"طلب غير صالح."}); }
+        const {action,password}=fields||{};
+        if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(store) ||
+            !["status","set","disable"].includes(action))
+          return sendJson(res,400,{error:"طلب غير صالح."});
+        if (action==="set" && (typeof password!=="string" || [...password.trim()].length<14 || password.length>128))
+          return sendJson(res,400,{error:"اختر كلمة سر من 14 إلى 128 حرفًا."});
+        try {
+          const result=await supabaseInsert("rpc/windows_recovery_admin",{
+            p_store:store,p_actor:username,p_action:action,
+            p_digest:action==="set"?createHash("sha256").update("windows-recovery-v1:"+store+":"+password).digest("hex"):null
+          });
+          if(result==="unknown")return sendJson(res,404,{error:"المتجر غير موجود."});
+          if(!["enabled","disabled","created","changed"].includes(result))throw Error();
+          return sendJson(res,200,{enabled:result!=="disabled"});
+        } catch {
+          return sendJson(res,503,{error:"تعذّر التحقق من إعداد الاسترجاع. أعد تحميل ملف المتجر."});
+        }
+      }
       const resetMatch = path.match(/^\/api\/stores\/([0-9a-f-]+)\/password-reset$/i);
       if (req.method === "POST" && resetMatch) {
         assertSameOrigin(req);

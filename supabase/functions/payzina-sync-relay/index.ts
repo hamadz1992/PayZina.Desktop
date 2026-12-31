@@ -1569,6 +1569,39 @@ async function appendSupplierOperation(req: Request, entityType: string, eventTy
   if (error) return json(409,{ok:false,error:"تعذر إرسال عملية المورد للمزامنة.",code:error.message.includes("BOOTSTRAP_BARRIER_ACTIVE")?"BOOTSTRAP_BARRIER_ACTIVE":"SYNC_REJECTED"});
   return json(202,{ok:true,data:{queued:true,event:Array.isArray(data)?data[0]:data}});
 }
+// The password route never authenticates ordinary Windows operations. A fresh
+// 256-bit ticket is bound to the proposed Windows key and all three identities.
+async function passwordRekey(req: Request, operation: "request"|"approve") {
+  const invalid = () => json(400,{ok:false,error:"بيانات طلب الاسترجاع غير صالحة."});
+  let body;
+  try { body=await req.json(); } catch { return invalid(); }
+  if (!body || typeof body!=="object") return invalid();
+  const {storeId,installationId,ownerSourceUserId,installationSecret,password}=body;
+  if (![storeId,installationId,ownerSourceUserId,installationSecret].every(v=>typeof v==="string") ||
+      !isUuidV4(storeId) || !isUuidV4(installationId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerSourceUserId) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(installationSecret)) return invalid();
+  const issuing=operation==="request";
+  const ticket=issuing?randomBytes(32).toString("base64url"):body.ticket;
+  if(typeof ticket!=="string" || !/^[A-Za-z0-9_-]{43}$/.test(ticket) ||
+     (!issuing && (typeof password!=="string" || !password.length || password.length>128))) return invalid();
+  const binding=JSON.stringify(["windows-password-v1",storeId,installationId,ownerSourceUserId,ticket,installationSecret]);
+  const {data,error}=await db.rpc("windows_recovery_rekey",{
+    p_store:storeId,p_installation:installationId,p_owner:ownerSourceUserId,p_operation:operation,
+    p_actor:createHmac("sha256",serviceKey).update(requestIp(req)).digest("hex"),
+    p_token_hash:createHmac("sha256",serviceKey).update(binding).digest("hex"),
+    p_candidate:issuing?encryptInstallationSecret(installationSecret):null,
+    p_digest:issuing?null:digest("windows-recovery-v1:"+storeId.toLowerCase()+":"+password)
+  });
+  if(error)return json(503,{ok:false,error:"خدمة الاسترجاع غير متاحة حاليًا."});
+  if(issuing && data==="created")return json(200,{ok:true,data:{ticket}});
+  if(!issuing && data==="approved")return json(200,{ok:true,data:{approved:true}});
+  if(data==="locked")return json(429,{ok:false,error:"تم حظر الاسترجاع مؤقتًا. أعد المحاولة بعد 15 دقيقة."});
+  if(data==="limited")return json(429,{ok:false,error:"طلبات كثيرة. حاول بعد خمس دقائق."});
+  if(data==="expired")return json(409,{ok:false,error:"انتهى طلب الاسترجاع أو استُخدم. أعد المحاولة."});
+  return json(403,{ok:false,error:"تعذر التحقق من كلمة الاسترجاع أو هوية المتجر. راجع المسؤول."});
+}
+
 async function requestInstallationRekey(req: Request) {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(400, { ok: false, error: "بيانات طلب إعادة الاعتماد غير صالحة." }); }
@@ -1962,6 +1995,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const requestUrl = new URL(req.url);
   if (req.method === "GET" && requestUrl.pathname.endsWith("/api/health")) return json(200, { ok: true, service: "bazaar-cloud", data: { service: "bazaar-cloud", database: "supabase" } });
+  if (req.method==="POST" && requestUrl.pathname.endsWith("/api/windows/recovery/request")) return passwordRekey(req,"request");
+  if (req.method==="POST" && requestUrl.pathname.endsWith("/api/windows/recovery/approve")) return passwordRekey(req,"approve");
   if (req.method === "POST" && requestUrl.pathname.endsWith("/api/mobile/installation-rekey/request")) return await requestInstallationRekey(req);
   if (req.method === "POST" && requestUrl.pathname.endsWith("/api/mobile/installation-rekey/approve")) return await approveInstallationRekey(req);
   if (req.method === "POST" && requestUrl.pathname.endsWith("/api/mobile/heartbeat")) return await mobileHeartbeat(req);

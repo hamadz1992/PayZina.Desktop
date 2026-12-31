@@ -86,3 +86,7 @@ html[data-appearance] body .cloudDevicesView {
   & .cloudDeviceStatus.status-approved {color:var(--ui-green)!important;background:var(--ui-soft)!important}
   @media(max-width:960px) {& .deviceSetup {grid-template-columns:1fr}}
 }
+.cloudPairBox .recoveryWindows{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ui-edge,#e1daf6);font-size:13px}
+.recoveryWindows .cloudPairRow{display:flex;flex-wrap:wrap;gap:8px}
+.recoveryWindows .cloudPairRow input{flex:1 1 170px;min-width:0;border-radius:8px;padding:8px;border:1px solid var(--ui-edge,#d8d3ec);color:inherit;background:var(--ui-input,transparent)}
+.recoveryWindows [role=status]{color:var(--ui-primary,#087a59)}
