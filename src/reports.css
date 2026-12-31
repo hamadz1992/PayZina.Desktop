@@ -411,3 +411,9 @@
   .dashboardFinancialPeople{grid-template-columns:1fr !important}
   .dashboardFinancialPeople>.reportPanel:first-child{grid-column:auto}
 }
+.storeSignals{font-size:13px;margin:12px 0}.storeSignals>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:8px;align-items:start;margin-top:6px}
+.storeSignals details{border:1px solid #9787ca55;border-radius:10px;padding:9px;max-height:310px;overflow:auto}
+.storeSignals summary{cursor:pointer;font-weight:700}.storeSignals summary b{float:left}
+.storeSignals p,.storeSignals details:nth-child(n+3) b{color:#dd6547}
+.storeSignals article{display:flex;justify-content:space-between;gap:6px;padding-block:8px;border-top:1px solid #9787ca33}
+.storeSignals small{display:block;opacity:.8}.storeSignals bdi{font-weight:700;white-space:nowrap}

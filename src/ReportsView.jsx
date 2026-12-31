@@ -264,6 +264,7 @@ export default function ReportsView(){
 
     {loadError&&<div className="emptyReport reportError">تعذر تحميل جزء من البيانات: {loadError}</div>}
 
+    <Insights/>
     <section className="reportStats compactStats dashboardKpis">
       <article><span><ShoppingCart/></span><small>صافي المبيعات</small><strong>{dzd(salesTotal)}</strong></article>
       <article><span><TrendingUp/></span><small>مجمل الربح</small><strong>{dzd(profit)}</strong></article>
@@ -297,4 +298,31 @@ export default function ReportsView(){
 
 </section>
   </div>;
+}
+
+function Insights(){
+ const [data,set]=useState(),[error,fail]=useState(false);
+ useEffect(()=>{
+  let alive=true;
+  const refresh=()=>api('/reports/insights').then(d=>{if(alive){set(d);fail(false)}}).catch(()=>{if(alive)fail(true)});
+  refresh();const timer=setInterval(refresh,120000);
+  return ()=>{alive=false;clearInterval(timer)};
+ },[]);
+ if(error)return <p role="alert">تعذر تحديث مؤشرات المتجر.</p>;
+ if(!data)return null;
+ const groups=[
+ ['اقتراح الشراء · 14 يومًا',data.buy,r=>'المخزون '+r.stock+' · بيع '+r.sold+' خلال 30 يومًا مكتملًا','اطلب ',r=>r.qty],
+ ['ربح المنتجات · آخر 30 يومًا',data.margins,()=> 'بعد الخصومات والمرتجعات وقبل المصاريف العامة','',r=>dzd(r.profit)],
+ ['بيع بخسارة اليوم',data.losses,r=>'فاتورة '+r.invoice,'',r=>dzd(r.profit)],
+ ['ديون من 7 أيام',data.aging,r=>(r.age>=30?'عاجل · ':r.age>=14?'متابعة · ':'')+r.age+' يومًا منذ أقدم فاتورة غير مسددة','',r=>dzd(r.balance)]
+ ];
+ return <section className="storeSignals">
+ <strong>مؤشرات المتجر · فترات مستقلة عن فلتر التقرير</strong>
+ {data.drop>0&&<p role="alert">انخفض صافي مبيعات أمس {data.drop}٪ إلى {dzd(data.yesterday)} مقارنة بمتوسط نفس اليوم في الأسابيع الأربعة السابقة ({dzd(data.baseline)}).</p>}
+ <div>{groups.map(([title,rows,hint,prefix,value],i)=><details key={title}>
+ <summary>{title} <b>{rows?.length===50?'50+':rows?.length||0}</b></summary>
+ {!rows&&<small>لا توجد نتائج</small>}
+ {rows?.map((r,j)=><article key={j}><span>{r.name}<small>{hint(r)}</small></span><bdi>{prefix}{value(r)}</bdi></article>)}
+ {i===3&&<small>تُخصم الدفعات من أقدم الديون أولًا.</small>}
+ </details>)}</div></section>
 }

@@ -21,7 +21,8 @@ const requiredMigrations = [
   '046_temporary_password_reset.sql',
   '047_temporary_password_state_table.sql',
   '048_return_integrity_guards.sql',
-  '049_pos_sale_requests.sql'
+  '049_pos_sale_requests.sql',
+  '050_owner_daily_delivery.sql'
 ];
 
 if (!process.env.DATABASE_URL) {
@@ -131,6 +132,7 @@ try {
       to_regclass('public.sync_inbox') IS NOT NULL AS has_sync_inbox,
       to_regclass('public.sync_relay_cursors') IS NOT NULL AS has_sync_relay_cursors,
       to_regclass('public.cloud_store_identity') IS NOT NULL AS has_cloud_store_identity,
+      to_regclass('public.owner_daily_delivery') IS NOT NULL AS has_owner_daily_delivery,
       EXISTS (
         SELECT 1 FROM information_schema.columns
          WHERE table_schema='public' AND table_name='sync_outbox' AND column_name='relay_sequence'
@@ -154,7 +156,7 @@ try {
     throw new Error('سجل هوية تثبيت السحابة غير موجود بعد الترحيل.');
   }
 
-  console.log('Forward database migrations 038-049 completed and validated.');
+  console.log('Forward database migrations 038-050 completed and validated.');
 } finally {
   await client.end();
 }

@@ -1,6 +1,6 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "test": "node flow.test.mjs" },
+  "scripts": { "test": "node flow.test.mjs && node insights.test.mjs" },
   "devDependencies": {"@electric-sql/pglite": "0.6.4", "esbuild":"0.25.12"}
 }

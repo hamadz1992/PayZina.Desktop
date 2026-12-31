@@ -1,3 +1,4 @@
+import {insightSql,insights,dailySummary} from './insights.mjs';
 import {saveCareSummary} from './care-devices.mjs';
 import {submitSale,reconcileSale} from './pos-requests.mjs';
 import { observe, trackSync, startHealthReports } from './performance.mjs';
@@ -280,6 +281,7 @@ if(req.method==='POST'&&m){
 if(req.method==='GET'&&path==='/api/expenses'){await requirePermission(req,'expenses.view');return sendJson(res,200,{ok:true,data:await listExpenses(url.searchParams.get('from'),url.searchParams.get('to'))});}
 if(req.method==='POST'&&path==='/api/expenses'){const u=await requirePermission(req,'expenses.create');return sendJson(res,201,{ok:true,data:await createExpense(await json(req),u.id)});}
 m=routeMatch(path,'/api/expenses/:id');if(req.method==='DELETE'&&m){const u=await requirePermission(req,'expenses.delete');return sendJson(res,200,{ok:true,data:await deleteExpense(m.id,u.id)});}
+if(req.method==='GET'&&path==='/api/reports/insights'){await requirePermission(req,'reports.view');return sendJson(res,200,{ok:true,data:insights((await query(insightSql)).rows[0])});}
 if(req.method==='GET'&&path==='/api/reports/dashboard'){await requirePermission(req,'reports.view');return sendJson(res,200,{ok:true,data:await dashboard(url.searchParams.get('from'),url.searchParams.get('to'))});}
 if(req.method==='GET'&&path==='/api/reports/top-products'){await requirePermission(req,'reports.view');return sendJson(res,200,{ok:true,data:await topProducts(Number(url.searchParams.get('limit')||10),url.searchParams.get('from'),url.searchParams.get('to'))});}
 if(req.method==='GET'&&path==='/api/reports/daily-sales'){await requirePermission(req,'reports.view');return sendJson(res,200,{ok:true,data:await dailySales(url.searchParams.get('from'),url.searchParams.get('to'))});}
@@ -558,3 +560,9 @@ async function gracefulShutdown(signal){
 }
 process.on('SIGTERM',()=>{void gracefulShutdown('SIGTERM');});
 process.on('SIGINT',()=>{void gracefulShutdown('SIGINT');});
+
+if(process.env.PZ_OWNER_BOT_TOKEN){
+ const deliver=()=>dailySummary(query,dashboard).catch(()=>console.warn('[summary] delivery unavailable'));
+ setTimeout(deliver,60000).unref();
+ setInterval(deliver,15*60000).unref();
+}
