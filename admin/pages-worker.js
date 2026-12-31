@@ -19,13 +19,19 @@ export default {
       if(request.headers.has('origin'))return json({},403);
       try{return await saveHealth(request,env.BACKUPS)}catch{return json({},502)}
     }
-    if(health || url.pathname==='/api/r2-usage'){
-      if(request.method!=='GET')return json({},405);
+    const ops=url.pathname==='/api/operations';
+    if(ops && request.method==='POST'){
+      if(origin!==url.origin || !request.headers.get('content-type')?.startsWith('application/json'))return json({},403);
+      headers.delete('content-length');
+    }
+    if(health || ops || url.pathname==='/api/r2-usage'){
+      if(request.method!=='GET' && !(ops && request.method==='POST'))return json({},405);
       try{
         const auth=await fetch(base+'/api/me',{headers,redirect:'error'});
         if(!auth.ok)return json({},403);
         const session=await auth.json();
         if(!session.authenticated || !session.mfaEnabled || session.setupRequired)return json({},403);
+        if(ops)return await operations(request,url,env.BACKUPS);
         if(health){
           const device=url.searchParams.get('device');
           if(!devicePattern.test(device))return json({},400);
@@ -121,7 +127,10 @@ function validHealth(data){
   const stats=['count','errors','slow'];
   const gauges=['active','rss','busy','waiting','capacity','uptime'];
   const types=['api','sql','sync'];
-  if(!only(data,[...gauges,'lag','traffic','events','totals','items']) ||
+  if(data?.backup!==undefined && !(only(data.backup,['ageHours','schedule']) &&
+    (data.backup.ageHours===null||integer(data.backup.ageHours)) &&
+    ['daily','weekly','monthly','manual'].includes(data.backup.schedule)))return false;
+  if(!only(data,[...gauges,'backup','lag','traffic','events','totals','items']) ||
     !gauges.every(k=>integer(data[k])) || !(data.lag===null||integer(data.lag)) ||
     !Array.isArray(data.traffic)||data.traffic.length!==60||!data.traffic.every(integer)||
     !only(data.events,['renderer','login','limited','forbidden','unauthorized'])||
@@ -146,6 +155,78 @@ async function saveHealth(request,bucket){
   const key='health/'+device+'.json';
   const last=await bucket.head(key);
   if(last && Date.now()-last.uploaded.getTime()<300000)return json({},429);
-  const saved=await bucket.put(key,JSON.stringify(data),{onlyIf:last?{etagMatches:last.etag}:{etagDoesNotMatch:'*'}});
+  const {api,sql,sync}=data.totals;
+  const brief={...data.events,api:api.errors,sql:sql.errors,sync:sync.errors,slow:api.slow+sql.slow,waiting:data.waiting,backup:data.backup};
+  const saved=await bucket.put(key,JSON.stringify(data),{customMetadata:{brief:JSON.stringify(brief)},onlyIf:last?{etagMatches:last.etag}:{etagDoesNotMatch:'*'}});
   return json({ok:!!saved},saved?200:409);
+}
+
+// Only the MFA-gated route above can access operations. Keep billing outside backup prefixes.
+async function operations(request,url,bucket){
+  if(!bucket)return json({error:'تخزين R2 غير متاح'},503);
+  const device=url.searchParams.get('device');
+  if(device===null && request.method==='GET'){
+    const devices={};
+    let cursor;
+    do{
+      const page=await bucket.list({cursor,include:['customMetadata']});
+      for(const obj of page.objects){
+        const [prefix,part]=obj.key.split('/');
+        if(!['health','ops','v1'].includes(prefix))continue;
+        const id=part?.replace(/\.json$/,'');
+        if(!devicePattern.test(id))continue;
+        const row=devices[id]??={};
+        if(prefix==='v1'){
+          if(obj.key.endsWith('.pzb'))row.cloud=Math.max(row.cloud||0,+obj.uploaded);
+        }else{
+          if(prefix==='health')row.at=+obj.uploaded;
+          if(obj.customMetadata?.brief)row[prefix]=JSON.parse(obj.customMetadata.brief);
+        }
+      }
+      cursor=page.truncated?page.cursor:undefined;
+    }while(cursor);
+    let telegram=null;
+    try{
+      const response=await fetch(base.replace('/payzina-admin','/bazaar-error-relay/health'),{redirect:'error',signal:AbortSignal.timeout(4000)});
+      if(response.ok)telegram=(await response.json()).configured===true;
+    }catch{}
+    return json({devices,telegram,now:Date.now()});
+  }
+  if(!devicePattern.test(device))return json({},400);
+  const key='ops/'+device+'.json';
+  const previous=await bucket.get(key);
+  const data=previous?await previous.json():{tickets:[],plans:[]};
+  const revision=previous?.etag||'new';
+  if(request.method==='GET')return json({data,revision});
+  if(!(Number(request.headers.get('content-length'))>0 && Number(request.headers.get('content-length'))<=4096))return json({},413);
+  const input=await request.json().catch(()=>null);
+  const invalid=()=>json({error:'تحقق من الحقول والمبلغ والتاريخ.'},400);
+  const retry=()=>json({error:'تغيّر السجل. أعد فتح الجهاز وتحقق من آخر عملية قبل المحاولة.'},409);
+  if(!input)return invalid();
+  if(input.revision!==revision)return retry();
+  const text=typeof input.text==='string'?input.text.trim():'';
+  if(text.length>350)return invalid();
+  const at=new Date().toISOString(),id=crypto.randomUUID();
+  const money=n=>integer(n)&&n>0;
+  const date=s=>typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s)&& Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+  if(input.action==='ticket' && text){
+    data.tickets.unshift({id,text,at,status:'open',history:[]});
+  }else if(input.action==='status'){
+    const item=data.tickets.find(t=>t.id===input.id);
+    if(!item||!['open','working','closed'].includes(input.status))return invalid();
+    item.history.push({at,text,status:input.status});
+    item.status=input.status;
+  }else if(input.action==='plan'&&text&&date(input.start)&&date(input.end)&&input.end>=input.start&&money(input.amount)){
+    data.plans.unshift({id,text,at,start:input.start,end:input.end,amount:input.amount,payments:[]});
+  }else if(input.action==='payment'&&money(input.amount)){
+    const plan=data.plans.find(p=>p.id===input.id);
+    if(!plan||plan.payments.reduce((s,p)=>s+p.amount,0)+input.amount>plan.amount)return invalid();
+    plan.payments.push({id,at,text,amount:input.amount});
+  }else return invalid();
+  const brief={open:data.tickets.filter(t=>t.status!=='closed').length,
+    end:data.plans.map(p=>p.end).sort().at(-1),
+    owed:data.plans.reduce((s,p)=>s+p.amount-p.payments.reduce((a,b)=>a+b.amount,0),0)};
+  const saved=await bucket.put(key,JSON.stringify(data),{customMetadata:{brief:JSON.stringify(brief)},
+    onlyIf:previous?{etagMatches:revision}:new Headers({'If-None-Match':'*'})});
+  return saved?json({data,revision:saved.etag,brief}):retry();
 }

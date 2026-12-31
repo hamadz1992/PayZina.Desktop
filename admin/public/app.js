@@ -60,6 +60,7 @@ async function api(path, options={}) {
   return body;
 }
 function renderLogin(message="") {
+  document.querySelector("dialog.ops")?.close();
   webPerf.calls.length=0; webPerf.errors=0; webPerf.peak=0;
   app.innerHTML = `<main class="login-shell"><div class="login-layout">
     <section class="login-story" aria-label="عن منصة PayZina">
@@ -330,6 +331,7 @@ async function renderDashboard() {
         <a href="/" class="pz-brand"><b>PZ</b>PayZina</a>
         <a href="/" aria-current="page">${icon('grid')} لوحة التحكم</a>
         <button id="directoryBtn">${icon('key')} إدارة التراخيص والعملاء</button>
+        <button id="opsBtn">${icon("devices")} مركز المتابعة</button>
         <span class="pz-state active">متصل</span>
         <button id="logout">${icon('exit')} خروج</button>
       </nav></header>
@@ -364,6 +366,7 @@ async function renderDashboard() {
     document.getElementById("licenses").onclick = openLicenseIssuer;
     bindApprovals();
     document.getElementById("directoryBtn").onclick=openDirectory;
+    document.getElementById("opsBtn").onclick=()=>window.openOperations();
     const body=document.getElementById("stores-body");
     const draw=()=>{
       const q=document.getElementById("search").value.toLowerCase(), st=document.getElementById("status").value, sort=document.getElementById("sort").value;
