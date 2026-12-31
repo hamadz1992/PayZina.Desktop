@@ -1,3 +1,4 @@
+import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 const failure=(message,statusCode=503)=>Object.assign(new Error(message),{statusCode});
 const storageError=()=>failure('تعذّر الوصول إلى التخزين الآمن. أعد فتح تطبيق Windows المحدّث.');
@@ -19,7 +20,7 @@ function protectedKey(operation,secret){
 }
 
 export function recoveryClient({identity,probe,endpoint,storage=protectedKey,activate,post=fetch}){
-  let busy=false;
+  let busy=false, pending=null;
   async function commit(key){
     await storage('commit',key);
     activate(key);
@@ -38,19 +39,26 @@ export function recoveryClient({identity,probe,endpoint,storage=protectedKey,act
     await commit(key);
     return true;
   }
-  async function run(owner,password,resume=false){
+  async function run(owner,password,resume=false,mode="password"){
     if(busy)throw failure('طلب الاسترجاع قيد التنفيذ.',409);
     busy=true;
     try{
       const {storeId,installationId,ownerSourceUserId,registrationState}=await identity();
       if(!resume && owner!==ownerSourceUserId)throw failure('الاسترجاع متاح لمالك المتجر فقط.',403);
       if(!storeId||registrationState!=='registered')throw failure('المتجر غير مسجّل سحابيًا.',409);
-      if(await reconcile())return {recovered:true};
+      const polling=mode==='poll';
+      if(polling && (!pending||pending.storeId!==storeId||pending.installationId!==installationId))
+        return {state:'expired'};
+      if(!polling){
+        pending=null;
+        if(await reconcile())return {recovered:true};
+      }
       if(resume)return {recovered:false};
-      if(typeof password!=='string'||!password.length||password.length>128)throw failure('أدخل كلمة سر الاسترجاع.',400);
-      const url=endpoint();
+      if(mode==='password' && (typeof password!=='string'||!password.length||password.length>128))throw failure('أدخل كلمة سر الاسترجاع.',400);
+      const url=endpoint(mode);
       if(!url)throw failure('خدمة المزامنة غير مهيأة.');
-      const installationSecret=await storage('stage');
+      const installationSecret=await storage(polling?'read':'stage');
+      if(!installationSecret)throw storageError();
       const base={storeId,installationId,ownerSourceUserId,installationSecret};
       async function call(action,extra){
         let response,data;
@@ -69,6 +77,25 @@ export function recoveryClient({identity,probe,endpoint,storage=protectedKey,act
         }
         return data.data;
       }
+      if(mode==='start'){
+        const data=await call('start',{device:hostname()});
+        if(!data?.id||!/^\d{6}$/.test(data.code))throw failure('تعذّر إصدار رمز لهذا المتجر.',409);
+        pending={storeId,installationId,id:data.id};
+        return {code:data.code,expiresAt:Date.now()+300000};
+      }
+      if(polling){
+        const {state}=await call('poll',{id:pending.id});
+        if(state==='pending')return {state};
+        pending=null;
+        if(state==='completed'){
+          await commit(installationSecret);
+          return {recovered:true};
+        }
+        // An approval response may have been lost. Probe before discarding.
+        if(state==='expired' && await reconcile())return {recovered:true};
+        if(state==='rejected')await storage('discard',installationSecret);
+        return {state};
+      }
       const ticket=(await call('request',{}))?.ticket;
       if(!/^[A-Za-z0-9_-]{43}$/.test(ticket||''))throw failure('طلب الاسترجاع غير صالح.');
       if((await call('approve',{ticket,password}))?.approved!==true)throw failure('لم يتم تأكيد الاسترجاع.');
@@ -76,5 +103,5 @@ export function recoveryClient({identity,probe,endpoint,storage=protectedKey,act
       return {recovered:true};
     }finally{busy=false;}
   }
-  return {recover:run,resume:()=>run(null,null,true)};
+  return {code:(owner,poll)=>run(owner,null,false,poll?'poll':'start'),recover:run,resume:()=>run(null,null,true)};
 }

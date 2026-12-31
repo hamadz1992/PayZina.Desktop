@@ -65,6 +65,51 @@ function PairPhone({devices=[]}){
 function CloudInstallationRekey({reload}){
   const [visible,setVisible]=useState(false);
   const [success,setSuccess]=useState("");
+  const [approval,setApproval]=useState(null);
+  async function approved(){
+    setApproval(null);setError("");setRequest(null);
+    setSuccess("تم استرجاع اعتماد Windows. جارٍ تحديث الأجهزة واستئناف المزامنة.");
+    await reload();
+  }
+  async function startApproval(){
+    setBusy(true);setError("");setSuccess("");setRequest(null);
+    try{
+      const result=await api("/cloud/installation-rekey/code",{method:"POST",body:"{}",timeoutMs:90000});
+      const data=result.data||result;
+      if(data.recovered)return await approved();
+      setApproval(data);
+    }catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
+  useEffect(()=>{
+    if(!approval)return;
+    let stopped=false,timer;
+    const tick=()=>setLeft(Math.max(0,Math.ceil((approval.expiresAt-Date.now())/1000)));
+    tick();
+    const clock=setInterval(tick,1000);
+    async function poll(){
+      try{
+        const res=await api("/cloud/installation-rekey/status",{method:"POST",body:"{}",timeoutMs:70000});
+        if(stopped)return;
+        const data=res.data||res;
+        if(data.recovered)return await approved();
+        if(data.state==="rejected"){
+          setApproval(null);setError("رُفض الطلب. تواصل مع المسؤول.");return;
+        }
+        if(data.state==="expired"||Date.now()>=approval.expiresAt){
+          setApproval(null);setError("انتهت صلاحية الرمز. اطلب رمزًا جديدًا.");return;
+        }
+        setError("");
+      }catch{
+        if(stopped)return;
+        if(Date.now()>=approval.expiresAt){setApproval(null);setError("تعذّر تأكيد النتيجة. أعد المحاولة.");return;}
+        setError("تعذّر الاتصال مؤقتًا. ستتم إعادة المحاولة تلقائيًا.");
+      }
+      timer=setTimeout(poll,5000);
+    }
+    timer=setTimeout(poll,5000);
+    return()=>{stopped=true;clearInterval(clock);clearTimeout(timer);};
+  },[approval,reload]);
   async function recover(e){
     e.preventDefault();
     if(busy)return;
@@ -106,7 +151,16 @@ function CloudInstallationRekey({reload}){
   };
   return <div className="cloudPairBox">
     <h3><MonitorCheck size={20}/>إصلاح اعتماد Windows</h3>
-    <p>إذا رفضت السحابة توقيع الكمبيوتر، اطلب رمزًا مؤقتًا وأدخله في هاتف المالك المعتمد من «الإعدادات ← إعادة اعتماد Windows». سيبقى معرّف المتجر والتثبيت كما هو.</p>
+    <p>اطلب رمزًا وأعطه لمسؤول البرنامج. اترك هذه الصفحة مفتوحة حتى تصلك الموافقة.</p>
+    {success&&<p role="status">{success}</p>}
+    {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
+    {approval?<div className="cloudPairResult" role="status">
+      <b className="cloudPairCode" dir="ltr">{approval.code}</b>
+      <small>بانتظار موافقة المسؤول · <bdi dir="ltr">{Math.floor(left/60)}:{String(left%60).padStart(2,"0")}</bdi></small>
+    </div>:<>
+    <div className="cloudPairRow"><button disabled={busy} type="button" onClick={startApproval}>طلب استرجاع الاعتماد</button></div>
+    <details className="recoveryAlternatives"><summary>طرق أخرى · هاتف المالك أو كلمة الاسترجاع</summary>
+    <p>أدخل رمز الهاتف في إعدادات هاتف المالك المعتمد ضمن إعادة اعتماد Windows.</p>
     <div className="cloudPairRow">
       <button type="button" disabled={busy} onClick={create}>{busy?"جارٍ التنفيذ…":"طلب إعادة اعتماد Windows"}</button>
     </div>
@@ -118,14 +172,13 @@ function CloudInstallationRekey({reload}){
         <button type="button" disabled={busy} onClick={()=>setVisible(!visible)}>{visible?"إخفاء":"إظهار"}</button>
         <button type="submit" disabled={busy}>استرجاع الاعتماد</button>
       </div>
-      {success&&<p role="status">{success}</p>}
     </form>
-    {error&&<div className="cloudDevicesError" role="alert"><CircleAlert size={17}/>{error}</div>}
     {request&&<div className="cloudPairResult">
       <div className="cloudPairCode" dir="ltr">{request.code}</div>
       <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(request.code);setError("تم نسخ الرمز. أدخله في هاتف مالك المتجر المعتمد.");}catch{setError("تعذر النسخ؛ أدخل الرمز الظاهر يدوياً في الهاتف.");}}}>نسخ رمز الموافقة</button>
       <small>صالح لمدة {Math.floor(left/60)}:{String(left%60).padStart(2,"0")} دقيقة. بعد موافقة الهاتف اضغط «تحديث القائمة».</small>
     </div>}
+    </details></>}
   </div>;
 }
 

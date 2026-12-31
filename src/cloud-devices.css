@@ -90,3 +90,4 @@ html[data-appearance] body .cloudDevicesView {
 .recoveryWindows .cloudPairRow{display:flex;flex-wrap:wrap;gap:8px}
 .recoveryWindows .cloudPairRow input{flex:1 1 170px;min-width:0;border-radius:8px;padding:8px;border:1px solid var(--ui-edge,#d8d3ec);color:inherit;background:var(--ui-input,transparent)}
 .recoveryWindows [role=status]{color:var(--ui-primary,#087a59)}
+.cloudPairBox .recoveryAlternatives summary{cursor:pointer;padding-block:12px;font-size:13px;font-weight:700;color:inherit}

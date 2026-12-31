@@ -972,7 +972,7 @@ function recoveryBase(){
 }
 export const windowsRecovery=recoveryClient({
   identity:readLocalStoreIdentity,
-  endpoint:()=>recoveryBase()+CLOUD_FUNCTION,
+  endpoint:mode=>recoveryBase()+(mode==='password'?CLOUD_FUNCTION:'/functions/v1/payzina-windows-code'),
   probe:key=>signedCloudRequest('list_devices',{},key),
   activate:key=>{process.env.BAZAAR_CLOUD_INSTALLATION_SECRET=key;}
 });

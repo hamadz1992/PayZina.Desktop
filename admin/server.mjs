@@ -848,6 +848,27 @@ export function createApiHandler() {
       if (req.method === "GET" && path === "/api/connections") {
         return sendJson(res, 200, await getConnections());
       }
+      if(req.method==="POST" && path==="/api/windows-approvals"){
+        assertSameOrigin(req);
+        let fields;
+        try{fields=await readJson(req,1024);}catch{return sendJson(res,400,{error:"طلب غير صالح."});}
+        const {action,id,storeId,code}=fields||{};
+        const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+        if(!["list","approve","reject"].includes(action) ||
+          (action!=="list"&&(!uuid.test(id)||!uuid.test(storeId))) ||
+          (action==="approve"&&(typeof code!=="string"||!/^\d{6}$/.test(code))))
+          return sendJson(res,400,{error:"تحقق من الطلب والرمز المكوّن من 6 أرقام."});
+        try{
+          const result=await supabaseInsert("rpc/windows_code_admin",{
+            p_action:action,p_actor:username,p_id:action==="list"?null:id,p_store:action==="list"?null:storeId,
+            p_mac:action==="approve"?createHmac("sha256",required("SUPABASE_SERVICE_ROLE_KEY")).update("care-code:"+id+":"+code).digest("hex"):null
+          });
+          if(action==="list")return sendJson(res,200,{requests:result});
+          if(result==="wrong")return sendJson(res,400,{error:"الرمز غير صحيح. يُرفض الطلب بعد خمس محاولات."});
+          if(result==="expired")return sendJson(res,409,{error:"انتهت صلاحية الطلب أو تم التعامل معه."});
+          return sendJson(res,200,{state:result});
+        }catch{return sendJson(res,503,{error:"تعذّر الاتصال بخدمة الموافقات."});}
+      }
       const recovery = path.match(/^\/api\/stores\/([0-9a-f-]{36})\/windows-recovery$/i);
       if (recovery && req.method === "POST") {
         assertSameOrigin(req);
