@@ -4,6 +4,7 @@ const path = require('path');
 const https = require('https');
 const http = require('http');
 const { app, dialog, BrowserWindow } = require('electron');
+const guard=require('./release-guard.cjs');
 const { autoUpdater } = require('electron-updater');
 const { prepareCurrentVersionBackup } = require('./updater.cjs');
 
@@ -151,6 +152,7 @@ async function performUpdateCheck(options = {}) {
     }
 
     const remoteVersion = result.updateInfo.version;
+    if(!await guard.report(remoteVersion,'check'))return {ok:true,available:false,held:true};
 
     // Startup checks are deliberately silent: report availability to the caller
     // without opening a confirmation dialog. The user can update from Settings.
@@ -180,7 +182,7 @@ async function performUpdateCheck(options = {}) {
     // Snapshot the current installer and matching database before updating.
     const tBackup = Date.now();
     log('INFO', 'Timing: backup started');
-    await prepareCurrentVersionBackup(token);
+    const backup=await prepareCurrentVersionBackup(token);
     log('INFO', `Timing: backup finished in ${Math.round((Date.now() - tBackup) / 1000)}s`);
     log('INFO', `Starting official electron-updater download: ${remoteVersion}`);
 
@@ -193,6 +195,8 @@ async function performUpdateCheck(options = {}) {
 
     // electron-updater 6.x: silent NSIS install + force relaunch after installation.
     // This replaces the custom PowerShell installer that previously failed to relaunch.
+    if(!await guard.report(remoteVersion,'check'))return {ok:true,available:false,held:true};
+    await guard.arm(remoteVersion,backup);
     writeInstallMarker(remoteVersion);
     log('INFO', `Calling quitAndInstall for ${remoteVersion}; installer handoff starts now.`);
     autoUpdater.quitAndInstall(true, true);

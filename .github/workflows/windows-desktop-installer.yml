@@ -21,7 +21,7 @@ on:
         description: 'Publish or update the versioned GitHub Release with the installer and SHA256'
         required: true
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -101,10 +101,12 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) { throw "Could not read package version." }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Build unsigned Windows installer
+      - name: Build Windows installer with optional Authenticode certificate
         run: npm run build && npx electron-builder --win --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          WIN_CSC_LINK: ${{ github.event_name == 'workflow_dispatch' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
 
       - name: Verify installer, generate SHA256, and inspect Authenticode status
         shell: pwsh
@@ -149,6 +151,7 @@ jobs:
             Write-Host "Publisher: $publisher"
           }
           elseif ($signature.Status -eq [System.Management.Automation.SignatureStatus]::NotSigned) {
+            if ('${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}' -eq 'true') { throw "Publishing requires a valid Windows signing certificate." }
             Write-Warning "Authenticode: NOT SIGNED. No trusted publisher identity is embedded; Windows SmartScreen warnings may remain."
           }
           else {
@@ -169,6 +172,8 @@ jobs:
           files: |
             release/*.exe
             release/*.exe.sha256
+            release/latest.yml
+            release/*.blockmap
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -179,5 +184,7 @@ jobs:
           path: |
             release/*.exe
             release/*.exe.sha256
+            release/latest.yml
+            release/*.blockmap
           if-no-files-found: error
           retention-days: 14

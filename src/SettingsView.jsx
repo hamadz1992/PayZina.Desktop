@@ -173,6 +173,7 @@ export default function SettingsView({mustChangePassword=false,onPasswordChanged
       const result=await window.desktopAPI.checkForUpdates();
       let message='لا يوجد إصدار أحدث.';
       if(result?.ok===false)message=result.error||'تعذر فحص التحديث. حاول مرة أخرى.';
+      else if(result?.held)message='لم يُفتح توزيع هذا الإصدار لجهازك بعد.';
       else if(result?.skipped)message='فحص التحديث متاح في نسخة Windows المثبتة فقط.';
       else if(result?.available&&result?.postponed)message=`تم تأجيل الإصدار ${result.version}.`;
       else if(result?.updated)message='تم بدء التحديث وإعادة تشغيل البرنامج.';

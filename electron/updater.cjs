@@ -260,6 +260,9 @@ async function prepareCurrentVersionBackup(token) {
   let manifest = { version: current, createdAt: new Date().toISOString(), installer: null, installerSha256: null, databaseBackup: null };
   try { manifest = { ...manifest, ...(JSON.parse(await fsp.readFile(manifestPath, 'utf8')) || {}) }; } catch {}
 
+  // A cached manifest is not proof of the current installer's integrity.
+  manifest.installer = null;
+  manifest.installerSha256 = null;
   const currentRelease = await getJson(RELEASE_TAG_URL(`v${current}`)).catch(() => null);
   const asset = currentRelease && findInstallerAsset(currentRelease);
   if (asset?.browser_download_url) {

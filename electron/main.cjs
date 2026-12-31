@@ -537,7 +537,7 @@ async function startApiServer() {
     writeApiLog(`API root: ${apiRoot}`);
     writeApiLog(`Packaged: ${app.isPackaged}`);
 
-    // Apply only the known forward migration sequence 038-049.
+    // Apply only the known forward migration sequence 038-050.
     // Retired versions 034-037 stay untouched; older migrations are never replayed.
     const forwardMigration = path.join(apiRoot, 'server', 'ensure-cloud-store-identity.mjs');
     try {
@@ -554,7 +554,7 @@ async function startApiServer() {
     } catch (error) {
       const detail = [error?.message, error?.stdout, error?.stderr].filter(Boolean).join('\n').slice(0, 6000);
       writeApiLog(`[DB MIGRATION FAILED] ${detail}`);
-      throw new Error('تعذر إكمال تحديثات قاعدة البيانات المحلية 038-049. لم يتم تشغيل API لتجنب أخطاء المزامنة.');
+      throw new Error('تعذر إكمال تحديثات قاعدة البيانات المحلية 038-050. لم يتم تشغيل API لتجنب أخطاء المزامنة.');
     }
 
     // Migrations must run even when an API process is already listening on the
@@ -604,6 +604,7 @@ async function startApiServer() {
       apiProcess = null;
 
       if (!appQuitting) {
+        require('./release-guard.cjs').fault();
         setTimeout(() => {
           startApiServer().catch(logApiStartupError);
         }, 1200);
@@ -759,13 +760,17 @@ function createWindow() {
     }
   });
   win.webContents.on('render-process-gone', (_event, details = {}) => {
+    if(!appQuitting&&details.reason==='crashed')require('./release-guard.cjs').fault();
     reportDesktopError('renderer_process_gone', new Error(
       'Renderer process exited: ' + String(details.reason || 'unknown') +
       ' (exitCode ' + String(details.exitCode ?? 'unknown') + ')'
     ));
   });
   win.once('ready-to-show', () => win.show());
-  if (!mainWindow) mainWindow = win;
+  if (!mainWindow) {
+    mainWindow = win;
+    win.webContents.once('did-finish-load',()=>require('./release-guard.cjs').startup(win,checkLocalApi).catch(()=>logApiStartupError(new Error('Update confirmation unavailable'))));
+  }
   let closeBackupPromptInProgress = false;
 
   // Closing the application must never trigger an update dialog or another
