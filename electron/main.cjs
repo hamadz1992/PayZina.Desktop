@@ -496,6 +496,7 @@ async function startApiServer() {
   HOST: '127.0.0.1',
   PORT: String(process.env.PORT || 8787),
   BAZAAR_CLOUD_INSTALLATION_SECRET: getCloudInstallationSecret(),
+  PZ_PENDING_RECOVERY: fs.existsSync(path.join(app.getPath('userData'),'cloud-installation-secret.bin.pending'))?'1':'0',
   ELECTRON_RUN_AS_NODE: '1',
   DOTENV_CONFIG_PATH: app.isPackaged ? path.join(app.getPath('userData'), '.env') : path.join(apiRoot, '.env'),
   FIREBASE_SERVICE_ACCOUNT_PATH: process.env.FIREBASE_SERVICE_ACCOUNT_PATH || (
@@ -555,10 +556,11 @@ async function startApiServer() {
     apiProcess = spawn(nodePath, [script], {
       cwd: apiRoot,
       env,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
       windowsHide: true
     });
 
+    require('./windows-recovery.cjs').bindRecovery(apiProcess,app.getPath('userData'),safeStorage);
     apiProcess.once('spawn', () => {
       writeApiLog(`API process spawned. PID: ${apiProcess.pid}`);
       cleanupInitialAdminPassword().catch(error => {
