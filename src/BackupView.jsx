@@ -44,9 +44,12 @@ export default function BackupView(){
 
   const restore=async(filename)=>{
     if(!filename){setMsg('اختر نسخة احتياطية أولًا.');return;}
-    if(!window.confirm(`سيتم استعادة النسخة:\n${filename}\n\nسيتم استبدال بيانات قاعدة البيانات الحالية. هل تريد المتابعة؟`))return;
+    if(!window.confirm(`سيتم استعادة النسخة:\n${filename}\n\nسيتم حفظ نسخة أمان محلية قبل استبدال البيانات الحالية. هل تريد المتابعة؟`))return;
     setBusy(true);setMsg('جاري استعادة قاعدة البيانات...');
-    try{await api('/backup/restore',{method:'POST',body:JSON.stringify({filename})});setMsg('تمت الاستعادة بنجاح. أغلق البرنامج وشغّله من جديد لإعادة تحميل جميع البيانات.');await refresh();}
+    try{
+      const restored=await api('/backup/restore',{method:'POST',timeoutMs:900000,body:JSON.stringify({filename})});
+      setMsg('تمت الاستعادة. '+(restored?.safetyBackup?'نسخة الأمان المحفوظة قبل الاستعادة '+restored.safetyBackup+' · ':'')+'أعد تشغيل البرنامج لتحميل البيانات.');
+    }
     catch(e){setMsg(e.message||'تعذر استعادة النسخة.');}
     finally{setBusy(false);}
   };
@@ -63,7 +66,7 @@ export default function BackupView(){
         </div> : <div className="restoreEmpty">لا توجد نسخ احتياطية بعد.</div>}
         <div className="restoreList backupHistoryList">
           {info.files?.length ? info.files.map(file=><div className="restoreRow" key={file.name}>
-            <div><b>{file.name}</b><small>{new Date(file.modifiedAt).toLocaleString('ar-DZ')} · {formatSize(file.size)}</small></div>
+            <div><b>{file.name}</b><small>{file.name.startsWith("BeforeRestore_")?"نسخة أمان قبل الاستعادة · ":""}{new Date(file.modifiedAt).toLocaleString('ar-DZ')} · {formatSize(file.size)}</small></div>
             <button className="uploadBtn" onClick={()=>restore(file.name)} disabled={busy}><RotateCcw size={17}/> استعادة</button>
           </div>) : null}
         </div>

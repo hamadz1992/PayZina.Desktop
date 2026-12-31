@@ -83,7 +83,7 @@ function requestJson(urlString, options = {}, body = null) {
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
         ...(options.headers || {})
       },
-      timeout: 12000
+      timeout: options.timeoutMs || 12000
     }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
@@ -441,7 +441,7 @@ async function rollbackVersion(version, token) {
   if (path.resolve(path.dirname(manifest.databaseBackup)) !== path.resolve(managedBackupDir)) {
     await fsp.copyFile(manifest.databaseBackup, target);
   }
-  await requestJson(`${API_BASE}/backup/restore`, { method: 'POST', token }, { filename: path.basename(target) });
+  await requestJson(`${API_BASE}/backup/restore`, { method: 'POST', token, timeoutMs: 900000 }, { filename: path.basename(target) });
   await installWithRestart(manifest.installer);
   return { ok: true, restoring: true, version: versionString(version) };
 }

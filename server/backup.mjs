@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import pg from 'pg';
-import { query } from './db.mjs';
+import { withRestoreLock } from './db.mjs';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export function getBackupDir() {
@@ -112,11 +113,20 @@ async function validateBackupFile(file, cfg) {
   return stat;
 }
 
+let activeDumps=0;
+let restoreInProgress=false;
 export async function createBackup(requestId = null) {
+  if(restoreInProgress)throw Object.assign(new Error('انتظر انتهاء الاستعادة.'),{statusCode:409});
+  activeDumps++;
+  try{return await dumpDatabase(requestId,false)}
+  finally{activeDumps--}
+}
+
+async function dumpDatabase(requestId,safety) {
   if (requestId !== null && !/^[a-f0-9-]{36}$/i.test(requestId)) throw new Error('Invalid backup request ID');
   const directory = await ensureBackupDir();
   const cfg = databaseConfig();
-  const name = requestId ? `Backup_mobile_${requestId}.dump` : `Backup_${timestamp()}_${process.pid}.dump`;
+  const name = safety ? `BeforeRestore_${timestamp()}_${randomUUID()}.dump` : requestId ? `Backup_mobile_${requestId}.dump` : `Backup_${timestamp()}_${process.pid}.dump`;
   const file = path.join(directory, name);
   const tempFile = path.join(directory, `.${name}.tmp`);
   // A crash can occur between publishing the dump and journaling the response.
@@ -141,6 +151,8 @@ export async function createBackup(requestId = null) {
     await fs.rename(tempFile, file);
     published = { name, path: file, size: stat.size, createdAt: stat.mtime.toISOString(), directory };
 
+    // Never prune the selected source or rotate emergency snapshots.
+    if(safety)return published;
     // Keep the seven newest verified backups; never prune before the new dump is valid.
     const completed = (await fs.readdir(directory))
       .filter(entry => /^Backup_.*\.dump$/i.test(entry))
@@ -374,6 +386,15 @@ export async function verifyBackupRestore(filename) {
 }
 
 export async function restoreBackup(filename) {
+  if(backupInProgress || activeDumps)throw Object.assign(new Error('انتظر انتهاء النسخ الاحتياطي قبل الاستعادة.'),{statusCode:409});
+  restoreInProgress=true;
+  backupInProgress=true;
+  try{
+    return await withRestoreLock(query=>restoreLocked(filename,query));
+  }finally{backupInProgress=false;restoreInProgress=false}
+}
+
+async function restoreLocked(filename,query) {
   if (!safeFilename(filename)) throw Object.assign(new Error('اسم النسخة الاحتياطية غير صالح.'), { statusCode: 400 });
   const directory = await ensureBackupDir();
   const file = path.join(directory, filename);
@@ -384,6 +405,14 @@ export async function restoreBackup(filename) {
   // Validate the dump before terminating any database sessions. A corrupt or
   // truncated backup must never cause an avoidable database outage.
   await validateBackupFile(file, cfg);
+
+  let safety;
+  try{
+    safety=await dumpDatabase(null,true);
+    await validateBackupFile(safety.path,cfg);
+  }catch(cause){
+    throw new Error('تعذر إنشاء نسخة الأمان أو التحقق منها. أُلغيت الاستعادة دون استبدال البيانات.',{cause});
+  }
 
   // The API itself keeps a PostgreSQL pool open. Terminate other sessions
   // before pg_restore so --clean can drop/recreate objects reliably.
@@ -414,7 +443,7 @@ export async function restoreBackup(filename) {
     file
   ], { PGPASSWORD: cfg.password });
 
-  return { ok: true, name: filename, directory };
+  return { ok: true, name: filename, directory, safetyBackup:safety.name };
 }
 
 

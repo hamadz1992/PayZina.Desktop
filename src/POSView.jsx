@@ -1,3 +1,4 @@
+import { checkoutSession } from './pos/checkout.js';
 import { dzd } from "./pos/pos-utils.js";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -25,6 +26,8 @@ const favoriteCategoryName = product => product.category?.trim() || "بدون ت
 
 export default function POSView({dayMode,toggleTheme}) {
   const remote = apiEnabled();
+  const checkout=useMemo(()=>checkoutSession(api),[]);
+  const checkoutBusy=useRef(false);
   const [layoutEditMode, setLayoutEditMode] = useState(false);
   const [layoutRevision, setLayoutRevision] = useState(0);
   const [products, setProducts] = useState([]);
@@ -1092,18 +1095,23 @@ if (e.key === "F8") {
     quantityModalOpen
   ]);
 
+  useEffect(()=>{
+    if(remote)checkout().catch(err=>notify(err.message,'error'));
+  },[checkout,remote]);
+
   const complete = async (customerOverride = customer, customerIdOverride = customerId) => {
-    if (completingSale) return;
+    if (completingSale || checkoutBusy.current) return;
     if (!cart.length) { notify("السلة فارغة — أضف منتجًا أولًا", "error"); focusBarcode(); return; }
     if (!remote) { notify("الاتصال بـ PostgreSQL/API مطلوب لإتمام البيع.", "error"); return; }
     try {
+      checkoutBusy.current=true;
       setCompletingSale(true);
       notify('جاري إتمام البيع...', "info");
       const selectedCustomer = customers.find(c => String(c.id) === String(customerIdOverride)) || null;
       const payload={customerId:selectedCustomer?.id || null,customerName:selectedCustomer?.name || 'زبون',items:cart.map(i=>({id:i.id,productId:i.isDirectAmount?null:i.id,name:i.name,price:Number(i.price||0),quantity:Number(i.quantity||1),itemType:i.isDirectAmount?'direct_amount':'product',isDirectAmount:!!i.isDirectAmount})),paymentMethod:'cash',discount,paid};
       const saved=editingInvoice
         ? await api(`/sales/${editingInvoice.id}`,{method:'PATCH',body:JSON.stringify(payload)})
-        : await api('/sales',{method:'POST',body:JSON.stringify(payload)});
+        : await checkout(payload,activeCart);
       const sale={id:saved.id,invoice:saved.invoice_number,createdAt:saved.created_at??new Date().toISOString(),customer:saved.customer_name??customerOverride??'زبون',customerId:saved.customer_id??customerIdOverride??null,customerIsDefault:Boolean(saved.customer_is_default ?? ((saved.customer_name??customerOverride??'زبون')==='زبون'||(saved.customer_name??customerOverride??'زبون')==='زبون نقدي')),customerPreviousDebt:Number(saved.customer_previous_debt??0),customerInvoiceDebt:Number(saved.customer_invoice_debt??Math.max(0,Number(saved.total??total)-Number(saved.paid??0))),customerDebtPaidFromOverpayment:Number(saved.customer_debt_paid_from_overpayment??0),customerTotalDebt:Number(saved.customer_total_debt??0),paymentMethod:saved.payment_method??'cash',subtotal:Number(saved.subtotal??total),discount:Number(saved.discount??0),total:Number(saved.total??total),paid:Number(saved.paid??0),change:Number(saved.change_amount??0),items:(saved.items||cart.map(i=>({id:i.id,name:i.name,barcode:i.barcode,price:i.price,quantity:i.quantity,isDirectAmount:!!i.isDirectAmount}))).map(i=>({id:i.product_id||i.id,name:i.name,barcode:i.barcode,price:Number(i.price??i.unit_price??0),quantity:Number(i.quantity??1),isDirectAmount:i.item_type==='direct_amount'||i.isDirectAmount})),status:'مكتملة'};
       // إظهار الفاتورة فورًا بمجرد نجاح تسجيل البيع، دون انتظار أي طلبات خلفية
       // (تحديث قائمة المنتجات، الإشعارات...) حتى لا يؤدي بطء أو تعطل أحدها
@@ -1138,7 +1146,7 @@ playPOSSound("success");setPrintError('');setLastSale(sale);setEditingInvoice(nu
         console.error('post-sale background refresh failed', e);
       }
     } catch(err){notify(err?.message||'تعذر تسجيل العملية', "error");focusBarcode();}
-    finally { setCompletingSale(false); }
+    finally { checkoutBusy.current=false; setCompletingSale(false); }
   };
 
   const handlePrint = async () => {

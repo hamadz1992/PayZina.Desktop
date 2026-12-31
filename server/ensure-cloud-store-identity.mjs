@@ -20,7 +20,8 @@ const requiredMigrations = [
   '045_preserve_existing_cloud_store_binding.sql',
   '046_temporary_password_reset.sql',
   '047_temporary_password_state_table.sql',
-  '048_return_integrity_guards.sql'
+  '048_return_integrity_guards.sql',
+  '049_pos_sale_requests.sql'
 ];
 
 if (!process.env.DATABASE_URL) {
@@ -138,7 +139,8 @@ try {
         SELECT 1 FROM information_schema.columns
          WHERE table_schema='public' AND table_name='returns' AND column_name='debt_reduction'
       ) AS has_return_settlement,
-      to_regclass('public.user_password_reset_state') IS NOT NULL AS has_temporary_password_state
+      to_regclass('public.user_password_reset_state') IS NOT NULL AS has_temporary_password_state,
+      to_regclass('public.pos_sale_requests') IS NOT NULL AS has_pos_requests
   `);
   const ready = validation.rows[0];
   if (Object.values(ready).some(value => value !== true)) {
@@ -152,7 +154,7 @@ try {
     throw new Error('سجل هوية تثبيت السحابة غير موجود بعد الترحيل.');
   }
 
-  console.log('Forward database migrations 038-048 completed and validated.');
+  console.log('Forward database migrations 038-049 completed and validated.');
 } finally {
   await client.end();
 }

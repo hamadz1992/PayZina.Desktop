@@ -36,7 +36,7 @@ test('the cloud identity forward runner includes all forward migrations', () => 
   for (const file of fs.readdirSync(path.join(root, "database", "migrations"))) {
     if (/^\d{3}_.*\.sql$/.test(file) && Number(file.slice(0, 3)) >= 38) assert.ok(identityRunner.includes(file), file);
   }
-  assert.match(identityRunner, /Forward database migrations 038-048 completed/);
+  assert.match(identityRunner, /Forward database migrations 038-049 completed/);
 });
 
 const apiServer = fs.readFileSync(path.join(root, 'server', 'index.mjs'), 'utf8');
