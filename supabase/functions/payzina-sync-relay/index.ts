@@ -1571,7 +1571,7 @@ async function appendSupplierOperation(req: Request, entityType: string, eventTy
 }
 // The password route never authenticates ordinary Windows operations. A fresh
 // 256-bit ticket is bound to the proposed Windows key and all three identities.
-async function passwordRekey(req: Request, operation: "request"|"approve") {
+async function passwordRekey(req: Request, operation: "request"|"approve"|"start"|"poll") {
   const invalid = () => json(400,{ok:false,error:"بيانات طلب الاسترجاع غير صالحة."});
   let body;
   try { body=await req.json(); } catch { return invalid(); }
@@ -1581,6 +1581,26 @@ async function passwordRekey(req: Request, operation: "request"|"approve") {
       !isUuidV4(storeId) || !isUuidV4(installationId) ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerSourceUserId) ||
       !/^[A-Za-z0-9_-]{43}$/.test(installationSecret)) return invalid();
+  if(operation==="start"||operation==="poll"){
+    const start=operation==="start";
+    const id=start?crypto.randomUUID():body.id;
+    if(!isUuidV4(id))return invalid();
+    const code=start?String(randomInt(0,1000000)).padStart(6,"0"):null;
+    const mac=(value:string)=>createHmac("sha256",serviceKey).update(value).digest("hex");
+    const {data,error}=await db.rpc("windows_code_rekey",{
+      p_action:operation,p_actor:mac(requestIp(req)),p_id:id,p_store:storeId,p_installation:installationId,p_owner:ownerSourceUserId,
+      p_label:start?String(body.device||"Windows").replace(/[^\p{L}\p{N}._ -]/gu,"").trim().slice(0,80)||"Windows":null,
+      p_proof:mac(JSON.stringify(["care-proof",id,storeId,installationId,ownerSourceUserId,installationSecret])),
+      p_mac:start?mac("care-code:"+id+":"+code):null,
+      p_candidate:start?null:encryptInstallationSecret(installationSecret)
+    });
+    if(error)return json(503,{ok:false,error:"خدمة الموافقة غير متاحة."});
+    if(data==="created")return json(200,{ok:true,data:{id,code,ttlSeconds:300}});
+    if(data==="limited")return json(429,{ok:false,error:"طلبات كثيرة. حاول بعد 15 دقيقة."});
+    if(data==="pending"||data==="completed"||data==="rejected"||data==="expired")
+      return json(200,{ok:true,data:{state:data}});
+    return invalid();
+  }
   const issuing=operation==="request";
   const ticket=issuing?randomBytes(32).toString("base64url"):body.ticket;
   if(typeof ticket!=="string" || !/^[A-Za-z0-9_-]{43}$/.test(ticket) ||
@@ -1995,6 +2015,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const requestUrl = new URL(req.url);
   if (req.method === "GET" && requestUrl.pathname.endsWith("/api/health")) return json(200, { ok: true, service: "bazaar-cloud", data: { service: "bazaar-cloud", database: "supabase" } });
+  if(req.method==="POST" && requestUrl.pathname.endsWith("/api/windows/recovery/start"))return passwordRekey(req,"start");
+  if(req.method==="POST" && requestUrl.pathname.endsWith("/api/windows/recovery/poll"))return passwordRekey(req,"poll");
   if (req.method==="POST" && requestUrl.pathname.endsWith("/api/windows/recovery/request")) return passwordRekey(req,"request");
   if (req.method==="POST" && requestUrl.pathname.endsWith("/api/windows/recovery/approve")) return passwordRekey(req,"approve");
   if (req.method === "POST" && requestUrl.pathname.endsWith("/api/mobile/installation-rekey/request")) return await requestInstallationRekey(req);

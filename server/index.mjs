@@ -146,12 +146,13 @@ if(req.method==='GET'&&path==='/api/health'){await query('SELECT 1');return send
 if(req.method==='GET'&&path==='/api/cloud/devices'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudDevices(u.id)});}
 if(req.method==='GET'&&path==='/api/cloud/pairing/users'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudPairingUsers(u.id)});}
 if(req.method==='POST'&&path==='/api/cloud/pairing'){const u=await requireAuth(req);const b=await json(req);return sendJson(res,200,{ok:true,data:await createCloudPairing(u.id,b)});}
-if(req.method==='POST'&&path==='/api/cloud/installation-rekey/recover'){
+if(req.method==='POST'&&['/api/cloud/installation-rekey/recover','/api/cloud/installation-rekey/code','/api/cloud/installation-rekey/status'].includes(path)){
   if(!isLoopbackHost(req.socket.remoteAddress?.replace(/^::ffff:/,'')))return sendError(res,403,'الاسترجاع متاح من هذا الكمبيوتر فقط.');
   const user=await requirePermission(req,'users.manage');
-  const result=await windowsRecovery.recover(user.id,(await readJson(req,2048))?.password);
-  lastAccountSyncAt=0;
-  void runCloudSync();
+  const result=path.endsWith('/recover')
+    ? await windowsRecovery.recover(user.id,(await readJson(req,2048))?.password)
+    : await windowsRecovery.code(user.id,path.endsWith('/status'));
+  if(result.recovered){lastAccountSyncAt=0;void runCloudSync();}
   return sendJson(res,200,{ok:true,data:result});
 }
 if(req.method==='POST'&&path==='/api/cloud/installation-rekey'){const u=await requirePermission(req,'users.manage');return sendJson(res,200,{ok:true,data:await requestCloudInstallationRekey(u.id)});}

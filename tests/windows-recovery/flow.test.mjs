@@ -25,7 +25,7 @@ const oldFetch=globalThis.fetch;
 after(async()=>{globalThis.fetch=oldFetch;await pg.close()});
 await pg.exec(`
 create role anon; create role authenticated; create role service_role;
-create table cloud_stores(store_id uuid primary key,installation_id uuid,owner_source_user_id uuid,status text);
+create table cloud_stores(display_name text default 'test shop',store_id uuid primary key,installation_id uuid,owner_source_user_id uuid,status text);
 create table cloud_installation_credentials(store_id uuid,installation_id uuid,secret_ciphertext text,revoked_at timestamptz);
 create table cloud_accounts(store_id uuid,source_user_id uuid,active boolean);
 create table cloud_devices(store_id uuid,device_id text,source_user_id uuid,status text);
@@ -35,6 +35,7 @@ create table sync_events(store_id uuid,sequence integer);
 await migration('20261219152222_owner_approved_cloud_installation_rekey');
 await migration('20261226195604_recover_revoked_windows_installation_credential');
 await migration('20261231062459_windows_password_recovery');
+await migration('20270101090000_admin_windows_code');
 const nonces=new Set();
 const db={
  from(table){
@@ -54,7 +55,7 @@ const db={
   if(name==='consume_cloud_request_nonce'){
    const fresh=!nonces.has(args.p_nonce_hash);nonces.add(args.p_nonce_hash);return {data:fresh};
   }
-  assert.match(name,/^windows_recovery_(admin|rekey)$/);
+  assert.match(name,/^windows_(recovery|code)_(admin|rekey)$/);
   const values=Object.keys(args).map((k,i)=>k+'=> $'+(i+1));
   return {data:(await sql('select public.'+name+'('+values.join(',')+') as result',Object.values(args))).result};
  }
@@ -70,22 +71,23 @@ const relay=new Function('require','Deno','db',transformSync(relaySource,{loader
 const old=secret();
 for(const s of [a,b]){
  const ids=[s.storeId,s.installationId,s.ownerSourceUserId];
- await sql("insert into cloud_stores values ($1,$2,$3,'active')",ids);
+ await sql("insert into cloud_stores(store_id,installation_id,owner_source_user_id,status) values ($1,$2,$3,'active')",ids);
  await sql('insert into cloud_accounts values ($1,$2,true)',[s.storeId,s.ownerSourceUserId]);
  await sql('insert into cloud_installation_credentials values ($1,$2,$3,null)',[...ids.slice(0,2),relay.encryptInstallationSecret(old)]);
 }
 const adminHandler=createApiHandler();
 globalThis.fetch=async(url,init)=>{
- assert.equal(url,env.SUPABASE_URL+'/rest/v1/rpc/windows_recovery_admin');
+ const rpc=url.split('/').pop();
+ assert(['windows_code_admin','windows_recovery_admin'].includes(rpc));
  assert(!init.body.includes(password));
- return Response.json((await db.rpc('windows_recovery_admin',JSON.parse(init.body))).data);
+ return Response.json((await db.rpc(rpc,JSON.parse(init.body))).data);
 };
 async function admin(s,action,password,mfaVerified=true){
  const payload=Buffer.from(JSON.stringify({sub:'tester',typ:'session',exp:Date.now(),mfaVerified})).toString('base64url');
  const sig=createHmac('sha256',env.PAYZINA_ADMIN_SESSION_SECRET).update(payload).digest('base64url');
- const req={method:'POST',url:'/api/stores/'+s.storeId+'/windows-recovery',
+ const req={method:'POST',url:s.approval?'/api/windows-approvals':'/api/stores/'+s.storeId+'/windows-recovery',
   headers:{cookie:'__Host-payzina_admin='+payload+'.'+sig,host:'test.invalid',origin:'https://test.invalid'},
-  async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify({action,password}))}};
+  async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify(s.approval?{action,...s.approval}:{action,password}))}};
  const res={writeHead(status){this.status=status},end(body){this.body=JSON.parse(body)}};
  await adminHandler(req,res);return res;
 }
@@ -240,4 +242,52 @@ test('Electron storage stages privately, rejects an unrelated commit and preserv
  safeStorage.isEncryptionAvailable=()=>false;
  assert.equal((await send('stage')).ok,false);
  assert.equal(safeStorage.decryptString(fs.readFileSync(file)),pending);
+});
+
+const decide=(action,fields={},mfa=true)=>admin({approval:fields},action,null,mfa);
+test('six digit admin approval requires MFA, correct store and computer, expires and cannot replay',async()=>{
+ const body={...a,installationSecret:secret(),device:'PC-Z'};
+ const start=async()=> (await (await send('start',body)).json()).data;
+ const {id,code}=await start();
+ assert.match(code,/^[0-9]{6}$/);
+ const request={id,code,storeId:a.storeId};
+ assert.equal((await decide('list',{},false)).status,401);
+ assert.equal((await decide('approve',request,false)).status,401);
+ const rows=(await decide('list')).body.requests;
+ assert.equal(rows[0].device_label,'PC-Z');
+ assert(!('code_mac' in rows[0]||'code' in rows[0]||'proof' in rows[0]));
+ assert.equal((await decide('approve',{...request,storeId:b.storeId})).status,409);
+ assert.equal((await decide('approve',{...request,code:code==='000000'?'111111':'000000'})).status,400);
+ const poll=async(extra={})=>(await (await send('poll',{...body,id,...extra})).json()).data.state;
+ assert.equal(await poll(),'pending');
+ assert.equal((await decide('approve',request)).body.state,'approved');
+ assert.equal((await decide('approve',request)).status,409);
+ assert.equal(await poll({installationSecret:secret()}),'expired');
+ assert.equal(await poll(),'completed');
+ assert.equal(await poll(),'expired');
+ assert(await signed(body.installationSecret));
+ const expired=await start();
+ await sql("update payzina_recovery.approvals set expires_at=now() where id=$1",[expired.id]);
+ assert.equal((await decide('approve',{...expired,storeId:a.storeId})).status,409);
+ const denied=await start();
+ assert.equal((await decide('reject',{id:denied.id,storeId:a.storeId})).body.state,'rejected');
+ assert.equal(await poll({id:denied.id}),'rejected');
+});
+test('desktop automatically completes an approved request without a recovery password',async()=>{
+ const saved={};
+ const client=recoveryClient({identity:async()=>b,endpoint:()=>env.SUPABASE_URL,post,
+  storage:async(action,key)=>{
+   if(action==='read')return saved.pending;
+   if(action==='stage')return saved.pending=secret();
+   if(action==='commit')assert.equal(saved.pending,key);
+  },activate:key=>{saved.active=key;}});
+ await admin(b,'disable');
+ const {code}=await client.code(b.ownerSourceUserId,false);
+ assert.match(code,/^[0-9]{6}$/);
+ assert.equal((await client.code(b.ownerSourceUserId,true)).state,'pending');
+ const row=(await decide('list')).body.requests.find(r=>r.store_id===b.storeId);
+ assert.equal((await decide('approve',{id:row.id,storeId:b.storeId,code})).body.state,'approved');
+ assert.equal((await client.code(b.ownerSourceUserId,true)).recovered,true);
+ assert(await signed(saved.active,b));
+ assert.equal(await signed(old,b),false);
 });

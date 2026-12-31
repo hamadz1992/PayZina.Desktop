@@ -209,6 +209,69 @@ function boardRow(s) {
   </tr>`;
 }
 
+function bindApprovals(){
+  const button=document.getElementById('approvals');
+  const list=()=>api('/api/windows-approvals',{method:'POST',body:JSON.stringify({action:'list'})});
+  function badge(rows){button.querySelector('span').textContent=rows.length?' ('+rows.length+')':'';}
+  list().then(({requests})=>badge(requests)).catch(()=>{});
+  button.onclick=()=>{
+    const dlg=document.createElement('dialog');
+    dlg.className='licenseIssuer directory approvals';
+    dlg.innerHTML=`<header><h2>${icon('devices')} طلبات استرجاع Windows</h2>
+      <button class="soft">إغلاق</button></header>
+      <p>تحقّق من هوية المالك واسم المحل قبل إدخال الرمز. اسم الكمبيوتر يرسله الجهاز الطالب.</p>
+      <div role="status"></div><div class="tickets"></div>`;
+    document.body.append(dlg);
+    const box=dlg.querySelector('.tickets'),notice=dlg.querySelector('[role=status]');
+    let busy=false,previous='';
+    async function refresh(){
+      if(busy||!dlg.open)return;
+      busy=true;
+      try{
+        const {requests}=await list();
+        badge(requests);
+        const fingerprint=JSON.stringify(requests);
+        if(previous===fingerprint)return;
+        previous=fingerprint;
+        const existing=new Map([...box.querySelectorAll('form')].map(el=>[el.dataset.id,el]));
+        if(!requests.length){box.textContent='لا توجد طلبات معلّقة.';return;}
+        if(!existing.size)box.replaceChildren();
+        for(const r of requests){
+          if(existing.delete(r.id))continue;
+          const form=document.createElement('form');
+          form.dataset.id=r.id;
+          form.innerHTML=`<strong>${esc(r.display_name)} · <bdi>${esc(r.device_label)}</bdi></strong>
+            <small>معرّف التثبيت <bdi dir="ltr">${esc(r.installation_id)}</bdi></small>
+            <small>ينتهي الساعة ${esc(new Date(r.expires_at).toLocaleTimeString('ar-DZ'))}</small>
+            <div><input dir="ltr" type="text" inputmode="numeric" name="code" required maxlength="6" pattern="[0-9]{6}" autocomplete="off" placeholder="000000" aria-label="رمز الزبون">
+            <button value="approve">موافقة</button><button class="soft" value="reject" formnovalidate>رفض</button></div>`;
+          form.onsubmit=async e=>{
+            e.preventDefault();
+            const action=e.submitter?.value;
+            if(busy||!action)return;
+            if(!confirm((action==='approve'?'الموافقة على استرجاع اعتماد ':'رفض طلب ')+r.display_name+' · '+r.device_label+'؟'))return;
+            busy=true;
+            try{
+              const {state}=await api('/api/windows-approvals',{method:'POST',body:JSON.stringify({
+                action,id:r.id,storeId:r.store_id,code:action==='approve'?form.elements.code.value:undefined
+              })});
+              notice.textContent=state==='approved'?'تمت الموافقة. يكتمل الاسترجاع عند اتصال الكمبيوتر قبل انتهاء المهلة.':'رُفض الطلب.';
+            }catch(err){notice.textContent=err.message;form.reset();}
+            finally{busy=false;refresh();}
+          };
+          box.prepend(form);
+        }
+        existing.forEach(el=>el.remove());
+      }catch(e){notice.textContent=e.message;}
+      finally{busy=false;}
+    }
+    const timer=setInterval(refresh,10000);
+    dlg.onclose=()=>{clearInterval(timer);dlg.remove();};
+    dlg.querySelector('header button').onclick=()=>dlg.close();
+    dlg.showModal();refresh();
+  };
+}
+
 async function renderDashboard() {
   const filters = ['search','status','sort'].map(id=>document.querySelector('.pz-board #'+id)?.value);
   if (refreshTimer) clearInterval(refreshTimer);
@@ -228,6 +291,7 @@ async function renderDashboard() {
       <main>
         <div class="pz-head">
           <div><h1>المتاجر المسجلة</h1>آخر تحديث &nbsp; ${boardDate(data.generatedAt)}</div>
+          <button id="approvals">${icon("devices")} طلبات الاسترجاع<span></span></button>
           <button id="refresh">${icon('refresh')} تحديث البيانات</button>
           <button id="licenses">${icon('key')} سيريالات الكمبيوتر</button>
         </div>
@@ -252,6 +316,7 @@ async function renderDashboard() {
     showStorage(document.getElementById("r2-usage"));
     bindShell(()=>renderDashboard());
     document.getElementById("licenses").onclick = openLicenseIssuer;
+    bindApprovals();
     document.getElementById("directoryBtn").onclick=openDirectory;
     const body=document.getElementById("stores-body");
     const draw=()=>{

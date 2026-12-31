@@ -777,3 +777,8 @@ dialog.licenseIssuer button{font-family:inherit;font-size:14px}
 #windows-recovery button:not(.primary){background:#f3efff;color:#5533bc}
 #windows-recovery button[data-disable]{color:#ab3146;background:#fff3f6}
 #windows-recovery [role=status]{font-size:13px;color:#484568}
+.pz-board #approvals{background:#eeeaff;color:#5736c5}
+.approvals .tickets form{display:grid;gap:6px;margin-top:12px;padding:16px;border:1px solid #e5def6;border-radius:14px;overflow-wrap:anywhere}
+.approvals .tickets form div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.approvals .tickets input{width:145px;letter-spacing:5px;text-align:center;font-size:17px;margin:0}
+.approvals .tickets small{color:#515875}
