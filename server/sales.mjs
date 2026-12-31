@@ -38,7 +38,13 @@ async function removeSaleGeneratedCustomerPaymentTx(client, saleId) {
   return rows;
 }
 
-export async function createSale(payload, client = null, { allowInactiveProducts = false } = {}) {
+function assertWalkInPaidInFull(isDefaultCustomer, customerId, total, paid) {
+  if ((isDefaultCustomer || !customerId) && paid < total) {
+    throw Object.assign(new Error('المبلغ المدفوع أقل من المجموع. اختر عميلًا لتسجيل الدين أو أكمل المبلغ.'), { statusCode: 400 });
+  }
+}
+
+export async function createSale(payload, client = null, { allowInactiveProducts = false, requireWalkInPaid = false } = {}) {
   if (!Array.isArray(payload.items) || payload.items.length === 0) {
     const error = new Error('الفاتورة لا تحتوي على عناصر.');
     error.statusCode = 400;
@@ -108,9 +114,7 @@ export async function createSale(payload, client = null, { allowInactiveProducts
     const total = money(subtotal - discount);
     const paid = money(payload.paid ?? total);
     if (paid < 0) throw Object.assign(new Error('المبلغ المدفوع غير صالح.'), { statusCode: 400 });
-    if (!isDefaultCustomer && paid < total && !customerId) {
-      throw Object.assign(new Error('اختر عميلًا حقيقيًا لتسجيل الدين.'), { statusCode: 400 });
-    }
+    if (requireWalkInPaid) assertWalkInPaidInFull(isDefaultCustomer, customerId, total, paid);
     const settlement = await calculateCustomerSettlementTx(client, { customerId, isDefaultCustomer, total, paid });
 
     const sale = await client.query(`
@@ -308,20 +312,32 @@ export async function updateSale(id,payload) {
     const customerId=selectedCustomer?.id||null;
     const isDefaultCustomer=!!selectedCustomer?.is_default;
 
+    // Lines already on the invoice keep the price and cost they were sold at.
+    const originals=new Map();
+    for(const item of oldItems){
+      if(item.item_type!=='product'||!item.product_id) continue;
+      const key=String(item.product_id);
+      if(!originals.has(key)) originals.set(key,{lines:[],next:0});
+      originals.get(key).lines.push(item);
+    }
+
     let subtotal=0; const normalized=[];
     for(const raw of payload.items){
       const quantity=Number(raw.quantity); const requestedPrice=money(raw.price??raw.unitPrice);
       if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(requestedPrice)||requestedPrice<0) throw Object.assign(new Error('عنصر فاتورة غير صالح.'),{statusCode:400});
       const direct=raw.itemType==='direct_amount'||raw.isDirectAmount===true;
       if(direct){const line=money(requestedPrice*quantity);subtotal+=line;normalized.push({productId:null,name:raw.name||'مبلغ مباشر',barcode:raw.barcode||null,unitPrice:requestedPrice,purchasePrice:0,quantity,lineTotal:line,itemType:'direct_amount'});continue;}
-      const pr=(await client.query(`SELECT id,barcode,name,sale_price,purchase_price,current_stock FROM products WHERE id=$1 AND active=true FOR UPDATE`,[raw.productId||raw.id])).rows[0];
+      const history=originals.get(String(raw.productId||raw.id));
+      const original=history?.lines[Math.min(history.next++,history.lines.length-1)];
+      const pr=(await client.query(`SELECT id,barcode,name,sale_price,purchase_price,current_stock FROM products WHERE id=$1 ${original?'':'AND active=true'} FOR UPDATE`,[raw.productId||raw.id])).rows[0];
       if(!pr) throw Object.assign(new Error(`المنتج غير موجود: ${raw.name||raw.id}`),{statusCode:404});
       if(Number(pr.current_stock)<quantity) throw Object.assign(new Error(`المخزون غير كافٍ للمنتج: ${pr.name}`),{statusCode:409});
-      const authoritativeUnitPrice=money(pr.sale_price); const line=money(authoritativeUnitPrice*quantity); subtotal+=line;
-      normalized.push({productId:pr.id,name:pr.name,barcode:pr.barcode,unitPrice:authoritativeUnitPrice,purchasePrice:Number(pr.purchase_price),quantity,lineTotal:line,itemType:'product'});
+      const authoritativeUnitPrice=money(original?original.unit_price:pr.sale_price); const line=money(authoritativeUnitPrice*quantity); subtotal+=line;
+      normalized.push({productId:pr.id,name:original?original.product_name:pr.name,barcode:original?original.barcode:pr.barcode,unitPrice:authoritativeUnitPrice,purchasePrice:Number(original?original.purchase_price:pr.purchase_price),quantity,lineTotal:line,itemType:'product'});
     }
     const discount=money(payload.discount); if(discount<0||discount>subtotal) throw Object.assign(new Error('الخصم غير صالح.'),{statusCode:400});
     const total=money(subtotal-discount); const paid=money(payload.paid??total); if(paid<0) throw Object.assign(new Error('المبلغ المدفوع غير صالح.'),{statusCode:400});
+    assertWalkInPaidInFull(isDefaultCustomer,customerId,total,paid);
 
     const paymentMethod=payload.paymentMethod||existing.payment_method;
 

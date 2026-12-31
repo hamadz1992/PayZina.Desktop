@@ -29,7 +29,7 @@ export function reconcileSale(requestId,userId){
 
 export async function submitSale(body){
   const {requestId,...payload}=body;
-  if(requestId===undefined)return createSale(payload);
+  if(requestId===undefined)return createSale(payload,null,{requireWalkInPaid:true});
   if(payload.cashierId!==undefined&&payload.cashierId!==payload.userId)fail("تغيّر البائع. راجع العملية السابقة.",403);
   const hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   return withTransaction(async client=>{
@@ -38,7 +38,7 @@ export async function submitSale(body){
       if(!prior.receipt||prior.payload_hash!==hash)fail('محاولة البيع مغلقة أو تغيّرت الفاتورة. تحقّق من السجل.');
       return {...prior.receipt,replayed:true};
     }
-    const sale=await createSale(payload,client);
+    const sale=await createSale(payload,client,{requireWalkInPaid:true});
     await client.query('UPDATE pos_sale_requests SET payload_hash=$2,receipt=$3 WHERE request_id=$1',
       [requestId,hash,JSON.stringify(sale)]);
     return sale;

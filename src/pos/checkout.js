@@ -18,7 +18,7 @@ function journal(owner, value){
   }).catch(()=>{throw new Error('تعذر الوصول إلى سجل البيع الآمن. لا تمسح بيانات البرنامج. تحقّق من الفواتير قبل إعادة المحاولة.')});
 }
 
-export function checkoutSession(api,save=journal){
+export function checkoutSession(api,save=journal,onSettled){
   let previous=null;
   return async function checkout(payload,cart){
     const {id:owner}=await api('/auth/me');
@@ -33,6 +33,7 @@ export function checkoutSession(api,save=journal){
         window.alert(result.saved
           ? 'تم حفظ الفاتورة السابقة رقم '+result.invoice+' بالفعل. راجع سجل المبيعات ولا تسجلها مرة أخرى.'
           : 'لم تُحفظ الفاتورة السابقة. أُغلقت المحاولة المعلّقة. راجع السلة قبل إتمام البيع.');
+        await onSettled?.(result.saved,{clearCart:previous===null});
         await save(owner,null);
         previous=null;
         if(payload)throw new Error('توقّف الإرسال لمراجعة العملية السابقة.');
@@ -56,6 +57,7 @@ export function checkoutSession(api,save=journal){
         throw e;
       }
       previous=null;
+      await onSettled?.(true,{clearCart:true});
       await save(owner,null);
       return receipt;
     });

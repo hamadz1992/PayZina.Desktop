@@ -53,7 +53,7 @@ console.log('[test:financial] Applying migrations to the isolated test database.
 let result = spawnSync(process.execPath, ['server/migrate.mjs'], { stdio: 'inherit', env });
 if (result.status !== 0) process.exit(result.status ?? 1);
 
-const tests = ['tests/financial.integration.test.mjs'];
+const tests = ['tests/financial.integration.test.mjs', 'tests/pos-money.integration.test.mjs'];
 try {
   const fs = await import('node:fs');
   if (fs.existsSync('tests/return-guard.test.mjs')) tests.push('tests/return-guard.test.mjs');
