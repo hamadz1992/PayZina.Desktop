@@ -12,11 +12,18 @@ async function api(path, options={}) {
     error.code = "MFA_SETUP_REQUIRED";
     throw error;
   }
-  if (response.status === 401 && !["/api/login", "/api/login/totp"].includes(path)) { renderLogin(); throw new Error("انتهت الجلسة، سجل الدخول مجدداً."); }
+  if (response.status === 401 && !["/api/login", "/api/login/totp"].includes(path)) { const message="انتهت الجلسة، سجل الدخول مجدداً."; renderLogin(message); throw new Error(message); }
   if (!response.ok) throw new Error(body.error || "تعذر تنفيذ الطلب.");
   return body;
 }
 function renderLogin(message="") {
+  clearInterval(refreshTimer);
+  refreshTimer=null;
+  // Directory and Windows approvals are mounted outside the main view.
+  for(const dialog of document.querySelectorAll('dialog[open]')){
+    dialog.close();
+    dialog.remove();
+  }
   app.innerHTML = `<main class="login-shell"><div class="login-layout">
     <section class="login-story" aria-label="عن منصة PayZina">
       <div class="story-brand"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>ADMINISTRATION</small></span></div>
@@ -139,9 +146,7 @@ async function showStorage(panel){
   panel.textContent='جارٍ قراءة مساحة R2…';
   delete panel.dataset.level;
   try{
-    const response=await fetch('/api/r2-usage',{cache:'no-store'});
-    if(!response.ok)throw Error();
-    const data=await response.json();
+    const data=await api('/api/r2-usage');
     if(data.connected===false){
       panel.textContent='النسخ السحابية · لم تُربط حاوية R2 بعد';
       return;
@@ -512,8 +517,8 @@ function openDirectory(){
   $('#lookup').onsubmit=e=>{
     e.preventDefault();
     run(async()=>{
-      query=$('[type=search]').value.trim();
-      pending=$('[type=checkbox]').checked;
+      query=$('#lookup [type=search]').value.trim();
+      pending=$('#lookup [type=checkbox]').checked;
       await list(0);
     });
   };

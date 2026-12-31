@@ -124,3 +124,23 @@ test('rollout requires MFA, targets a stable cohort, counts unique failures and 
  await post(other,'failed');assert.equal((await data.json()).paused,true);
  assert.equal((await post(device.replace('ABCD','BBBB'))).allowed,false);
 });
+
+test('expired sessions return to login before loading any private storage',async t=>{
+  let status=200;
+  t.mock.method(globalThis,'fetch',async()=>Response.json({authenticated:false},{status}));
+  for(status of [200,401]){
+    for(const route of ['rollout','care-report?device='+device,'r2-usage']){
+      const response=await worker.fetch(new Request('https://test.invalid/api/'+route),{});
+      assert.equal(response.status,401);
+    }
+  }
+});
+
+test('retired clients never forward obsolete reports upstream',async t=>{
+  const upstream=t.mock.method(globalThis,'fetch',async()=>Response.json({}));
+  for(const [path,method] of [['operations','GET'],['operations','POST'],['device-health','PUT']]){
+    const response=await worker.fetch(new Request('https://test.invalid/api/'+path,{method}),{});
+    assert.equal(response.status,410);
+  }
+  assert.equal(upstream.mock.callCount(),0);
+});

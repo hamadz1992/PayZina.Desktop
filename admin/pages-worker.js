@@ -33,9 +33,10 @@ export default {
       if(request.method!=='GET' && !(rollout && request.method==='POST'))return json({},405);
       try{
         const auth=await fetch(base+'/api/me',{headers,redirect:'error'});
-        if(!auth.ok)return json({},403);
+        if(!auth.ok)return json({},auth.status===401?401:403);
         const session=await auth.json();
-        if(!session.authenticated || !session.mfaEnabled || session.setupRequired)return json({},403);
+        if(!session.authenticated)return json({},401);
+        if(!session.mfaEnabled || session.setupRequired)return json({},403);
         if(rollout)return await rolloutAdmin(request,env.BACKUPS);
         if(care){
           const device=url.searchParams.get('device');
