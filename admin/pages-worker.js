@@ -14,6 +14,10 @@ export default {
     if (origin && origin !== url.origin) return new Response(null,{status:403});
     const headers = new Headers(request.headers);
     headers.set('x-pz-host',url.host);
+    if(url.pathname==='/api/care-report'){
+      if(request.method!=='PUT'||request.headers.has('origin'))return json({},403);
+      try{return await saveCare(request,env.BACKUPS)}catch{return json({},502)}
+    }
     const health=url.pathname==='/api/device-health';
     if(health && request.method==='PUT'){
       if(request.headers.has('origin'))return json({},403);
@@ -172,13 +176,14 @@ async function operations(request,url,bucket){
       const page=await bucket.list({cursor,include:['customMetadata']});
       for(const obj of page.objects){
         const [prefix,part]=obj.key.split('/');
-        if(!['health','ops','v1'].includes(prefix))continue;
+        if(!['health','ops','v1','care'].includes(prefix))continue;
         const id=part?.replace(/\.json$/,'');
         if(!devicePattern.test(id))continue;
         const row=devices[id]??={};
         if(prefix==='v1'){
           if(obj.key.endsWith('.pzb'))row.cloud=Math.max(row.cloud||0,+obj.uploaded);
         }else{
+          if(prefix==='care')row.careAt=+obj.uploaded;
           if(prefix==='health')row.at=+obj.uploaded;
           if(obj.customMetadata?.brief)row[prefix]=JSON.parse(obj.customMetadata.brief);
         }
@@ -229,4 +234,23 @@ async function operations(request,url,bucket){
   const saved=await bucket.put(key,JSON.stringify(data),{customMetadata:{brief:JSON.stringify(brief)},
     onlyIf:previous?{etagMatches:revision}:new Headers({'If-None-Match':'*'})});
   return saved?json({data,revision:saved.etag,brief}):retry();
+}
+
+// One current report per licensed machine. Only operations (MFA) exposes the summary.
+async function saveCare(request,bucket){
+  const device=await licensedDevice(request,'desktop');
+  if(!device)return json({},403);
+  if(!bucket)return json({},503);
+  const length=Number(request.headers.get('content-length'));
+  if(!Number.isInteger(length)||length<1||length>128)return json({},413);
+  const data=await request.json().catch(()=>null);
+  if(!Array.isArray(data?.checks)||Object.keys(data).length!==1||
+    data.checks.length!==4||!data.checks.every(n=>Number.isInteger(n)&&n>=0&&n<=3))return json({},400);
+  const key='care/'+device+'.json';
+  const last=await bucket.head(key);
+  if(last && Date.now()-last.uploaded.getTime()<60000)return json({},429);
+  const brief=JSON.stringify({checks:data.checks});
+  const saved=await bucket.put(key,brief,{customMetadata:{brief},
+    onlyIf:last?{etagMatches:last.etag}:{etagDoesNotMatch:'*'}});
+  return json({ok:!!saved},saved?200:409);
 }

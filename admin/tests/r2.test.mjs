@@ -115,3 +115,26 @@ test('device metrics require a desktop certificate and admin MFA for reading',as
   mfaEnabled=true;
   assert.deepEqual((await (await worker.fetch(new Request(url),env)).json()).report,report);
 });
+
+test('Care accepts four states only, scoped to the licensed computer',async()=>{
+  let record;
+  const env={BACKUPS:{head:async()=>record,put:async(key,value,opts)=>{
+    assert.equal(key,'care/'+device+'.json');
+    record={uploaded:new Date(),brief:opts.customMetadata.brief};
+    return record;
+  }}};
+  const sendCare=async(data,product='desktop',target=device)=>{
+    const body=JSON.stringify(data);
+    const cert=sign(null,Buffer.from('PayZina.Desktop/license/v1:'+product+':'+device),privateKey);
+    const headers={'content-length':String(body.length),'x-pz-device':target,authorization:'Bearer PZ1.'+cert.toString('base64url')};
+    return (await worker.fetch(new Request('https://test.invalid/api/care-report',{method:'PUT',headers,body}),env)).status;
+  };
+  const report={checks:[0,1,2,3]};
+  assert.equal(await sendCare(report,'phone'),403);
+  assert.equal(await sendCare(report,'desktop',device.replace('ABCD','ABCE')),403);
+  assert.equal(await sendCare({...report,password:'test'}),400);
+  assert.equal(await sendCare({checks:[0,1,2,4]}),400);
+  assert.equal(await sendCare(report),200);
+  assert.deepEqual(JSON.parse(record.brief),report);
+  assert.equal(await sendCare(report),429);
+});

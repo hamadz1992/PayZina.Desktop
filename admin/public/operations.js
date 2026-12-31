@@ -60,7 +60,10 @@ window.openOperations=()=>{
     $('tbody').innerHTML=list.map(({d,state,score,issues},i)=>{
       const r=info.devices[d.device_code]||{},backup=r.health?.backup;
       return `<tr><td><b>${esc(name(d))}</b><small>${esc(d.computer_name)} · ${esc(d.app_version)}</small><small dir="ltr">${esc(d.device_code)}</small></td>
-        <td><b class="${state}">${states[state]}</b><small>${r.at?dt(r.at):'—'}</small></td>
+        <td><b class="${state}">${states[state]}</b><small>${r.at?dt(r.at):'—'}</small>
+          ${r.care?.checks?'<details><summary>PayZina Care · '+dt(r.careAt)+'</summary>'+
+            ['الاتصال','الجداول','الترحيلات','سلامة القاعدة'].map((label,j)=>
+              '<small>'+label+' · '+['سليم','تنبيه','غير متاح','عطل'][r.care.checks[j]]+'</small>').join('')+'</details>':''}</td>
         <td><strong dir="ltr">${score===null?'—':score+'/100'}</strong></td>
         <td>محلي · ${backup?.ageHours!=null?backup.ageHours+' س عند التقرير':'—'}<small>سحابي · ${r.cloud?dt(r.cloud):'—'}</small></td>
         <td>${issues.map(x=>'<small class="issue">'+esc(x.label)+(x.points&&score!==null?' (−'+x.points+')':'')+'</small>').join('')||'—'}</td>
