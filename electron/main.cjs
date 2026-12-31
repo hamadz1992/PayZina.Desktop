@@ -549,6 +549,7 @@ async function startApiServer() {
     // Migrations must run even when an API process is already listening on the
     // local port; otherwise a healthy-but-stale API bypasses the schema upgrade.
     if (await checkLocalApi()) {
+      if (isDev) throw new Error('أغلق برنامج PayZina أو خادم التطوير الذي يستخدم المنفذ 8787 ثم أعد المحاولة.');
       writeApiLog('Existing local API is healthy; database forward migrations completed before reusing it.');
       return;
     }
@@ -1180,6 +1181,7 @@ function startLicensedServices(){
   configureWindowsStartup();
   desktopActive = true;
   void flushDesktopErrorQueue();
+  if (isDev) return startApiServer();
   setImmediate(() => startApiServer().catch(logApiStartupError));
 }
 
@@ -1199,7 +1201,23 @@ ipcMain.handle('license:activate', async (event,product,serial) => {
 
 app.whenReady().then(async () => {
   installProductionCSP();
-  if(licensing.status().active.desktop) startLicensedServices();
+  try {
+    if (licensing.status().active.desktop) {
+      await startLicensedServices();
+      if (isDev) {
+        const deadline = Date.now() + 30000;
+        while (!(await checkLocalApi())) {
+          if (Date.now() >= deadline) throw new Error('تعذر تشغيل الخادم المحلي. راجع سجل api-startup.log.');
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
+      }
+    }
+  } catch (error) {
+    logApiStartupError(error);
+    dialog.showErrorBox('تعذر تشغيل PayZina', error.message);
+    app.quit();
+    return;
+  }
   createWindow();
 });
 

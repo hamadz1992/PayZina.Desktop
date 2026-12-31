@@ -155,18 +155,9 @@ async function ensureElectron() {
 
 async function main() {
   try {
+    // Electron owns the API so it can supply the protected signing key and recovery IPC.
     /*
-     * 1. Start API
-     */
-    log("Starting API...");
-
-    spawnProcess(
-      process.execPath,
-      [path.join(projectRoot, "server", "index.mjs")]
-    );
-
-    /*
-     * 2. Start Vite
+     * 1. Start Vite
      *
      * IMPORTANT:
      * On Windows use npm.cmd, not npm.
@@ -198,7 +189,7 @@ viteProcess.on("error", err => {
   }
 });
     /*
-     * 3. Wait for Vite
+     * 2. Wait for Vite
      */
     log("Waiting for Vite...");
 
@@ -206,27 +197,6 @@ viteProcess.on("error", err => {
 
     log("Vite is ready.");
 
-    /*
-     * 4. Wait for API
-     */
-    log("Waiting for API...");
-
-    try {
-      await waitForUrl("http://127.0.0.1:8787/", 15000);
-      log("API is ready.");
-
-    } catch {
-      /*
-       * Some API servers don't expose "/" as a normal route.
-       * Do not prevent Electron from opening if the API process
-       * is already running.
-       */
-      log("API root check unavailable; continuing.");
-    }
-
-    /*
-     * 5. Start Electron
-     */
     const electronExe = await ensureElectron();
 
     log(`Starting Electron: ${electronExe}`);
