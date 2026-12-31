@@ -1,26 +1,34 @@
 !define CARE_SETUP_PATH "${__FILEDIR__}\PayZinaCare-Setup-1.0.8.exe"
-!macro customFinishPage
-  Function StartApp
-    ${if} ${isUpdated}
-      StrCpy $1 "--updated"
-    ${else}
-      StrCpy $1 ""
-    ${endif}
-    ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
+!include "nsDialogs.nsh"
+
+!macro customPageAfterChangeDir
+  Var CareSelected
+  Var CareCheckbox
+  Page custom CarePageShow CarePageLeave
+  Function CarePageShow
+    !insertmacro MUI_HEADER_TEXT "مكونات إضافية" "اختر ما تريد تثبيته مع PayZina"
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+      Abort
+    ${EndIf}
+    ${NSD_CreateCheckbox} 0 12u 100% 18u "تثبيت برنامج الصيانة PayZina Care"
+    Pop $CareCheckbox
+    ${If} $CareSelected == "1"
+      ${NSD_Check} $CareCheckbox
+    ${Else}
+      ${NSD_Uncheck} $CareCheckbox
+    ${EndIf}
+    ${NSD_CreateLabel} 0 38u 100% 40u "أداة اختيارية لفحص قاعدة البيانات وإنشاء نسخ الطوارئ وإصلاح التحديثات. يمكن تثبيتها دون اتصال بالإنترنت."
+    Pop $0
+    nsDialogs::Show
   FunctionEnd
-  Function StartCareSetup
-    ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\resources\PayZinaCare-Setup-1.0.8.exe" "open" "/S"
+  Function CarePageLeave
+    ${NSD_GetState} $CareCheckbox $CareSelected
   FunctionEnd
-  !define MUI_FINISHPAGE_RUN
-  !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
-  !define MUI_FINISHPAGE_SHOWREADME
-  !define MUI_FINISHPAGE_SHOWREADME_TEXT "تثبيت برنامج الصيانة PayZina Care"
-  !define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
-  !define MUI_FINISHPAGE_SHOWREADME_FUNCTION "StartCareSetup"
-  !insertmacro MUI_PAGE_FINISH
 !macroend
+
 !macro customInstall
-  File "/oname=$INSTDIR\resources\PayZinaCare-Setup-1.0.8.exe" "${CARE_SETUP_PATH}"
   ${ifNot} ${isUpdated}
 
     SetDetailsView show
@@ -74,4 +82,10 @@
     Abort
   ${endIf}
   DetailPrint "PayZina store_settings ownership is ready."
- !macroend
+
+  ; Only launch Care after the main database setup has succeeded.
+  ${If} $CareSelected == "1"
+    File "/oname=$INSTDIR\resources\PayZinaCare-Setup-1.0.8.exe" "${CARE_SETUP_PATH}"
+    ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\resources\PayZinaCare-Setup-1.0.8.exe" "open" "/S"
+  ${EndIf}
+!macroend
