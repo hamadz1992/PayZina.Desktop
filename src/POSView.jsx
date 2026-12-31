@@ -20,13 +20,38 @@ import errorSound from "./sounds/error.wav";
 import warningSound from "./sounds/warning.wav";
 import InvoiceReceiptPreview from "./pos/components/InvoiceReceiptPreview.jsx";
 import DebtTicker from "./pos/components/DebtTicker.jsx";
-import { subscribeDataChanged, affectsDomains, DATA_DOMAINS } from "./data-events.js";
+import { subscribeDataChanged, affectsDomains, DATA_DOMAINS, emitDataChanged } from "./data-events.js";
+import { loadCartDraft, saveCartDraft } from "./pos/cart-draft.js";
+import { toPosProduct, invoiceToCart } from "./pos/pos-products.js";
 
 const favoriteCategoryName = product => product.category?.trim() || "بدون تصنيف";
 
 export default function POSView({dayMode,toggleTheme}) {
   const remote = apiEnabled();
-  const checkout=useMemo(()=>checkoutSession(api),[]);
+  const editWindow=useMemo(()=>new URLSearchParams(window.location.search).has("edit"),[]);
+  const draftOwner=useRef(null);
+  const draftState=useRef(null);
+  const pendingCart=useRef(null);
+  const persistDraft=patch=>{
+    if(!draftOwner.current||!draftState.current)return Promise.resolve();
+    draftState.current={...draftState.current,...patch,pendingCart:pendingCart.current};
+    return saveCartDraft(draftOwner.current,draftState.current)
+      .catch(err=>console.warn('cart draft save failed',err));
+  };
+  // Runs before the checkout journal is closed, so a crash cannot bring back a sold cart.
+  const settleSale=async(saved,{clearCart})=>{
+    const index=pendingCart.current;
+    pendingCart.current=null;
+    if(!saved||!clearCart||index===null||!draftState.current)return persistDraft({});
+    const next={
+      carts:draftState.current.carts.map((c,i)=>i===index?[]:c),
+      cartMeta:draftState.current.cartMeta.map((m,i)=>i===index?createCartMeta():m)
+    };
+    setCarts(next.carts);setCartMeta(next.cartMeta);
+    return persistDraft(next);
+  };
+  const settleRef=useRef(settleSale);
+  const checkout=useMemo(()=>checkoutSession(api,undefined,(...args)=>settleRef.current(...args)),[]);
   const checkoutBusy=useRef(false);
   const [layoutEditMode, setLayoutEditMode] = useState(false);
   const [layoutRevision, setLayoutRevision] = useState(0);
@@ -186,16 +211,21 @@ const returnAttempt = useRef({ key: "", id: "" });
     if (!remote) { notify('قاعدة البيانات PostgreSQL/API غير متصلة. البيانات التشغيلية لا تُحفظ محليًا.', "error"); return; }
     let cancelled = false;
     let catalogRequestInFlight = false;
+    let loadedVersion = null;
     const loadCatalog = async () => {
       // لا نسمح بتداخل طلبات المزامنة الدورية حتى لا تستبدل استجابة أقدم بيانات أحدث.
       if (cancelled || catalogRequestInFlight) return;
       catalogRequestInFlight = true;
       try {
+        // نطلب بصمة صغيرة أولًا، ولا نعيد تحميل القوائم إلا إذا تغير شيء.
+        const version = await api('/pos/catalog-version').then(r => r?.version || null, () => null);
+        if (cancelled || (version && version === loadedVersion)) return;
         const [ps, cs, favs] = await Promise.all([api('/products'), api('/customers'), api('/favorites')]);
         if (cancelled) return;
-        setProducts(ps.map(p => ({ id:p.id, name:p.name, barcode:p.barcode||"", barcodes:Array.isArray(p.barcodes)?p.barcodes.map(String):[String(p.barcode||"")], category:p.category||"", unit:p.unit||"", purchase:Number(p.purchase_price||0), price:Number(p.sale_price||0), stock:Number(p.current_stock||0), min:Number(p.minimum_stock||0) })));
+        setProducts(ps.map(toPosProduct));
         setCustomers(cs);
         setFavorites(favs.map(p => String(p.id)));
+        loadedVersion = version;
       } catch (err) {
         if (!cancelled) notify(err?.message || 'تعذر تحميل بيانات نقطة البيع', "error");
       } finally {
@@ -832,7 +862,7 @@ setQuery("");
 
     const alreadyInCart = cart.find(i => i.id === p.id);
 
-    if (alreadyInCart && alreadyInCart.quantity >= Number(p.stock)) {
+    if (alreadyInCart && alreadyInCart.quantity >= Number(alreadyInCart.max)) {
       notify("لا توجد كمية إضافية متوفرة من هذا المنتج", "error");
 setQuery("");
       focusBarcode();
@@ -926,8 +956,9 @@ setQuery("");
     }
   };
 
-  useEffect(() => {
-    const onKey = e => {
+  // المستمع يُسجَّل مرة واحدة ويستدعي دائمًا أحدث معالج، حتى لا يبيع F3 بقيم قديمة.
+  const keyHandler = useRef(null);
+  keyHandler.current = e => {
       if (barcodeModalOpen) return;
 
       const isInput = ["INPUT", "TEXTAREA", "SELECT"].includes(e.target?.tagName);
@@ -990,8 +1021,8 @@ if (e.key === "F4") {
 
   return;
 }
-      // لا نتدخل في بقية حقول الإدخال.
-        if (isInput) return;
+      // لا نتدخل في بقية حقول الإدخال. حقل الباركود يبقى مركّزًا دائمًا فتعمل الاختصارات منه.
+        if (isInput && !isBarcodeInput) return;
 
       if (e.key === "Escape") {
         if (amountModalOpen) {
@@ -1066,7 +1097,8 @@ if (e.key === "F8") {
       }
 
       if (e.key === "Delete") {
-        if (selectedIndex < 0 || !cart.length || isInput) return;
+        // أثناء الكتابة يبقى Delete لتعديل النص.
+        if (selectedIndex < 0 || !cart.length || (isBarcodeInput && query)) return;
         e.preventDefault();
         remove(cart[selectedIndex].id);
         setSelectedIndex(i => Math.max(-1, Math.min(i, cart.length - 2)));
@@ -1081,37 +1113,92 @@ if (e.key === "F8") {
       }
     };
 
+
+  useEffect(() => {
+    const onKey = e => keyHandler.current(e);
     // capture=true حتى لا يمنع onKeyDown الموجود في شريط البحث الاختصار.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [
-    cart,
-    carts.length,
-    activeCart,
-    selectedIndex,
-    barcodeModalOpen,
-    lastSale,
-    amountModalOpen,
-    quantityModalOpen
-  ]);
+  }, []);
+
+  settleRef.current=settleSale;
+
+  // استرجاع السلات المحفوظة ثم التحقق من أي بيع لم يصل تأكيده.
+  const [draftReady,setDraftReady]=useState(false);
+  useEffect(()=>{
+    if(!remote)return;
+    let cancelled=false;
+    (async()=>{
+      if(!editWindow){
+        try{
+          const {id}=await api('/auth/me');
+          const draft=await loadCartDraft(id);
+          if(cancelled)return;
+          draftOwner.current=id;
+          if(draft?.carts?.length===5&&draft.cartMeta?.length===5){
+            pendingCart.current=draft.pendingCart??null;
+            draftState.current=draft;
+            setCarts(current=>current.every(c=>!c.length)?draft.carts:current);
+            setCartMeta(draft.cartMeta);
+            setActiveCart(draft.activeCart||0);
+          }
+        }catch(err){console.warn('cart draft load failed',err);}
+      }
+      try{await checkout();}
+      catch(err){notify(err.message,'error');}
+      if(!cancelled)setDraftReady(true);
+    })();
+    return()=>{cancelled=true;};
+  },[checkout,remote,editWindow]);
 
   useEffect(()=>{
-    if(remote)checkout().catch(err=>notify(err.message,'error'));
-  },[checkout,remote]);
+    if(!draftReady||!draftOwner.current)return;
+    draftState.current={carts,cartMeta,activeCart};
+    persistDraft({});
+  },[carts,cartMeta,activeCart,draftReady]);
+
+  // أسعار السلات المعلقة تتبع السعر الحالي، لأن الخادم يبيع به. فواتير التعديل تبقى بسعرها.
+  useEffect(()=>{
+    const byId=new Map(products.map(p=>[p.id,p]));
+    setCarts(current=>{
+      let changed=false;
+      const next=current.map((items,index)=>cartMeta[index]?.editingInvoice?items:items.map(item=>{
+        const p=byId.get(item.id);
+        if(!p||(item.price===p.price&&item.max===p.stock&&item.name===p.name))return item;
+        changed=true;
+        return {...item,price:p.price,max:p.stock,name:p.name};
+      }));
+      return changed?next:current;
+    });
+  },[products,draftReady]);
 
   const complete = async (customerOverride = customer, customerIdOverride = customerId) => {
     if (completingSale || checkoutBusy.current) return;
     if (!cart.length) { notify("السلة فارغة — أضف منتجًا أولًا", "error"); focusBarcode(); return; }
     if (!remote) { notify("الاتصال بـ PostgreSQL/API مطلوب لإتمام البيع.", "error"); return; }
+    const isWalkIn = !customerIdOverride || customerOverride === 'زبون'
+      || Boolean(customers.find(c => String(c.id) === String(customerIdOverride))?.is_default);
+    if (isWalkIn && paid < netTotal) {
+      notify("المبلغ المدفوع أقل من المجموع. اختر عميلًا لتسجيل الدين أو أكمل المبلغ.", "error");
+      playPOSSound("error");
+      return;
+    }
     try {
       checkoutBusy.current=true;
       setCompletingSale(true);
       notify('جاري إتمام البيع...', "info");
-      const selectedCustomer = customers.find(c => String(c.id) === String(customerIdOverride)) || null;
-      const payload={customerId:selectedCustomer?.id || null,customerName:selectedCustomer?.name || 'زبون',items:cart.map(i=>({id:i.id,productId:i.isDirectAmount?null:i.id,name:i.name,price:Number(i.price||0),quantity:Number(i.quantity||1),itemType:i.isDirectAmount?'direct_amount':'product',isDirectAmount:!!i.isDirectAmount})),paymentMethod:'cash',discount,paid};
+      // لا نعتمد على قائمة العملاء: العميل المضاف للتو قد لا يكون فيها بعد.
+      const payload={customerId:customerIdOverride || null,customerName:customerOverride || 'زبون',items:cart.map(i=>({id:i.id,productId:i.isDirectAmount?null:i.id,name:i.name,price:Number(i.price||0),quantity:Number(i.quantity||1),itemType:i.isDirectAmount?'direct_amount':'product',isDirectAmount:!!i.isDirectAmount})),paymentMethod:'cash',discount,paid};
       const saved=editingInvoice
         ? await api(`/sales/${editingInvoice.id}`,{method:'PATCH',body:JSON.stringify(payload)})
-        : await checkout(payload,activeCart);
+        : await (async()=>{
+            if(pendingCart.current===null){
+              pendingCart.current=activeCart;
+              await persistDraft({carts,cartMeta,activeCart});
+            }
+            try{return await checkout(payload,activeCart);}
+            catch(e){if([400,422].includes(e.status)){pendingCart.current=null;persistDraft({});}throw e;}
+          })();
       const sale={id:saved.id,invoice:saved.invoice_number,createdAt:saved.created_at??new Date().toISOString(),customer:saved.customer_name??customerOverride??'زبون',customerId:saved.customer_id??customerIdOverride??null,customerIsDefault:Boolean(saved.customer_is_default ?? ((saved.customer_name??customerOverride??'زبون')==='زبون'||(saved.customer_name??customerOverride??'زبون')==='زبون نقدي')),customerPreviousDebt:Number(saved.customer_previous_debt??0),customerInvoiceDebt:Number(saved.customer_invoice_debt??Math.max(0,Number(saved.total??total)-Number(saved.paid??0))),customerDebtPaidFromOverpayment:Number(saved.customer_debt_paid_from_overpayment??0),customerTotalDebt:Number(saved.customer_total_debt??0),paymentMethod:saved.payment_method??'cash',subtotal:Number(saved.subtotal??total),discount:Number(saved.discount??0),total:Number(saved.total??total),paid:Number(saved.paid??0),change:Number(saved.change_amount??0),items:(saved.items||cart.map(i=>({id:i.id,name:i.name,barcode:i.barcode,price:i.price,quantity:i.quantity,isDirectAmount:!!i.isDirectAmount}))).map(i=>({id:i.product_id||i.id,name:i.name,barcode:i.barcode,price:Number(i.price??i.unit_price??0),quantity:Number(i.quantity??1),isDirectAmount:i.item_type==='direct_amount'||i.isDirectAmount})),status:'مكتملة'};
       // إظهار الفاتورة فورًا بمجرد نجاح تسجيل البيع، دون انتظار أي طلبات خلفية
       // (تحديث قائمة المنتجات، الإشعارات...) حتى لا يؤدي بطء أو تعطل أحدها
@@ -1132,7 +1219,7 @@ playPOSSound("success");setPrintError('');setLastSale(sale);setEditingInvoice(nu
       } catch (e) { console.error('autoPrint settings fetch failed', e); }
       try {
         const ps=await api('/products');
-        setProducts(ps.map(p=>({id:p.id,name:p.name,barcode:p.barcode||'',category:p.category||'',unit:p.unit||'',purchase:Number(p.purchase_price||0),price:Number(p.sale_price||0),stock:Number(p.current_stock||0),min:Number(p.minimum_stock||0)})));
+        setProducts(ps.map(toPosProduct));
         await loadCustomerDebts();
         emitDataChanged([DATA_DOMAINS.SALES,DATA_DOMAINS.CASH,DATA_DOMAINS.INVENTORY,DATA_DOMAINS.CUSTOMERS,DATA_DOMAINS.REPORTS], {source:'sale-completed'});
         const inventoryEventAt=Date.now();
@@ -1249,13 +1336,11 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
   };
    const editTodayInvoice = sale => {
     if (!remote) { notify('الاتصال بـ PostgreSQL/API مطلوب لتعديل الفاتورة.', "error"); return; }
-    const byId = new Map(products.map(p => [String(p.id), p]));
-    const invoiceCart = (sale.items || []).map(item => {
-      if (item.item_type === 'direct_amount') return { id:`direct-${item.id}`, name:'سلعة', price:Number(item.price||item.unit_price||0), quantity:Number(item.quantity||1), isDirectAmount:true };
-      const p = byId.get(String(item.product_id));
-      if (!p) return null;
-      return { id:p.id, name:p.name, barcode:p.barcode, price:p.price, quantity:Number(item.quantity||1), max:Number(p.stock||0)+Number(item.quantity||0) };
-    }).filter(Boolean);
+    if ((sale.items || []).some(item => item.item_type !== 'direct_amount' && !item.product_id)) {
+      notify('لا يمكن تعديل هذه الفاتورة لأن إحدى سلعها محذوفة نهائيًا. ألغها وسجّل فاتورة جديدة.', "error");
+      return;
+    }
+    const invoiceCart = invoiceToCart(sale.items, products);
     setCart(invoiceCart);
     setCustomer(sale.customer_name || sale.customer || 'زبون');setCustomerId(sale.customer_id || null);
     setDiscountValue(Number(sale.discount||0));
@@ -1271,7 +1356,7 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
 
   useEffect(() => {
     const editId = new URLSearchParams(window.location.search).get("edit");
-    if (!remote || !editId) return;
+    if (!remote || !editId || !draftReady || !products.length) return;
     let cancelled = false;
     (async () => {
       try {
@@ -1284,7 +1369,7 @@ const getTodayInvoices = () => todayInvoices.filter(sale => {
       }
     })();
     return () => { cancelled = true; };
-  }, [remote]);
+  }, [remote, draftReady, products.length > 0]);
 
   const printTodayInvoice = async sale => {
     const printId = sale?.id ?? sale?.invoice_number ?? sale?.invoice ?? `sale-${Date.now()}`;
@@ -1383,12 +1468,7 @@ if (cart.length && cleanName !== 'زبون') {
 
       // أعد تحميل المنتجات من PostgreSQL حتى يعكس POS المخزون الذي عاد بعد الإلغاء.
       const ps = await api('/products');
-      setProducts(ps.map(p => ({
-        id: p.id, name: p.name, barcode: p.barcode || '',
-        category: p.category || '', unit: p.unit || '',
-        purchase: Number(p.purchase_price || 0), price: Number(p.sale_price || 0),
-        stock: Number(p.current_stock || 0), min: Number(p.minimum_stock || 0)
-      })));
+      setProducts(ps.map(toPosProduct));
 
       // جدد بيانات العميل في الخلفية فقط؛ لا تنتظر فواتير اليوم حتى لا تحبس الإدخال.
       loadCustomerDebts().catch(() => {});
@@ -1752,6 +1832,10 @@ const confirmClearCart = () => {
 
       </aside>
     </main>
+    <footer className="posShortcuts" aria-label="اختصارات لوحة المفاتيح">
+      {[["F2","مسح السلة"],["F3","إتمام البيع"],["F4","طباعة آخر فاتورة"],["F6","العملاء"],["F7","فواتير اليوم"],["F8","الباركود"],["+","سلعة بالمبلغ"],["*","الكمية"],["← →","تبديل السلة"],["↑ ↓","تحديد سلعة"],["Del","حذف السلعة"]].map(([key,label])=>
+        <span key={key}><kbd>{key}</kbd>{label}</span>)}
+    </footer>
     {/* شريط ديون العملاء المتحرك */}
         <DebtTicker customers={customerDebts} onSelect={c => { setDebtPaymentCustomer(c); setDebtPaymentValue(""); setDebtModalOpen(true); }} />
           {pendingCancelInvoice && (

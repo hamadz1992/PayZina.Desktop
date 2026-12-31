@@ -1984,3 +1984,10 @@ z-index:1000001 !important;
   width: min(300px, 82vw) !important;
   max-width: 300px !important;
 }
+
+/* شريط اختصارات لوحة المفاتيح فوق شريط الديون */
+.posShortcuts{position:fixed;left:0;right:0;bottom:49px;z-index:4;display:flex;justify-content:center;gap:12px;height:19px;overflow:hidden;font-size:11px;line-height:19px;pointer-events:none}
+.posShortcuts span{white-space:nowrap}
+.posShortcuts kbd{display:inline-block;margin-inline-end:4px;padding:0 5px;border:1px solid currentColor;border-radius:4px;font:600 10px/14px monospace;direction:ltr;unicode-bidi:isolate}
+@media (min-width:901px) and (min-height:601px){.posView{padding-bottom:27px!important}}
+@media (max-width:900px),(max-height:600px){.posShortcuts{display:none}}
