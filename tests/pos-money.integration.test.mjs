@@ -5,7 +5,7 @@ if (!process.env.TEST_DATABASE_URL) throw new Error('TEST_DATABASE_URL is requir
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 
 const { query, pool } = await import('../server/db.mjs');
-const { createSale, updateSale } = await import('../server/sales.mjs');
+const { createSale, updateSale, listSales } = await import('../server/sales.mjs');
 const { submitSale } = await import('../server/pos-requests.mjs');
 const { catalogVersion } = await import('../server/catalog-version.mjs');
 test.after(() => pool.end());
@@ -18,6 +18,8 @@ test('editing an invoice keeps the sold price and cost, even for a deactivated p
   const a = await product(100);
   const b = await product(40);
   const sale = await createSale({ items: [{ productId: a, quantity: 2 }, { productId: b, quantity: 1 }] });
+  const found = await listSales({search:sale.id,limit:1});
+  assert.deepEqual(found.map(row=>row.id),[sale.id]);
   await query('UPDATE products SET sale_price=150, purchase_price=90 WHERE id=$1', [a]);
   await query('UPDATE products SET active=false WHERE id=$1', [b]);
   const edited = await updateSale(sale.id, { items: [{ productId: a, quantity: 3 }, { productId: b, quantity: 1 }] });

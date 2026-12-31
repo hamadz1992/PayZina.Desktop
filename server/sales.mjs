@@ -223,7 +223,10 @@ export async function listSales({ limit = 100, from = null, to = null, search = 
   if (updatedSince) { params.push(updatedSince); where.push(`s.updated_at > $${params.length}`); }
   if (updatedTo) { params.push(updatedTo); where.push(`s.updated_at <= $${params.length}`); }
   const q = String(search || '').trim();
-  if (q) {
+  if (/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(q)) {
+    params.push(q);
+    where.push(`s.id = $${params.length}::uuid`);
+  } else if (q) {
     params.push(`%${q}%`);
     const n = params.length;
     where.push(`(s.invoice_number ILIKE $${n} OR COALESCE(c.name,'') ILIKE $${n} OR EXISTS (SELECT 1 FROM sale_items si2 WHERE si2.sale_id=s.id AND COALESCE(si2.barcode,'') ILIKE $${n}))`);

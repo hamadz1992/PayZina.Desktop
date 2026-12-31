@@ -160,7 +160,7 @@ export default function ZakatView(){
     }[c]));
     const rows = exportRows.slice(1).map(([label, value]) =>
       `<tr><th>${escapeHtml(label)}</th><td>${typeof value === 'number'
-        ? dzd(value)
+        ? money(value)
         : escapeHtml(value)}</td></tr>`
     ).join('');
     const html = `<!doctype html>
