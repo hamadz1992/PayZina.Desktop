@@ -4,7 +4,7 @@ set "DESKTOP=%~dp0.."
 set "CARE=%~dp0..\..\PayZina.Care"
 if defined PAYZINA_CARE_SOURCE set "CARE=%PAYZINA_CARE_SOURCE%"
 if not exist "%CARE%\Advanced.cs" (
-  echo Set PAYZINA_CARE_SOURCE to your updated PayZina.Care source folder.
+  echo Run npm run dist:win:care from PayZina.Desktop.
   exit /b 1
 )
 set "NSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"

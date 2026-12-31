@@ -12,7 +12,7 @@
         "preview": "vite preview",
         "predist:win": "node scripts/prepare-windows-node.mjs",
         "dist:win": "npm run build && electron-builder --win --publish never",
-        "dist:win:care": "scripts\\bundle-care.cmd && npm run dist:win",
+        "dist:win:care": "node scripts/prepare-care.mjs && npm run dist:win",
         "api": "node server/index.mjs",
         "db:migrate": "node server/migrate.mjs",
         "mobile:serve": "node scripts/mobile-server.cjs",
