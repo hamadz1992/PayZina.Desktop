@@ -1,11 +1,54 @@
 const app = document.getElementById("app");
+const webPerf = { calls: [], active: 0, peak: 0, errors: 0 };
+window.addEventListener('error',()=>webPerf.errors++);
+window.addEventListener('unhandledrejection',()=>webPerf.errors++);
+async function measuredFetch(path,options){
+  const start=performance.now();
+  const group=path.split(/[/?]/)[2];
+  const name=['stores','desktop-license','mfa','connections','dashboard','r2-usage','me','licenses','devices','reports','login','logout'].includes(group)?group:'other';
+  webPerf.peak=Math.max(++webPerf.active,webPerf.peak);
+  let status=0;
+  try{
+    const response=await fetch(path,options);
+    status=response.status;
+    return response;
+  }finally{
+    webPerf.active--;
+    webPerf.calls.push({name,status,ms:Math.round(performance.now()-start)});
+    if(webPerf.calls.length>500)webPerf.calls.shift();
+  }
+}
+function openPerformance(){
+  const dialog=document.createElement('dialog');
+  dialog.className='webPerformance';
+  dialog.dir='rtl';
+  dialog.innerHTML='<button autofocus>إغلاق</button><h2>أداء لوحة الإدارة</h2><p>طلبات هذه الصفحة حتى وصول ترويسات الاستجابة · آخر 500 طلب في الجلسة</p><section></section>';
+  const update=()=>{
+    const calls=webPerf.calls;
+    const groups=[...new Set(calls.map(r=>r.name))].map(name=>{
+      const rows=calls.filter(r=>r.name===name).sort((a,b)=>a.ms-b.ms);
+      return {name,rows,total:rows.reduce((n,r)=>n+r.ms,0)};
+    }).sort((a,b)=>b.total-a.total);
+    dialog.querySelector('section').innerHTML=`
+      <p>الطلبات ${calls.length} · قيد التنفيذ ${webPerf.active} · ذروة التزامن ${webPerf.peak} · أخطاء المتصفح ${webPerf.errors}</p>
+      <div class="table-wrap"><table><thead><tr><th>المسار</th><th>العدد</th><th>متوسط</th><th>P95</th><th>بطيء</th><th>5xx</th><th>4xx</th><th>شبكة</th></tr></thead>
+      <tbody>${groups.map(({name,rows,total})=>`<tr><td>${name}</td><td>${rows.length}</td><td>${Math.round(total/rows.length)}</td><td>${rows[Math.ceil(rows.length*.95)-1].ms}</td><td>${rows.filter(r=>r.ms>=1000).length}</td><td>${rows.filter(r=>r.status>=500).length}</td><td>${rows.filter(r=>r.status>=400&&r.status<500).length}</td><td>${rows.filter(r=>!r.status).length}</td></tr>`).join('')}</tbody></table></div>
+      <p>الزمن بالمللي ثانية · الطلب البطيء يستغرق ثانية أو أكثر · الترتيب حسب الزمن الإجمالي</p>`;
+  };
+  document.body.append(dialog);
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  update();
+  const timer=setInterval(update,2000);
+  dialog.onclose=()=>{clearInterval(timer);dialog.remove()};
+  dialog.showModal();
+}
 let refreshTimer = null;
 const fmt = value => value == null ? "—" : new Intl.NumberFormat("ar-DZ").format(value);
 const dt = value => value ? new Date(value).toLocaleString("ar-DZ") : "لم يسجل";
 const statusText = value => ({active:"نشط",archived:"مؤرشف",pending:"قيد التسجيل",approved:"مقبول",rejected:"مرفوض"}[value] || value || "غير معروف");
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 async function api(path, options={}) {
-  const response = await fetch(path, {cache:"no-store", ...options, headers:{"content-type":"application/json", ...(options.headers||{})}});
+  const response = await measuredFetch(path, {cache:"no-store", ...options, headers:{"content-type":"application/json", ...(options.headers||{})}});
   const body = await response.json().catch(()=>({}));
   if (response.status === 403 && body.setupRequired) {
     const error = new Error(body.error || "يلزم إكمال إعداد Authenticator.");
@@ -17,6 +60,7 @@ async function api(path, options={}) {
   return body;
 }
 function renderLogin(message="") {
+  webPerf.calls.length=0; webPerf.errors=0; webPerf.peak=0;
   app.innerHTML = `<main class="login-shell"><div class="login-layout">
     <section class="login-story" aria-label="عن منصة PayZina">
       <div class="story-brand"><span class="brand-mark">PZ</span><span><b>PayZina</b><small>ADMINISTRATION</small></span></div>
@@ -79,6 +123,7 @@ function renderRecoveryCodes(codes) {
 function metric(label,value,note="") { return `<article class="metric"><span>${label}</span><strong>${fmt(value)}</strong>${note?`<small>${note}</small>`:""}</article>`; }
 
 function bindShell(refresh) {
+  document.getElementById("webPerf")?.addEventListener("click",openPerformance);
   document.getElementById("refresh")?.addEventListener("click", refresh);
   document.getElementById("logout")?.addEventListener("click", async () => {
     try { await api("/api/logout", {method:"POST"}); }
@@ -139,7 +184,7 @@ async function showStorage(panel){
   panel.textContent='جارٍ قراءة مساحة R2…';
   delete panel.dataset.level;
   try{
-    const response=await fetch('/api/r2-usage',{cache:'no-store'});
+    const response=await measuredFetch('/api/r2-usage',{cache:'no-store'});
     if(!response.ok)throw Error();
     const data=await response.json();
     if(data.connected===false){
@@ -292,6 +337,7 @@ async function renderDashboard() {
         <div class="pz-head">
           <div><h1>المتاجر المسجلة</h1>آخر تحديث &nbsp; ${boardDate(data.generatedAt)}</div>
           <button id="approvals">${icon("devices")} طلبات الاسترجاع<span></span></button>
+          <button id="webPerf">مراقبة الأداء</button>
           <button id="refresh">${icon('refresh')} تحديث البيانات</button>
           <button id="licenses">${icon('key')} سيريالات الكمبيوتر</button>
         </div>

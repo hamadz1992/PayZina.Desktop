@@ -1,3 +1,4 @@
+import { observe, trackSync, snapshot as performanceSnapshot } from './performance.mjs';
 import { loginSupportIdentity } from './login-support.mjs';
 import {cloudBackup} from './desktop-cloud-backup.mjs';
 import {licensed,desktopCredentials} from "./licensed-features.mjs";
@@ -142,6 +143,11 @@ if(req.method==='GET'&&path==='/api/mobile/bootstrap'){
   }});
 }
 if(req.method==='GET'&&path==='/api/discovery'){return sendJson(res,200,{ok:true,...await discoveryInfo(query,port)});}
+if(req.method==='GET'&&path==='/api/performance'){
+  await requirePermission(req,'permissions.manage');
+  res.setHeader('Cache-Control','no-store');
+  return sendJson(res,200,{ok:true,data:performanceSnapshot(pool,url.searchParams.get('minutes')==='60'?60:15)});
+}
 if(req.method==='GET'&&path==='/api/diagnostics'){await requireAuth(req);return sendJson(res,200,{ok:true,data:await runDiagnostics()});}
 if(req.method==='GET'&&path==='/api/health'){await query('SELECT 1');return sendJson(res,200,{ok:true,service:'bazaar-api',database:'postgresql'});}
 if(req.method==='GET'&&path==='/api/cloud/devices'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudDevices(u.id)});}
@@ -441,8 +447,8 @@ return sendError(res,404,'المسار غير موجود.');}catch(e){console.er
 await ensureAdmin();
 if(licensed('phone'))void syncCloudAccounts().then(result=>{if(result?.synced!==undefined)console.log('[cloud-auth] synchronized '+result.synced+' accounts');return syncCloudEventsFromRelay();}).then(result=>{if(result?.applied)console.log('[cloud-sync] applied '+result.applied+' mobile events');return syncCloudStoreSnapshot();}).then(result=>{if(result?.synced)console.log('[cloud-sync] initial snapshot synchronized',result.counts);}).catch(error=>console.error('[cloud-auth] startup cloud sync failed:',error.message));
 const server=tlsEnabled
-  ? https.createServer({key:fs.readFileSync(tlsKeyFile),cert:fs.readFileSync(tlsCertFile)},handler)
-  : http.createServer(handler);
+  ? https.createServer({key:fs.readFileSync(tlsKeyFile),cert:fs.readFileSync(tlsCertFile)},observe(handler))
+  : http.createServer(observe(handler));
 // Keep HTTP shutdown predictable so in-flight requests can finish before
 // PostgreSQL connections are closed. This is important during Windows
 // service restarts and Electron application upgrades.
@@ -478,6 +484,7 @@ async function runCloudSync(){
   if(cloudSyncBusy)return;
   cloudSyncBusy=true;
   const startedAt=Date.now();
+  let failed=false;
   try{
     // Phone operations first, so a later failure never delays them.
     const events=await syncCloudEventsFromRelay();
@@ -490,9 +497,10 @@ async function runCloudSync(){
     const result=await syncCloudStoreSnapshot({skipUnchanged:true});
     if(result?.synced)recordSyncMonitor({stage:'cloud_snapshot_uploaded',kind:result.partial?'delta':'full',reason:result.reason||null,snapshotVersion:Number(result.snapshotVersion||0),hasCloudCopy:result.hasCloudCopy??null,counts:result.counts||{},elapsedMs:Date.now()-startedAt});
   }catch(error){
+    failed=true;
     recordSyncMonitor({stage:'cloud_sync_failed',elapsedMs:Date.now()-startedAt,error:String(error?.message||error).slice(0,180)});
     console.error('[cloud-sync] sync failed:',error?.message||error);
-  }finally{cloudSyncBusy=false;}
+  }finally{cloudSyncBusy=false;trackSync(Date.now()-startedAt,failed);}
 }
 // Every 5 seconds: apply phone operations, then send what changed on this PC.
 const cloudSyncTimer=setInterval(()=>{void runCloudSync();},5*1000);
