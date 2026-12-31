@@ -1,4 +1,26 @@
+!define CARE_SETUP_PATH "${__FILEDIR__}\PayZinaCare-Setup-1.0.8.exe"
+!macro customFinishPage
+  Function StartApp
+    ${if} ${isUpdated}
+      StrCpy $1 "--updated"
+    ${else}
+      StrCpy $1 ""
+    ${endif}
+    ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
+  FunctionEnd
+  Function StartCareSetup
+    ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\resources\PayZinaCare-Setup-1.0.8.exe" "open" "/S"
+  FunctionEnd
+  !define MUI_FINISHPAGE_RUN
+  !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
+  !define MUI_FINISHPAGE_SHOWREADME
+  !define MUI_FINISHPAGE_SHOWREADME_TEXT "تثبيت برنامج الصيانة PayZina Care"
+  !define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+  !define MUI_FINISHPAGE_SHOWREADME_FUNCTION "StartCareSetup"
+  !insertmacro MUI_PAGE_FINISH
+!macroend
 !macro customInstall
+  File "/oname=$INSTDIR\resources\PayZinaCare-Setup-1.0.8.exe" "${CARE_SETUP_PATH}"
   ${ifNot} ${isUpdated}
 
     SetDetailsView show
