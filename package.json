@@ -10,6 +10,7 @@
         "desktop:dev": "npm run desktop",
         "build": "vite build",
         "preview": "vite preview",
+        "predist:win": "node scripts/prepare-windows-node.mjs",
         "dist:win": "npm run build && electron-builder --win --publish never",
         "api": "node server/index.mjs",
         "db:migrate": "node server/migrate.mjs",
