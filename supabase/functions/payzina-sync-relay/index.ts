@@ -443,7 +443,22 @@ async function listDevices(body: Record<string, unknown>, req: Request, rawBody:
   const userIds=[...new Set((data||[]).map((d:Record<string,unknown>)=>String(d.source_user_id||"")).filter(Boolean))];
   const {data:accounts}=userIds.length?await db.from("cloud_accounts").select("source_user_id,username,display_name").eq("store_id",auth.store.store_id).in("source_user_id",userIds):{data:[]};
   const accountMap=new Map((accounts||[]).map((a:Record<string,unknown>)=>[String(a.source_user_id),a]));
-  const devices=(data||[]).map((d:Record<string,unknown>)=>({...d,account:accountMap.get(String(d.source_user_id))||null}));
+  // Only the existing authenticated store owner can access this summary.
+  const store=auth.store.store_id;
+  const [push,care]=await Promise.all([
+    db.from("cloud_mobile_push_tokens").select("device_id,source_user_id").eq("store_id",store).eq("active",true).eq("platform","android"),
+    db.from("cloud_devices").select("device_id,source_user_id,care_status").eq("store_id",store).eq("status","approved")
+  ]);
+  const key=(r:Record<string,unknown>)=>JSON.stringify([r.device_id,r.source_user_id]);
+  const registered=new Set((push.data||[]).map(key));
+  const summaries=new Map<string,any>((care.data||[]).map((r:Record<string,any>):[string,any]=>[key(r),r.care_status]));
+  const devices=(data||[]).map((d:Record<string,unknown>)=>{
+    const c=summaries.get(key(d));
+    const current=d.status==="approved" && c?.user===d.source_user_id && Date.now()-Date.parse(c.at)<900000;
+    return {...d,account:accountMap.get(String(d.source_user_id))||null,
+      pushActive:push.error||d.status!=="approved"?null:registered.has(key(d)),
+      care:current?{code:c.code,at:c.at}:null};
+  });
   return json(200,{ok:true,data:{devices}});
 }
 async function decideDevice(body: Record<string, unknown>, req: Request, rawBody: string) {
@@ -1670,8 +1685,19 @@ async function approveInstallationRekey(req: Request) {
 async function mobileHeartbeat(req: Request) {
   const session = await authenticatedSession(req);
   if (!session) return json(401, { ok: false, error: "الجلسة أو اعتماد الجهاز غير صالح." });
-  // authenticatedSession refreshes last_seen_at only after validating the approved device and active account.
-  return json(200, { ok: true, data: { receivedAt: new Date().toISOString() } });
+  // Payload is optional, authenticated and limited to five aggregate numbers.
+  let code="";
+  try{code=(await req.json())?.care;}catch{}
+  let careSaved=false;
+  if(typeof code==="string" && /^[012](-[0-9]{1,6}){3}-[012]$/.test(code)){
+    const {data,error}=await db.from("cloud_devices").update({care_status:{
+      code,at:new Date().toISOString(),user:session.source_user_id
+    }}).eq("store_id",session.store_id).eq("device_id",session.device_id)
+      .eq("source_user_id",session.source_user_id).eq("status","approved").select("device_id").maybeSingle();
+    careSaved=!!data&&!error;
+  }
+  return json(200,{ok:true,data:{receivedAt:new Date().toISOString(),careSaved}});
+
 }
 
 

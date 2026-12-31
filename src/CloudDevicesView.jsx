@@ -62,7 +62,7 @@ function PairPhone({devices=[]}){
   </div>;
 }
 
-function CloudInstallationRekey({reload}){
+export function CloudInstallationRekey({reload}){
   const [visible,setVisible]=useState(false);
   const [success,setSuccess]=useState("");
   const [approval,setApproval]=useState(null);

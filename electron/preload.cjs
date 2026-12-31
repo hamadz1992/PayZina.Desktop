@@ -60,6 +60,12 @@ function withTimeout(promise, ms, message) {
 }
 
 contextBridge.exposeInMainWorld('desktopAPI', {
+  onCareRequest(callback){
+    const check=()=>ipcRenderer.invoke('care:open').then(open=>{if(open)callback()});
+    ipcRenderer.on('care:requested',check);
+    check();
+    return ()=>ipcRenderer.removeListener('care:requested',check);
+  },
   licenseStatus: () => ipcRenderer.invoke('license:status'),
   licenseContact: () => ipcRenderer.invoke('license:contact'),
   activateLicense: (product,serial) => ipcRenderer.invoke('license:activate',product,serial),

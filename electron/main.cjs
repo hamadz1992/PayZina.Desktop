@@ -272,7 +272,18 @@ const singleInstanceLock = app.requestSingleInstanceLock();
 if (!singleInstanceLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  let careRequested=process.argv.includes('--care-rekey');
+  ipcMain.handle('care:open',event=>{
+    if(event.sender!==mainWindow?.webContents)return false;
+    const pending=careRequested;
+    careRequested=false;
+    return pending;
+  });
+  app.on('second-instance', (_,argv) => {
+    if(argv.includes('--care-rekey')){
+      careRequested=true;
+      mainWindow?.webContents?.send('care:requested');
+    }
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();

@@ -12,6 +12,7 @@
         "preview": "vite preview",
         "predist:win": "node scripts/prepare-windows-node.mjs",
         "dist:win": "npm run build && electron-builder --win --publish never",
+        "dist:win:care": "scripts\\bundle-care.cmd && npm run dist:win",
         "api": "node server/index.mjs",
         "db:migrate": "node server/migrate.mjs",
         "mobile:serve": "node scripts/mobile-server.cjs",
@@ -55,6 +56,7 @@
         "wait-on": "^8.0.3"
     },
     "build": {
+        "afterPack": "./scripts/care-manifest.cjs",
         "appId": "com.belma3qoul.bazaar",
         "productName": "PayZina",
         "directories": {

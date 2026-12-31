@@ -1,3 +1,4 @@
+import {saveCareSummary} from './care-devices.mjs';
 import {submitSale,reconcileSale} from './pos-requests.mjs';
 import { observe, trackSync, startHealthReports } from './performance.mjs';
 import { loginSupportIdentity } from './login-support.mjs';
@@ -146,7 +147,15 @@ if(req.method==='GET'&&path==='/api/mobile/bootstrap'){
 if(req.method==='GET'&&path==='/api/discovery'){return sendJson(res,200,{ok:true,...await discoveryInfo(query,port)});}
 if(req.method==='GET'&&path==='/api/diagnostics'){await requireAuth(req);return sendJson(res,200,{ok:true,data:await runDiagnostics()});}
 if(req.method==='GET'&&path==='/api/health'){await query('SELECT 1');return sendJson(res,200,{ok:true,service:'bazaar-api',database:'postgresql'});}
-if(req.method==='GET'&&path==='/api/cloud/devices'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudDevices(u.id)});}
+if(req.method==='GET'&&path==='/api/cloud/care'){
+ const u=await requireAuth(req);
+ try{
+   const data=await listCloudDevices(u.id);
+   if(data.registered!==false)await saveCareSummary(data);
+   return sendJson(res,200,{ok:true,data:{enabled:true}});
+ }catch(error){return sendJson(res,200,{ok:true,data:{enabled:error?.statusCode!==403}});}
+}
+if(req.method==='GET'&&path==='/api/cloud/devices'){const u=await requireAuth(req);const data=await listCloudDevices(u.id);await saveCareSummary(data).catch(()=>{});return sendJson(res,200,{ok:true,data});}
 if(req.method==='GET'&&path==='/api/cloud/pairing/users'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudPairingUsers(u.id)});}
 if(req.method==='POST'&&path==='/api/cloud/pairing'){const u=await requireAuth(req);const b=await json(req);return sendJson(res,200,{ok:true,data:await createCloudPairing(u.id,b)});}
 if(req.method==='POST'&&['/api/cloud/installation-rekey/recover','/api/cloud/installation-rekey/code','/api/cloud/installation-rekey/status'].includes(path)){
@@ -479,7 +488,7 @@ function recordSyncMonitor(entry){
   catch(error){console.warn('[BAZAAR-SYNC-MONITOR] log_file_error:',error?.message||error);}
 }
 let cloudSyncBusy=false;
-let lastAccountSyncAt=0;
+let lastAccountSyncAt=0, lastCareOk=0;
 async function runCloudSync(){
   if(!licensed('phone'))return;
   if(cloudSyncBusy)return;
@@ -496,10 +505,11 @@ async function runCloudSync(){
     if(events?.applied)recordSyncMonitor({stage:'relay_events_applied',count:Number(events.applied)||0,elapsedMs:Date.now()-startedAt});
     if(Date.now()-lastAccountSyncAt>=30*1000){await syncCloudAccounts();lastAccountSyncAt=Date.now();}
     const result=await syncCloudStoreSnapshot({skipUnchanged:true});
+    if(!result?.skipped && Date.now()-lastCareOk>120000){recordSyncMonitor({stage:'care_sync_ok'});lastCareOk=Date.now();}
     if(result?.synced)recordSyncMonitor({stage:'cloud_snapshot_uploaded',kind:result.partial?'delta':'full',reason:result.reason||null,snapshotVersion:Number(result.snapshotVersion||0),hasCloudCopy:result.hasCloudCopy??null,counts:result.counts||{},elapsedMs:Date.now()-startedAt});
   }catch(error){
     failed=true;
-    recordSyncMonitor({stage:'cloud_sync_failed',elapsedMs:Date.now()-startedAt,error:String(error?.message||error).slice(0,180)});
+    recordSyncMonitor({stage:'cloud_sync_failed',networkCode:String(error?.cause?.code||error?.code||'').slice(0,48),elapsedMs:Date.now()-startedAt,error:String(error?.message||error).slice(0,180)});
     console.error('[cloud-sync] sync failed:',error?.message||error);
   }finally{cloudSyncBusy=false;trackSync(Date.now()-startedAt,failed);}
 }

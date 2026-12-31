@@ -28,6 +28,7 @@ create role anon; create role authenticated; create role service_role;
 create table cloud_stores(display_name text default 'test shop',store_id uuid primary key,installation_id uuid,owner_source_user_id uuid,status text);
 create table cloud_installation_credentials(store_id uuid,installation_id uuid,secret_ciphertext text,revoked_at timestamptz);
 create table cloud_accounts(store_id uuid,source_user_id uuid,active boolean);
+create table cloud_mobile_push_tokens(store_id uuid,device_id text,source_user_id uuid,active boolean,platform text);
 create table cloud_devices(store_id uuid,device_id text,source_user_id uuid,status text);
 create table cloud_store_sync_state(store_id uuid,last_applied_sequence integer);
 create table sync_events(store_id uuid,sequence integer);
@@ -36,14 +37,26 @@ await migration('20261219152222_owner_approved_cloud_installation_rekey');
 await migration('20261226195604_recover_revoked_windows_installation_credential');
 await migration('20261231062459_windows_password_recovery');
 await migration('20261231074519_admin_windows_code');
+await migration('20261231210000_care_status');
 const nonces=new Set();
 const db={
  from(table){
-  assert(['cloud_installation_credentials','cloud_stores','cloud_devices','cloud_store_sync_state','sync_events','cloud_accounts'].includes(table));
+  assert(['cloud_installation_credentials','cloud_stores','cloud_devices','cloud_store_sync_state','sync_events','cloud_accounts','cloud_mobile_push_tokens'].includes(table));
   return {select:()=>({eq:(field,id)=>{
    assert(['installation_id','store_id'].includes(field));
    const query='select * from '+table+' where '+field+'=$1';
    return {
+    eq:(column,value)=>{
+     if(table==='cloud_devices'){
+      assert.equal(column,'status');
+      return pg.query(query+' and status=$2',[id,value]).then(({rows})=>({data:rows}));
+     }
+     assert.equal(column,'active');
+     return {eq:(key,platform)=>{
+      assert.equal(key,'platform');
+      return pg.query(query+' and active=$2 and platform=$3',[id,value,platform]).then(({rows})=>({data:rows}));
+     }};
+    },
     maybeSingle:async()=>({data:await sql(query,[id])}),
     order:async()=>({data:(await pg.query(query,[id])).rows}),
     in:async()=>({data:(await pg.query(query,[id])).rows}),
