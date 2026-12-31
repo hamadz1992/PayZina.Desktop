@@ -1,4 +1,4 @@
-import { observe, trackSync, snapshot as performanceSnapshot } from './performance.mjs';
+import { observe, trackSync, startHealthReports } from './performance.mjs';
 import { loginSupportIdentity } from './login-support.mjs';
 import {cloudBackup} from './desktop-cloud-backup.mjs';
 import {licensed,desktopCredentials} from "./licensed-features.mjs";
@@ -143,11 +143,6 @@ if(req.method==='GET'&&path==='/api/mobile/bootstrap'){
   }});
 }
 if(req.method==='GET'&&path==='/api/discovery'){return sendJson(res,200,{ok:true,...await discoveryInfo(query,port)});}
-if(req.method==='GET'&&path==='/api/performance'){
-  await requirePermission(req,'permissions.manage');
-  res.setHeader('Cache-Control','no-store');
-  return sendJson(res,200,{ok:true,data:performanceSnapshot(pool,url.searchParams.get('minutes')==='60'?60:15)});
-}
 if(req.method==='GET'&&path==='/api/diagnostics'){await requireAuth(req);return sendJson(res,200,{ok:true,data:await runDiagnostics()});}
 if(req.method==='GET'&&path==='/api/health'){await query('SELECT 1');return sendJson(res,200,{ok:true,service:'bazaar-api',database:'postgresql'});}
 if(req.method==='GET'&&path==='/api/cloud/devices'){const u=await requireAuth(req);return sendJson(res,200,{ok:true,data:await listCloudDevices(u.id)});}
@@ -515,6 +510,7 @@ server.listen(port,host,()=>{
   startBackupScheduler();
   void reportInstallation();
   setInterval(reportInstallation,5*60*1000).unref();
+  startHealthReports(pool,desktopCredentials);
   startWatchdog({port});
 });
 let shuttingDown=false;

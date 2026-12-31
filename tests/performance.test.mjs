@@ -4,7 +4,7 @@ import {EventEmitter} from 'node:events';
 import {instrumentClient,observe,snapshot,trackSync} from '../server/performance.mjs';
 const pool={totalCount:3,idleCount:1,waitingCount:2,options:{max:10}};
 
-test('request and query timing excludes identifiers and monitor traffic',async()=>{
+test('request and query timing excludes identifiers and request parameters',async()=>{
   const client={query:async()=>42};
   instrumentClient(client);
   const call=observe(async(req,res)=>{
@@ -14,7 +14,7 @@ test('request and query timing excludes identifiers and monitor traffic',async()
     res.emit('finish');
     res.emit('close');
   });
-  for(const url of ['/api/reports/dashboard?q=private','/api/customers/private','/api/performance']){
+  for(const url of ['/api/reports/dashboard?q=private','/api/customers/private']){
     await call({url,method:'GET'},new EventEmitter());
   }
   const data=snapshot(pool);

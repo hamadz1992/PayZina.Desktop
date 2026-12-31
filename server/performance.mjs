@@ -35,7 +35,7 @@ export function observe(handler) {
   return (req,res)=>{
     const [,,group,detail] = req.url.split('?')[0].split('/',4);
     const section=group==='reports' && reports.has(detail)?group+'/'+detail:group;
-    if(group==='performance') return context.run(false,()=>handler(req,res));
+
     const route = (['GET','POST','PATCH','DELETE','PUT','OPTIONS'].includes(req.method)?req.method:'OTHER')+' /api/'+(routes.has(group)?section:'other');
     const start=performance.now();
     active++;
@@ -44,6 +44,11 @@ export function observe(handler) {
       if(done)return;
       done=true;
       active--;
+      if(res.statusCode===401 || res.statusCode===403 || res.statusCode===429){
+        const name=res.statusCode===403?'forbidden':res.statusCode===429?'limited':
+          group==='auth' && detail==='login'?'login':'unauthorized';
+        record('security',name,0,false);
+      }
       record('api',route,performance.now()-start,!res.writableFinished || res.statusCode>=500);
     }
     res.once('finish',finish);
@@ -97,4 +102,38 @@ export function snapshot(pool,minutes=15){
   return {items,traffic,active,uptime:Math.floor(process.uptime()),rss:Math.round(process.memoryUsage().rss/1048576),
     lag:delay.count?Math.max(0,Math.round(delay.percentile(95)/1e6-50)):null,
     busy:pool.totalCount-pool.idleCount,waiting:pool.waitingCount,capacity:pool.options.max};
+}
+
+export function deviceReport(pool){
+  const {items,...stats}=snapshot(pool,60);
+  const rows=type=>items.filter(r=>r.type===type);
+  const totals={};
+  for(const type of ['api','sql','sync']){
+    totals[type]={};
+    for(const key of ['count','errors','slow'])
+      totals[type][key]=rows(type).reduce((sum,r)=>sum+r[key],0);
+  }
+  const events=Object.fromEntries(rows('security').map(r=>[r.name,r.count]));
+  return {...stats,events,totals,items:[...rows('api').slice(0,10),...rows('sql').slice(0,10),...rows('sync')]};
+}
+
+export function startHealthReports(pool,credentials,request=fetch){
+  if(!process.env.PZ_LICENSE_DIRECTORY || process.env.PZ_DEVICE_STATS==='0')return;
+  process.on('message',msg=>{
+    if(msg?.type==='renderer-fault')record('security','renderer',0,false);
+  });
+  async function upload(){
+    try{
+      const license=credentials();
+      if(!license)return;
+      const response=await request('https://payzina-admin.pages.dev/api/device-health',{
+        method:'PUT',redirect:'error',signal:AbortSignal.timeout(10000),
+        headers:{'content-type':'application/json','x-pz-device':license.device,authorization:'Bearer '+license.serial},
+        body:JSON.stringify(deviceReport(pool))
+      });
+      if(!response.ok)console.warn('[health] upload unavailable',response.status);
+    }catch{console.warn('[health] upload unavailable')}
+  }
+  setTimeout(upload,60000).unref();
+  setInterval(upload,15*60000).unref();
 }
