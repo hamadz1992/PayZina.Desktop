@@ -1,7 +1,6 @@
 import {insightSql,insights,dailySummary} from './insights.mjs';
 import {saveCareSummary} from './care-devices.mjs';
 import {submitSale,reconcileSale} from './pos-requests.mjs';
-import { observe, trackSync, startHealthReports } from './performance.mjs';
 import { loginSupportIdentity } from './login-support.mjs';
 import {cloudBackup} from './desktop-cloud-backup.mjs';
 import {licensed,desktopCredentials} from "./licensed-features.mjs";
@@ -460,8 +459,8 @@ return sendError(res,404,'المسار غير موجود.');}catch(e){console.er
 await ensureAdmin();
 if(licensed('phone'))void syncCloudAccounts().then(result=>{if(result?.synced!==undefined)console.log('[cloud-auth] synchronized '+result.synced+' accounts');return syncCloudEventsFromRelay();}).then(result=>{if(result?.applied)console.log('[cloud-sync] applied '+result.applied+' mobile events');return syncCloudStoreSnapshot();}).then(result=>{if(result?.synced)console.log('[cloud-sync] initial snapshot synchronized',result.counts);}).catch(error=>console.error('[cloud-auth] startup cloud sync failed:',error.message));
 const server=tlsEnabled
-  ? https.createServer({key:fs.readFileSync(tlsKeyFile),cert:fs.readFileSync(tlsCertFile)},observe(handler))
-  : http.createServer(observe(handler));
+  ? https.createServer({key:fs.readFileSync(tlsKeyFile),cert:fs.readFileSync(tlsCertFile)},handler)
+  : http.createServer(handler);
 // Keep HTTP shutdown predictable so in-flight requests can finish before
 // PostgreSQL connections are closed. This is important during Windows
 // service restarts and Electron application upgrades.
@@ -497,7 +496,6 @@ async function runCloudSync(){
   if(cloudSyncBusy)return;
   cloudSyncBusy=true;
   const startedAt=Date.now();
-  let failed=false;
   try{
     // Phone operations first, so a later failure never delays them.
     const events=await syncCloudEventsFromRelay();
@@ -511,10 +509,9 @@ async function runCloudSync(){
     if(!result?.skipped && Date.now()-lastCareOk>120000){recordSyncMonitor({stage:'care_sync_ok'});lastCareOk=Date.now();}
     if(result?.synced)recordSyncMonitor({stage:'cloud_snapshot_uploaded',kind:result.partial?'delta':'full',reason:result.reason||null,snapshotVersion:Number(result.snapshotVersion||0),hasCloudCopy:result.hasCloudCopy??null,counts:result.counts||{},elapsedMs:Date.now()-startedAt});
   }catch(error){
-    failed=true;
     recordSyncMonitor({stage:'cloud_sync_failed',networkCode:String(error?.cause?.code||error?.code||'').slice(0,48),elapsedMs:Date.now()-startedAt,error:String(error?.message||error).slice(0,180)});
     console.error('[cloud-sync] sync failed:',error?.message||error);
-  }finally{cloudSyncBusy=false;trackSync(Date.now()-startedAt,failed);}
+  }finally{cloudSyncBusy=false;}
 }
 // Every 5 seconds: apply phone operations, then send what changed on this PC.
 const cloudSyncTimer=setInterval(()=>{void runCloudSync();},5*1000);
@@ -529,14 +526,6 @@ server.listen(port,host,()=>{
   startBackupScheduler();
   void reportInstallation();
   setInterval(reportInstallation,5*60*1000).unref();
-  startHealthReports(pool,desktopCredentials,fetch,async()=>{
-    const [{files},schedule]=await Promise.all([getBackupInfo(),getBackupSchedule()]);
-    const last=files.find(file=>file.size>0);
-    return {
-      ageHours:last?Math.max(0,Math.floor((Date.now()-Date.parse(last.modifiedAt))/3600000)):null,
-      schedule:schedule.enabled?schedule.frequency:'manual'
-    };
-  });
   startWatchdog({port});
 });
 let shuttingDown=false;

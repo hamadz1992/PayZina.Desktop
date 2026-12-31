@@ -1,4 +1,3 @@
-import { instrumentClient } from './performance.mjs';
 import pg from 'pg';
 import 'dotenv/config';
 
@@ -16,7 +15,6 @@ export const pool = new Pool({
   connectionTimeoutMillis: 5000
 });
 
-pool.on('connect', instrumentClient);
 pool.on('error', (error) => {
   console.error('[postgres] idle client error:', error);
 });

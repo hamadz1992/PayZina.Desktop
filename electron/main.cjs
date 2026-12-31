@@ -935,9 +935,6 @@ ipcMain.on('desktop:network-online', (event) => {
 });
 ipcMain.handle('desktop:report-error', (event, report = {}) => {
   if (!isTrustedAuthIpc(event)) return { ok: false, error: 'Untrusted renderer' };
-  if (apiProcess?.connected) {
-    try { apiProcess.send({type:'renderer-fault'},()=>{}); } catch { /* API restarting */ }
-  }
   reportDesktopError(
     String(report.type || 'renderer_error').slice(0, 60),
     new Error(sanitizeDiagnosticText(report.message || 'Renderer diagnostic error', 1800)),
