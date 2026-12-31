@@ -144,7 +144,11 @@
         "@firebase/util@1.15.3": true
     },
     "overrides": {
-        "tar": "8.1.8"
+        "tar": "8.2.3",
+        "semver@6": "6.3.2",
+        "semver@7": "7.8.6",
+        "minimatch@9": "11.0.31",
+        "minimatch@10": "11.0.31"
     },
     "engines": {
         "node": ">=22"
