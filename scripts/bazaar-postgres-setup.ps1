@@ -173,7 +173,10 @@ try {
         $url = 'https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64.exe'
         $expectedHash = '227e2bc08091b4c2b8338c7d61b11d057f895711480b006f90bfcfcd2410a58a'
 
-        Invoke-WebRequest -Uri $url -OutFile $installer
+        # The progress bar makes Windows PowerShell 5.1 downloads many times slower.
+        Write-Step 'Downloading about 400 MB. This can take several minutes, please wait and keep the internet connected...'
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
 
         if ((Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expectedHash) {
             throw 'PostgreSQL installer integrity check failed.'
@@ -307,13 +310,26 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO bazaar_app;
 
     Write-Step 'Checking initial administrator account...'
 
-    $adminExists = Invoke-Psql $psql $port $database `
-        "SELECT CASE WHEN to_regclass('public.users') IS NULL THEN '0' WHEN EXISTS (SELECT 1 FROM public.users WHERE username='admin') THEN '1' ELSE '0' END"
+    # PostgreSQL resolves every table name before it runs a statement, so a
+    # CASE guard cannot protect a missing table. On a fresh database the
+    # tables do not exist yet: ask first, and query them only if they do.
+    $adminExists = '0'
+    $usersTable = Invoke-Psql $psql $port $database `
+        "SELECT CASE WHEN to_regclass('public.users') IS NULL THEN '0' ELSE '1' END"
+    if ($usersTable -eq '1') {
+        $adminExists = Invoke-Psql $psql $port $database `
+            "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.users WHERE username='admin') THEN '1' ELSE '0' END"
+    }
 
     # An active user with the manager role means the store is already
     # administered. Do not generate a second default admin credential.
-    $managerExists = Invoke-Psql $psql $port $database `
-        "SELECT CASE WHEN to_regclass('public.user_roles') IS NULL OR to_regclass('public.roles') IS NULL THEN '0' WHEN EXISTS (SELECT 1 FROM public.users u JOIN public.user_roles ur ON ur.user_id=u.id JOIN public.roles r ON r.id=ur.role_id WHERE u.active=true AND r.name='مدير') THEN '1' ELSE '0' END"
+    $managerExists = '0'
+    $roleTables = Invoke-Psql $psql $port $database `
+        "SELECT CASE WHEN to_regclass('public.users') IS NULL OR to_regclass('public.user_roles') IS NULL OR to_regclass('public.roles') IS NULL THEN '0' ELSE '1' END"
+    if ($roleTables -eq '1') {
+        $managerExists = Invoke-Psql $psql $port $database `
+            "SELECT CASE WHEN EXISTS (SELECT 1 FROM public.users u JOIN public.user_roles ur ON ur.user_id=u.id JOIN public.roles r ON r.id=ur.role_id WHERE u.active=true AND r.name=chr(1605)||chr(1583)||chr(1610)||chr(1585)) THEN '1' ELSE '0' END"
+    }
 
     $adminPassword = $null
 
