@@ -101,7 +101,7 @@ test("default admin bootstrap is skipped when an active manager already exists",
   assert.match(auth, /JOIN user_roles ur ON ur\.user_id=u\.id[\s\S]*?JOIN roles r ON r\.id=ur\.role_id[\s\S]*?u\.active=true AND r\.name='مدير'/);
   assert.match(auth, /Existing active manager found; skipping default admin bootstrap/);
   assert.match(setup, /\$managerExists = Invoke-Psql/);
-  assert.match(setup, /u\.active=true AND r\.name='مدير'/);
+  assert.match(setup, /u\.active=true AND r\.name=chr\(1605\)\|\|chr\(1583\)\|\|chr\(1610\)\|\|chr\(1585\)/); // مدير
   assert.match(setup, /\$adminExists -ne '1' -and \$managerExists -ne '1'/);
   assert.match(installer, /\$\{ifNot\} \$\{isUpdated\}/);
 });
