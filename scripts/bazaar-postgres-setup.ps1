@@ -39,9 +39,9 @@ function Set-PrivateAcl([string]$Path, [switch]$Directory) {
     }
 
     $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
-        'SYSTEM','FullControl','Allow'))
+        [Security.Principal.SecurityIdentifier]::new('S-1-5-18'),'FullControl','Allow'))
     $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
-        'BUILTIN\Administrators','FullControl','Allow'))
+        [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544'),'FullControl','Allow'))
 
     if ($Directory) {
         $inheritance = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
